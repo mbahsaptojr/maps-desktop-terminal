@@ -1,0 +1,68 @@
+{
+  "title": "MAPS Desktop Studio",
+  "phase": "Interactive site prototype; Figma application screens deferred",
+  "designAuthority": {
+    "fileKey": "QFmBdNigHPaaGdey0gbJ3L",
+    "pageId": "2:16797",
+    "pageName": "HQ Design System",
+    "renameOnly": true
+  },
+  "typography": "Spoqa Han Sans Neo: Regular 400, Medium 500, Bold 700",
+  "icons": "Lucide 0.468.0, bundled locally",
+  "appearance": {
+    "initialTheme": "dark",
+    "lightToggle": true,
+    "buttonRadius": 8,
+    "cardRadius": 12,
+    "stockUp": "#E05C60",
+    "stockDown": "#4789E5",
+    "brandOrange": "#F58220"
+  },
+  "brandAsset": "Original MAPS raster wordmark; neutral background keyed out at render time using an SVG alpha filter. Generated alternative was not used.",
+  "screens": [
+    "Trading workspace",
+    "Portfolio holdings and position detail",
+    "Order center and history",
+    "Portfolio performance",
+    "Screener with rule editor",
+    "Research desk and article preview",
+    "Order matrix",
+    "Conditional rules",
+    "Workspace settings",
+    "English product guide"
+  ],
+  "interactionBoundary": "Synthetic data and browser-local state. No authentication, brokerage service, live quote feed, condition monitoring or real financial action.",
+  "deferred": [
+    "Free-form drag-and-drop layouts",
+    "Multi-monitor window detachment",
+    "Cloud layout sync",
+    "Live financial/news data",
+    "Actual order routing and execution"
+  ],
+  "designRead": {
+    "energy": 1,
+    "rhythm": 1,
+    "motion": 1,
+    "rationale": "Trading decisions need a stable, dense workspace. Chart dominates analysis; order ticket stays visible. Borders separate functional panels. Orange identifies selected navigation and analysis overlays. Shadows are reserved for dialogs."
+  },
+  "dropdownSpacing": {
+    "chevronRightInset": 12,
+    "researchLabelLeftInset": 14,
+    "contentRightPadding": 38
+  },
+  "qualityChecks": {
+    "javascriptSyntax": "passed",
+    "desktop1280": "No page horizontal overflow; explicit chart/book/ticket placement",
+    "narrow390": "No page horizontal overflow; stacked trading panels",
+    "font": "Spoqa computed family verified; local font files bundled",
+    "lucide": "28 rendered SVG icons in initial trading view",
+    "orderFlow": "Book price -> preview -> accepted Open order -> amend preview -> replacement -> selected withdrawal result",
+    "validation": "Excess buying power blocked; dirty ticket symbol switch confirmation checked",
+    "batch": "2 accepted and 1 rejected for insufficient available lot after input propagation fix",
+    "screener": "Banking, ROE >= 19%, P/E <= 15 returned BBRI and BMRI in synthetic universe",
+    "portfolio": "205500000 holdings + 48750000 cash = 254250000 equity; 6525000 unrealized P&L",
+    "conditional": "Run/Pause state transitions verified",
+    "themes": "Dark/light rendering checked; dark restored",
+    "dropdown": "Research chip 116px; left14/right38; chevron inset12 verified in browser"
+  }
+}
