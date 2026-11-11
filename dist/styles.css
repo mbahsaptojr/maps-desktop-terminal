@@ -31,3 +31,7 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 @keyframes ticker-run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.ticker-track{animation:none}.trending-tickers{overflow-x:auto}}
 .trending-tickers:focus-within{overflow-x:auto;mask-image:none}.trending-tickers:focus-within .ticker-track{animation:none;transform:none}
+
+.session-badge{display:flex;align-items:center;gap:10px;font-size:10px;padding:5px 8px;border-radius:6px;white-space:nowrap}.session-status{display:flex;align-items:center;gap:6px;color:var(--text)}.session-dot{height:5px;width:5px;border-radius:50%;background:var(--secondary)}.session-badge.open .session-dot{background:#83ac6b}.session-badge.break .session-dot{background:var(--warning)}.session-badge time{color:var(--body);font-variant-numeric:tabular-nums}.session-next{color:var(--secondary);font-size:9px}
+@media(max-width:1250px){.session-next{display:none}.session-badge{gap:8px}}
+@media(max-width:760px){.session-badge{flex-direction:column;align-items:flex-end;gap:1px;padding:0;font-size:9px}.session-badge time{font-size:9px}.workspace-actions{gap:8px}}

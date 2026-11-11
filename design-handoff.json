@@ -64,7 +64,8 @@
     "conditional": "Run/Pause state transitions verified",
     "themes": "Dark/light rendering checked; dark restored",
     "dropdown": "Research chip 116px; left14/right38; chevron inset12 verified in browser",
-    "trending": "Gainers 19, Losers 20, sort order and Pause state verified in browser"
+    "trending": "Gainers 19, Losers 20, sort order and Pause state verified in browser",
+    "marketSession": "12 schedule-boundary checks passed: Mon-Thu, Friday, pre/open/break/closing/post, weekend"
   },
   "trendingStocks": {
     "universe": 40,
@@ -78,5 +79,24 @@
     "default": "Top Gainers",
     "motion": "Running ticker; Pause/Play, hover pause, focus-safe navigation, reduced-motion fallback",
     "sampleBoundary": "Synthetic universe: 19 advancing, 21 declining stocks. Gainers shows 19; other categories show up to 20."
+  },
+  "marketSession": {
+    "labels": [
+      "Session Open",
+      "Session Break",
+      "Session Closed"
+    ],
+    "clock": "Live device clock rendered in Asia/Jakarta (WIB), updated each second",
+    "phases": [
+      "Pre-opening",
+      "Session I",
+      "Midday break",
+      "Session II",
+      "Closing auction",
+      "Post-closing"
+    ],
+    "source": "https://www.idx.id/en/products-services/trading-hours-and-mechanism/",
+    "verifiedDate": "2026-11-11",
+    "boundary": "Schedule estimate only; no exchange holiday calendar or exceptional closure feed. Not live exchange status."
   }
 }
