@@ -63,6 +63,20 @@
     "portfolio": "205500000 holdings + 48750000 cash = 254250000 equity; 6525000 unrealized P&L",
     "conditional": "Run/Pause state transitions verified",
     "themes": "Dark/light rendering checked; dark restored",
-    "dropdown": "Research chip 116px; left14/right38; chevron inset12 verified in browser"
+    "dropdown": "Research chip 116px; left14/right38; chevron inset12 verified in browser",
+    "trending": "Gainers 19, Losers 20, sort order and Pause state verified in browser"
+  },
+  "trendingStocks": {
+    "universe": 40,
+    "maxPerCategory": 20,
+    "categories": [
+      "Top Gainers",
+      "Top Losers",
+      "Top Value",
+      "Top Volume"
+    ],
+    "default": "Top Gainers",
+    "motion": "Running ticker; Pause/Play, hover pause, focus-safe navigation, reduced-motion fallback",
+    "sampleBoundary": "Synthetic universe: 19 advancing, 21 declining stocks. Gainers shows 19; other categories show up to 20."
   }
 }
