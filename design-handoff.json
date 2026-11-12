@@ -66,7 +66,8 @@
     "trending": "Gainers 19, Losers 20, sort order and Pause state verified in browser",
     "marketSession": "12 schedule-boundary checks passed: Mon-Thu, Friday, pre/open/break/closing/post, weekend",
     "widgetGeometry": "50 scenarios / 600 additions: fixed neighbors, collision-free placement, canvas bounds, edge anchors and independent height passed.",
-    "widgetUI": "Catalog search/add, templates, independent symbols, draft protection, per-tab and refresh recovery, remove/undo, save/duplicate/delete, lock/maximize, pointer drag/resize and left/bottom edges verified."
+    "widgetUI": "Catalog search/add, templates, independent symbols, draft protection, per-tab and refresh recovery, remove/undo, save/duplicate/delete, lock/maximize, pointer drag/resize and left/bottom edges verified.",
+    "marketAdapter": "21 validation/fallback checks passed. Rejects wrong provider, currency, invalid timestamps, incomplete universe, duplicate symbols, nonnumeric/negative values and invalid source URLs."
   },
   "trendingStocks": {
     "universe": 40,
@@ -140,5 +141,18 @@
     "placement": "Only the active or new widget changes geometry. Neighbors stay fixed. Add fills a free slot; an occupied drop relocates only the dragged widget; resize stops at occupied boundaries.",
     "symbols": "A/B/C/D/Independent; protected unsent orders and per-layout ticket drafts.",
     "persistence": "Browser-local configurations, drafts, open tabs, geometry, symbol selections and notes. Cloud sync and sharing are not connected."
+  },
+  "marketDataPreparation": {
+    "status": "Prepared; no Yahoo data retrieved or installed",
+    "requestedSource": "Yahoo Finance via Firecrawl",
+    "sourceAdapter": "dist/market-data.js",
+    "snapshot": "dist/market-snapshot.js is null; demo data remains active",
+    "normalizedContract": "tools/yahoo-snapshot.schema.json",
+    "importTool": "tools/import-yahoo-snapshot.cjs; supports validation-only --dry-run",
+    "coverage": "All 40 symbols required, no mixed sourced/demo quotes",
+    "missingFields": "Displayed as \u2014. No price\u00d7volume substitution for actual turnover.",
+    "provenance": "Per-symbol sourceUrl and market asOf; top-level retrievedAt and fetchedVia",
+    "limitations": "Charts, orderbook, running trades and accounts remain simulated even when quotes are imported",
+    "reasonPending": "Firecrawl not installed/connected; search and scrape returned Unknown tool. User chose to continue integration preparation."
   }
 }

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MAPS Yahoo Finance quote snapshot",
+  "description": "Normalized Firecrawl output. Include all 40 prototype symbols to avoid mixing sourced quotes with demonstration prices. Do not populate missing source fields with fabricated values.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "source",
+    "fetchedVia",
+    "retrievedAt",
+    "quotes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "source": {
+      "const": "Yahoo Finance"
+    },
+    "fetchedVia": {
+      "const": "Firecrawl"
+    },
+    "retrievedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "quotes": {
+      "type": "array",
+      "minItems": 40,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "symbol",
+          "currency",
+          "price",
+          "previousClose",
+          "asOf",
+          "sourceUrl"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9-]{2,20}\\.JK$"
+          },
+          "currency": {
+            "const": "IDR"
+          },
+          "price": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "previousClose": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "open": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "high": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "low": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "marketCap": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "peTTM": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "priceToBook": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "roePercent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tradingValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "delayMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tradingValueBasis": {
+            "enum": [
+              "reported",
+              null
+            ]
+          },
+          "marketState": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

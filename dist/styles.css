@@ -47,3 +47,4 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .wm-workspace-bar>.workspace-title{min-width:0}.workspace-name-btn{max-width:min(340px,42vw)}.workspace-name-btn h1{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.wm-workspace-bar .workspace-actions{flex-shrink:0}
 .wm-chart-toolbar{overflow-x:auto}.wm-chart-toolbar>button{flex-shrink:0}.wm-chart-toolbar>button>svg{width:13px;height:13px}.wm-stock-price{flex-shrink:0}
 @media(min-width:901px){.widget-catalog-cards:not(.list-view){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ranking-unavailable{padding:8px 18px;font-size:10px;color:var(--secondary);white-space:nowrap}.wm-demo-tag{font-size:8px;padding:1px 4px;color:var(--secondary)}
