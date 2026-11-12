@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync('dist/widgets.js','utf8'),defs=s.slice(s.indexOf('const catalog='),s.indexOf('const widget=')),geometry=s.slice(s.indexOf('function overlap('),s.indexOf('function withContext('));
+const ctx=vm.createContext({});vm.runInContext(defs+geometry+';globalThis.catalogRef=catalog;',ctx);
+for(let pass=0;pass<50;pass++){
+ const layout={widgets:[]};
+ for(let i=0;i<12;i++){
+  const before=JSON.stringify(layout.widgets),w={id:String(i),type:ctx.catalogRef[i].id,x:(i*7+pass)%15-2,y:(i*3+pass)%11-1,w:(i+pass)%14,h:(i+pass)%13};layout.widgets.push(w);ctx.settle(layout,w.id,'add');assert.equal(JSON.stringify(layout.widgets.slice(0,-1)),before,'Adding moved an existing panel');
+ }
+ const target=layout.widgets[pass%12],before=JSON.stringify(layout.widgets.filter(w=>w!==target));target.x=pass%8;target.y=pass%7;ctx.settle(layout,target.id,'move');assert.equal(JSON.stringify(layout.widgets.filter(w=>w!==target)),before,'Drop moved another panel');
+ for(const w of layout.widgets){const d=ctx.catalogRef.find(x=>x.id===w.type);assert(w.x>=0&&w.y>=0&&w.x+w.w<=12&&w.w>=d.minW&&w.h>=d.minH)}
+ for(let i=0;i<layout.widgets.length;i++)for(let j=i+1;j<layout.widgets.length;j++)assert(!ctx.overlap(layout.widgets[i],layout.widgets[j]));
+}
+vm.runInContext(s.slice(s.indexOf('function resizeBox('),s.indexOf('function startDrag(')),ctx);
+const original={id:'a',type:'chart',x:0,y:0,w:6,h:6},neighbor={id:'b',type:'chart',x:6,y:0,w:6,h:6},layout={widgets:[original,neighbor]},before=JSON.stringify(neighbor),requested={...original,w:9};
+const constrained=ctx.resolveGeometry(layout,original,requested,'resize',original);assert.equal(constrained.w,6);assert.equal(JSON.stringify(neighbor),before);
+const o={x:3,y:4,w:5,h:8},d={minW:3,minH:4};const west=ctx.resizeBox(o,'w',-2,0,d);assert.equal(west.x,1);assert.equal(west.x+west.w,8);const north=ctx.resizeBox(o,'n',0,-2,d);assert.equal(north.y,2);assert.equal(north.y+north.h,12);const east=ctx.resizeBox(o,'e',20,0,d);assert.equal(east.x+east.w,12);const small=ctx.resizeBox(o,'nw',20,20,d);assert.equal(small.w,3);assert.equal(small.h,4);const south=ctx.resizeBox(o,'s',0,3,d);assert.equal(south.h,11);
+console.log('Passed 50 scenarios / 600 additions: fixed neighbors, collision-free placement, drop bounds, blocked resize, edge anchoring and independent height.');

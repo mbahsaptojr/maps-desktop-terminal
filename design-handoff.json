@@ -1,6 +1,6 @@
 {
   "title": "MAPS Desktop Studio",
-  "phase": "Interactive site prototype; Figma application screens deferred",
+  "phase": "Editable layout and widget prototype; Figma application screens deferred",
   "designAuthority": {
     "fileKey": "QFmBdNigHPaaGdey0gbJ3L",
     "pageId": "2:16797",
@@ -33,7 +33,6 @@
   ],
   "interactionBoundary": "Synthetic data and browser-local state. No authentication, brokerage service, live quote feed, condition monitoring or real financial action.",
   "deferred": [
-    "Free-form drag-and-drop layouts",
     "Multi-monitor window detachment",
     "Cloud layout sync",
     "Live financial/news data",
@@ -65,7 +64,9 @@
     "themes": "Dark/light rendering checked; dark restored",
     "dropdown": "Research chip 116px; left14/right38; chevron inset12 verified in browser",
     "trending": "Gainers 19, Losers 20, sort order and Pause state verified in browser",
-    "marketSession": "12 schedule-boundary checks passed: Mon-Thu, Friday, pre/open/break/closing/post, weekend"
+    "marketSession": "12 schedule-boundary checks passed: Mon-Thu, Friday, pre/open/break/closing/post, weekend",
+    "widgetGeometry": "50 scenarios / 600 additions: fixed neighbors, collision-free placement, canvas bounds, edge anchors and independent height passed.",
+    "widgetUI": "Catalog search/add, templates, independent symbols, draft protection, per-tab and refresh recovery, remove/undo, save/duplicate/delete, lock/maximize, pointer drag/resize and left/bottom edges verified."
   },
   "trendingStocks": {
     "universe": 40,
@@ -98,5 +99,46 @@
     "source": "https://www.idx.id/en/products-services/trading-hours-and-mechanism/",
     "verifiedDate": "2026-11-11",
     "boundary": "Schedule estimate only; no exchange holiday calendar or exceptional closure feed. Not live exchange status."
+  },
+  "workspaceSystem": {
+    "templates": [
+      "Classic",
+      "Multi-chart",
+      "Multi-orderbook",
+      "Single stock",
+      "Trading desk",
+      "Research desk"
+    ],
+    "widgets": [
+      "Watchlist",
+      "Price chart",
+      "Orderbook",
+      "Buy / Sell",
+      "Order center",
+      "Portfolio",
+      "Running trade",
+      "Market movers",
+      "Key financials",
+      "Company news",
+      "Stock allocation",
+      "Workspace notes"
+    ],
+    "layoutOperations": [
+      "Create",
+      "Open",
+      "Close tab",
+      "Search",
+      "Save",
+      "Rename",
+      "Duplicate",
+      "Delete with confirmation",
+      "Undo",
+      "Lock",
+      "Maximize"
+    ],
+    "resize": "Eight edge/corner handles. Pointer and arrow-key movement and resize. Independent width and height.",
+    "placement": "Only the active or new widget changes geometry. Neighbors stay fixed. Add fills a free slot; an occupied drop relocates only the dragged widget; resize stops at occupied boundaries.",
+    "symbols": "A/B/C/D/Independent; protected unsent orders and per-layout ticket drafts.",
+    "persistence": "Browser-local configurations, drafts, open tabs, geometry, symbol selections and notes. Cloud sync and sharing are not connected."
   }
 }
