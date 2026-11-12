@@ -9,4 +9,4 @@ assert.throws(()=>api.validate(fixture(),['BBCA','BMRI']));tests++;
 let stocks=[{code:'BBCA',price:999,pe:20,pb:3,roe:15}];const mode=api.activate(stocks,fixture());assert.equal(mode.mode,'snapshot');assert.equal(stocks[0].price,100);assert.equal(stocks[0].pe,null);tests++;
 stocks=[{code:'BBCA',price:999}];const invalid=fixture();invalid.quotes[0].currency='USD';const rejected=api.activate(stocks,invalid);assert.equal(rejected.mode,'demo');assert.equal(stocks[0].price,999);tests++;
 assert.equal(api.activate(stocks,null).mode,'demo');tests++;
-console.log(`Passed ${tests} market snapshot validation and fallback checks. No Yahoo snapshot was fabricated or installed.`);
+console.log(`Passed ${tests} market snapshot validation and fallback checks. Validation fixtures do not change the bundled snapshot.`);
