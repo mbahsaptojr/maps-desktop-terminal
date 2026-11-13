@@ -12,6 +12,23 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 Open http://127.0.0.1:4173. Use Node.js 18 or later for the checks and data importer.
 
+Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still needs no installation or build. To run the browser checks, install the pinned development dependency with `npm install`, then run `npm run test:e2e`. The browser test uses an installed Google Chrome and starts its own local server if needed.
+
+## Interactive presentation flows
+
+- A fresh browser session opens Classic with no selected stock. Watchlist and order history remain visible. Chart, orderbook, ticket and technical analysis wait for a selection.
+- Watchlist, global search, panel search, Portfolio and Screener update the shared stock. Comparison panels can unlink; the order ticket always follows the shared stock. The selected stock stays in session storage; it is not restored into a fresh browser session from saved layouts.
+- Create a desk from Classic or empty, then add/remove, drag, resize, maximize, rename, duplicate and save it. Workspace options restore the last saved layout. Classic cannot be deleted and its original layout can be reset. Layouts and notes stay in local storage, including drafts.
+- Executable demo limit orders fill immediately at the submitted limit; other orders remain Open. Manage an Open order to amend, withdraw or explicitly simulate a fill at its limit. One lot is 100 shares. Buy fee is 0.15%; sell fee is 0.25%. Open buy reservations include fees. Filled buys update weighted cost including buy fees; sells update cash and realized P&L after sell fees. Seed positions use their supplied cost basis.
+- Portfolio, allocation, equity, buying power and execution history use the same account. Account data survives refresh; Settings can reset the sample account.
+- Technical supports MA, RSI, MACD, Stochastic, signal and Daily/Weekly/Monthly filters. Stock-level Technical Analysis has SMA/EMA periods 5–200 and eight indicator details. ADX is strength and ATR is volatility, without directional Buy/Sell labels.
+- EZ Finder follows method → configuration → result → stock detail. Named analyses can be saved, reopened and removed without an artificial count limit.
+- Candle and Graphic use single selection, pattern preview and a draw-your-own option. Their result overlays contain stock/price/volume and stock-detail navigation, without saved-analysis, filters, chart or trading controls. Return to results keeps the prior selection.
+
+Technical values and pattern matches are deterministic presentation fixtures, not calculations from historical OHLC data. Sketches select a repeatable demo match bucket; they are not a recognition model. Quotes use the existing dated snapshot. No real brokerage or live market connection is added.
+
+This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
+
 ## Source map
 
 - `dist/app.js`: application shell, market data presentation and simulated account workflows.
@@ -33,9 +50,11 @@ node --check dist/widgets.js
 node verify-workspaces.cjs
 node verify-market-data.cjs
 node verify-session.cjs
+node verify-trading.cjs
+node verify-demo-e2e.cjs
 ```
 
-Review changes in a browser as well. Check panel movement and resizing without shifting neighbors, independent stock selection, unsent ticket confirmation, search keyboard controls, fixed header and running-stock footer, fullscreen charts, and both themes.
+The browser test requires the Playwright development dependency and installed Google Chrome. It covers fresh Classic, shared/independent stocks, fake buy/sell, pending fill/amend/withdraw, Portfolio, workspace CRUD/restore/persistence, discovery flows, saved analysis, drawing and themes. Screenshots are written to ignored `test-results/`. Geometry, market snapshot and session-boundary checks remain separate.
 
 ## Team workflow
 
