@@ -6,7 +6,8 @@
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
-      "feature/interactive-trading-discovery": false
+      "feature/interactive-trading-discovery": false,
+      "feature/mstock-portfolio-workspace": false
     }
   }
 }
