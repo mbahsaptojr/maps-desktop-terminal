@@ -15,3 +15,16 @@ const original={id:'a',type:'chart',x:0,y:0,w:6,h:6},neighbor={id:'b',type:'char
 const constrained=ctx.resolveGeometry(layout,original,requested,'resize',original);assert.equal(constrained.w,6);assert.equal(JSON.stringify(neighbor),before);
 const o={x:3,y:4,w:5,h:8},d={minW:3,minH:4};const west=ctx.resizeBox(o,'w',-2,0,d);assert.equal(west.x,1);assert.equal(west.x+west.w,8);const north=ctx.resizeBox(o,'n',0,-2,d);assert.equal(north.y,2);assert.equal(north.y+north.h,12);const east=ctx.resizeBox(o,'e',20,0,d);assert.equal(east.x+east.w,12);const small=ctx.resizeBox(o,'nw',20,20,d);assert.equal(small.w,3);assert.equal(small.h,4);const south=ctx.resizeBox(o,'s',0,3,d);assert.equal(south.h,11);
 console.log('Passed 50 scenarios / 600 additions: fixed neighbors, collision-free placement, drop bounds, blocked resize, edge anchoring and independent height.');
+vm.runInContext(s.slice(s.indexOf('function migrateStatementLayout('),s.indexOf('let store;try{')),ctx);
+const legacy={widgets:[{id:'c',type:'chart',x:0,y:0,w:8,h:9},{id:'f',type:'financials',x:8,y:0,w:4,h:8},{id:'s',type:'statements',x:8,y:8,w:4,h:8},{id:'n',type:'notes',x:0,y:9,w:8,h:7,notes:'Keep this private research text.'}]};
+const top=JSON.stringify(legacy.widgets.slice(0,2));ctx.migrateStatementLayout(legacy);
+assert.equal(JSON.stringify(legacy.widgets.slice(0,2)),top,'Chart and Fundamental geometry stay unchanged');
+assert.equal(legacy.archivedNotes[0].notes,'Keep this private research text.');assert.equal(legacy.widgets.length,3);
+assert.equal(legacy.widgets[2].x,0);assert.equal(legacy.widgets[2].w,12);assert.equal(legacy.widgets[2].y,9);
+const migrated=JSON.stringify(legacy);ctx.migrateStatementLayout(legacy);assert.equal(JSON.stringify(legacy),migrated,'Migration is idempotent');
+legacy.widgets[2].w=7;legacy.widgets[2].y=14;ctx.migrateStatementLayout(legacy);assert.equal(legacy.widgets[2].w,7,'Later custom resizing survives reload');
+const custom={widgets:[{id:'other',type:'orders',x:2,y:4,w:9,h:10},{id:'report',type:'statements',x:0,y:2,w:4,h:6},{id:'note',type:'notes',notes:'Unchanged'}]};
+ctx.migrateStatementLayout(custom);assert.equal(custom.widgets[1].y,14);assert(!ctx.overlap(...custom.widgets));assert.equal(custom.archivedNotes[0].notes,'Unchanged');
+const notesOnly={widgets:[{id:'n',type:'notes',notes:'A notes-only workspace'}]};ctx.migrateStatementLayout(notesOnly);assert.equal(notesOnly.widgets.length,0);assert.equal(notesOnly.archivedNotes[0].notes,'A notes-only workspace');
+assert(!ctx.catalogRef.some(w=>w.id==='notes'));assert.equal(ctx.catalogRef.find(w=>w.id==='statements').w,12);
+console.log('Passed Notes retention/removal, full-width report migration, untouched neighbors, custom resize persistence, notes-only layouts and widget registry checks.');
