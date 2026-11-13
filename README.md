@@ -16,7 +16,7 @@ Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still ne
 
 ## Interactive presentation flows
 
-- A fresh browser session opens Classic with no selected stock. Watchlist and order history remain visible. Chart, orderbook, ticket and technical analysis wait for a selection.
+- A fresh browser session opens Classic with no selected stock. Watchlist and order history remain visible. Chart, orderbook, ticket, Technical and Fundamental wait for a selection. Fundamental sits to the right of Technical in the bottom row.
 - Workspace tabs have independent selected stocks and ticket drafts. Watchlist/global search updates only the active tab. Multi-chart and Multi-orderbook panels start empty and independent, so each panel can show a different stock. Session storage restores those choices on refresh; a fresh session starts with empty stock panels.
 - New workspace asks for its name only, then opens an empty workspace page where its type is chosen. Every type starts with no stocks selected. Add/remove, drag, resize, maximize, rename, duplicate, save and restore remain available. Classic cannot be deleted and can reset its layout. Layouts and notes stay in local storage.
 - Order list columns use Order (Buy/Sell) and Lot. Display statuses are Open, Rejected, Done, Withdrawn and Ammend. Internal partial fills display Open and remain actionable. Only Open/partial orders expose direct Amend and Withdraw buttons; terminal orders have no row actions. Internal settlement states are retained for calculation compatibility.
@@ -33,6 +33,28 @@ References supplied for this revision:
 
 - [M-STOCK EZ Finder / Candle / Visual prototype](https://mstock-ez-finder-prototype.ismael-putra.chatgpt.site/): category/preset names, candle library and OHLC preview, visual patterns, settings and discovery/detail/order flows, including its latest flow-update and prototype-tabs behavior.
 - [M-STOCK Technical Analysis — Final tab](https://m-stock-technical-analysis-as0i6i.v2.appdeploy.ai/): summary, MA/indicator layout and stock-level interactions. Adapted to the existing MAPS desktop typography, colors and shell; source-specific hardcoded BBCA values are not copied over the selected stock.
+- [M-STOCK Corporate Action prototype](https://m-stock-corporate-action-prototype-i2ws24.v2.appdeploy.ai/): pill filters, category badges, summary/meta cards and detail dialogs adapted for Research Desk and financial statements. Its illustrative corporate-action events are not imported as real events.
+
+## Uploaded fundamentals and financial statements
+
+Research Desk now replaces the old sample article view with uploaded company data: Fundamental, Profil, Laporan keuangan, Corporate Action and Snapshot pasar. Search covers the union of 962 provider symbols; it is independent of the workspace's 40-stock demo trading universe. Research selection never changes the current ticket or another workspace tab. The Research desk workspace template also includes Fundamental and a statement entry widget.
+
+- `fundamental-stocks data.xlsx`: 911 StockAnalysis fundamental snapshots. Ratios, TTM amounts, source URLs and retrieval dates are retained. ROE/yield/price-change fields contain fractional ratios despite percent-labelled headers; UI percentages multiply them by 100. TTM period-end dates were not supplied. The screener's IDR amounts may include the provider's currency conversion.
+- `INDONESIA-CAPITAL-MARKET.xlsx`: 921 cached Google Finance market snapshots, supplemental sectors where supplied, and its Corporate Action sheet. These are export-time values, not a live feed. Corporate Action contains no populated schedules, so the UI shows an empty state instead of copying prototype events. Unrelated global-index/commodity sheets are not reclassified as company fundamentals.
+- `STOCK-PROFILE.zip`: 911 company profiles, management names/titles, annual/quarterly income/balance/cashflow statements, source availability records and separate rounded web-TTM values. The ZIP profile supersedes the older rate-limited Yahoo Profile worksheet. All 785,400 numeric report values and 214,772 explicit null source positions reconcile to the ZIP's verification summary. Only 643 companies have numeric annual/quarterly reports; this is not complete reporting coverage for all companies.
+
+Data is stored in `dist/data/fundamentals/`, one JSON file per company plus a compact search index. Only selected company files are fetched. Original spreadsheets and the 191 MB ZIP are not committed. `index.json` includes original-file SHA-256 hashes, coverage, original source notes and normalization notes. The `TRUE` ticker was serialized as a Boolean in the source workbook and is explicitly normalized to the ticker for PT Triniti Dinamik Tbk.
+
+Statements preserve source dates, numeric decimal strings, units and financial currency. No USD/IDR conversion or annual/quarterly interpolation is performed. Real zeroes remain zeroes; null/missing cells show an em dash, with detail dialogs distinguishing an explicit source null from a missing position/period. Original-unit values are available by clicking a cell; millions scaling applies only to currency-unit rows, never EPS, shares or ratios. TTM web values keep their original rounded strings and are not treated as annual or quarterly statements. Fundamental reference prices and uploaded market prices are labelled separately from the existing trading snapshot.
+
+Rebuild the static data from the unchanged source files with Python 3.11+ and read-only `openpyxl` support:
+
+```sh
+python tools/import-fundamentals.py --input-dir /path/to/supplied-files
+node verify-fundamentals.cjs
+```
+
+The importer checks per-file statement counts, duplicate keys and numeric/null conflicts before writing output. Existing Classic layouts receive a once-only Fundamental panel migration; default full-width Technical becomes 8 columns with Fundamental in the rightmost 4. Custom geometry is preserved by using available space when necessary. Removing the panel intentionally does not cause it to reappear on every refresh.
 
 This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
 
@@ -42,6 +64,8 @@ This feature branch is for GitHub review only. Its automatic Vercel deployment i
 - `dist/widgets.js`: workspaces, independent panel stock search, drag and resize.
 - `dist/portfolio-orders.js`: local Buy/Sell dialogs and direct order actions.
 - `dist/technical.js`: stock-level Technical panel and detail interactions.
+- `dist/fundamentals.js`: lazily loaded company data, Fundamental/statement widgets and Research Desk.
+- `dist/data/fundamentals/`: normalized company source data and provenance manifest.
 - `dist/discovery-data.js`: category and pattern data transcribed from the supplied reference.
 - `dist/discovery.js`: EZ Finder, Candle and Graphic workflows.
 - `dist/styles.css`: HQ Design System styling, Spoqa typography and responsive layout.
@@ -62,10 +86,14 @@ node verify-workspaces.cjs
 node verify-market-data.cjs
 node verify-session.cjs
 node verify-trading.cjs
+node verify-fundamentals.cjs
 node verify-demo-e2e.cjs
+node verify-fundamental-e2e.cjs
 ```
 
 The browser test requires Playwright and installed Google Chrome. It covers empty workspace creation, three independent tab stocks/drafts, Multi Chart/Multi Orderbook persistence, Technical details, local Portfolio trading, order labels/direct actions/status filters, reference discovery categories/presets/custom rules, saved analysis, five-slot OHLC editing, graphic settings, fresh-session emptiness and themes. Screenshots go to ignored `test-results/`. Geometry, market snapshot, trading engine and session-boundary checks remain separate.
+
+The fundamental checks reconcile every company file and verify currencies, precision, real zeroes, missing-data handling and percentages. Its browser test covers loading/retry, Classic positioning/migration, company/profile search, Research isolation, annual/quarterly reports, raw-value dialogs, USD reporting, unscaled share counts, missing reports, rounded TTM-only data, Corporate Action empty states, Research workspace entry widgets and both themes.
 
 ## Team workflow
 
