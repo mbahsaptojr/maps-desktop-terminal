@@ -19,7 +19,7 @@ let server,browser;
   await page.reload();assert((await controls.nth(0).textContent()).includes('BMRI'));if(count>1)assert((await controls.nth(1).textContent()).includes('TLKM'));
  }
  await page.getByRole('tab',{name:'classic',exact:true}).click();
- await page.locator('.workspace-setups [data-wm-setup-search]').first().click();await page.locator('input[role="combobox"]').fill('ASII');await page.keyboard.press('Enter');assert((await page.locator('.workspace-setups').textContent()).includes('ASII'));
+ await page.locator('.workspace-setups [data-wm-setup-search]').first().click();await page.locator('input[role="combobox"]').fill('ASII');await page.evaluate(()=>render());assert.equal(await page.locator('input[role="combobox"]').inputValue(),'ASII');assert.equal(await page.locator('input[role="combobox"]:focus').count(),1);await page.keyboard.press('Enter');assert((await page.locator('.workspace-setups').textContent()).includes('ASII'));
  await page.locator('#ticket-lot').fill('3');await select(0,'BBCA');await page.locator('[data-action="close"]').first().click();assert((await page.locator('.workspace-setups').textContent()).includes('ASII'));assert.equal(await page.locator('#ticket-lot').inputValue(),'3');
  await page.locator('[data-wm-search]').first().click();await page.keyboard.press('Escape');assert.equal(await page.locator('input[role="combobox"]').count(),0);
  await page.evaluate(()=>{state.theme='light';render()});await page.setViewportSize({width:760,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
