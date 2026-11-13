@@ -23,3 +23,5 @@ Market running trade is explicitly illustrative and has no live connection. It s
 Layout geometry, setup associations, filters, drafts and saved snapshots remain browser-local. Same-session reload restores per-panel stock selections. A fresh browser session restores layouts with empty stock panels. Group metadata is versioned so old layouts keep their prior linking behavior. No deployment is included; this feature branch is excluded from automatic deployment.
 
 Validation: `node --run test` and `node --run test:e2e` (installed Chrome and Playwright required). `verify-strategy-e2e.cjs` covers all new layouts, template navigation, empty states, group isolation/relinking, symbol and price routing, Buy/Sell fills, draft guards, market filters, geometry/save/restore/duplicate, session boundaries and responsive themes. Review screenshots are in `docs/review/strategy-*.png`.
+
+Shared selector regression coverage: `node verify-stock-selectors-e2e.cjs` checks all 11 template selectors, replacement, independent symbols, keyboard search, draft protection, geometry/session preservation and responsive rendering.
