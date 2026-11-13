@@ -14,6 +14,8 @@ The empty-workspace picker and Browse gallery share search, All/Templates/Saved 
 
 Every stock-dependent panel starts empty. Same-letter panels share a symbol; changing one setup leaves all other setups and workspace tabs unchanged. Setup chips focus the destination for global search and market-tape stock selections. The link button can detach an individual panel; relinking joins its original setup. Multi-chart and Multi-orderbook retain individually independent panels.
 
+All 11 templates use the same stock selector row above their panels: template name followed by lettered stock buttons. Click a button to open stock search, including when a stock is already selected. Standard workspaces expose their shared stock as A; comparison workspaces expose one button per independent panel. Detached panels remain independently selectable. The row reflects existing panel selections without changing saved layout geometry or linking. Panel header search remains available as a shortcut.
+
 Orderbook Buy/Sell opens a stock-specific modal without changing a workspace draft. Clicking a price fills a matching embedded ticket; if no matching ticket exists it opens a separate Buy draft with that symbol and price. A ticket added later follows the active setup. Unsent ticket changes require the existing switch confirmation, which now preserves both the destination setup and clicked price. Execution, reservations, fees, Amend, Withdraw and Portfolio updates use the existing engine.
 
 Market running trade is explicitly illustrative and has no live connection. It supports stock/action filtering, symbol selection and price-to-order actions. It does not claim real-time execution or market data.
