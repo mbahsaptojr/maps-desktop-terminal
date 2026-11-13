@@ -2,8 +2,8 @@
   "name": "maps-desktop-studio",
   "private": true,
   "scripts": {
-    "test": "node verify-workspaces.cjs && node verify-market-data.cjs && node verify-session.cjs && node verify-trading.cjs && node verify-fundamentals.cjs",
-    "test:e2e": "node verify-demo-e2e.cjs && node verify-fundamental-e2e.cjs",
+    "test": "node verify-workspaces.cjs && node verify-market-data.cjs && node verify-session.cjs && node verify-trading.cjs && node verify-fundamentals.cjs && node verify-portfolio.cjs",
+    "test:e2e": "node verify-demo-e2e.cjs && node verify-fundamental-e2e.cjs && node verify-portfolio-e2e.cjs",
     "start": "node tools/serve.cjs"
   },
   "devDependencies": {

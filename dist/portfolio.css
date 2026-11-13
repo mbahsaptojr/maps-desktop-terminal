@@ -1,0 +1,65 @@
+/* Portfolio-only additions, using the existing MAPS theme tokens. */
+.ma-portfolio .ma-page-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.ma-page-head>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ma-scenario{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--secondary)}
+.ma-scenario select{font-size:12px;min-width:205px;color:var(--text)}
+.ma-portfolio .summary-band{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border:0;background:none}
+.ma-portfolio .summary-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:0}
+.ma-portfolio .summary-item strong{font-size:clamp(17px,1.6vw,26px);display:block;overflow-wrap:anywhere}
+.ma-portfolio .summary-item small{line-height:1.6;color:var(--secondary)}
+.ma-consolidated .summary-item:first-child{border-top:3px solid var(--orange);padding-top:18px}
+.ma-asset-tabs{display:flex;gap:7px;margin:0 0 20px;overflow:auto;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;width:max-content;max-width:100%}
+.ma-asset-tabs button{padding:9px 18px;font-size:12px;border-radius:7px;white-space:nowrap;color:var(--secondary)}
+.ma-asset-tabs button.active{background:var(--selection);color:var(--orange);font-weight:500}
+.ma-portfolio .ma-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.ma-holdings-stack{display:grid;gap:18px;min-width:0}
+.ma-holdings{min-width:0;overflow:hidden}
+.ma-holdings .panel-header{height:auto;min-height:66px;gap:12px;padding:14px 18px;flex-wrap:wrap}
+.ma-holdings .panel-header h2{display:flex;align-items:center;gap:8px}
+.ma-asset-dot{height:8px;width:8px;border-radius:50%;display:inline-block}
+.ma-dot-stocks{background:#f58220}.ma-dot-bonds{background:#4585c6}.ma-dot-funds{background:#53a58c}
+.ma-holding-count{font-size:10px;color:var(--secondary);padding:2px 7px;border-radius:5px;background:var(--subtle)}
+.ma-search{position:relative;max-width:240px;flex:1;min-width:155px}
+.ma-search svg{position:absolute;left:10px;top:10px;width:14px;height:14px;color:var(--secondary)}
+.ma-search input{width:100%;font-size:11px;padding:8px 10px 8px 31px}
+.ma-holdings table.data th{font-size:10px;white-space:nowrap}
+.ma-holdings table.data th button{font:inherit;display:inline-flex;align-items:center;gap:6px;padding:3px 0;min-height:24px}
+.ma-holdings table.data th button span{font-size:11px;color:var(--secondary)}
+.ma-holdings table.data th[aria-sort] button{color:var(--orange)}
+.ma-layout .ma-holdings table.data td{padding:16px 13px;font-size:11px}
+.ma-holding-link{font-weight:500;text-align:left;padding:0;font-size:11px;max-width:230px;white-space:normal;min-width:140px}
+.ma-holding-link:hover{color:var(--orange);text-decoration:underline;background:none!important}
+.ma-holding-id{display:block;font-size:9px;margin-top:4px}
+.ma-table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;color:var(--secondary);font-size:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+.ma-pagination{display:flex;align-items:center;gap:8px}
+.ma-pagination label{display:flex;align-items:center;gap:6px}
+.ma-pagination select{font-size:10px;padding:4px 6px}
+.ma-subtotal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--subtle);font-size:11px;flex-wrap:wrap}
+.ma-subtotal>span:first-child{margin-right:auto;font-weight:500}
+.ma-subtotal>strong{font-weight:500}
+.ma-subtotal small{font-weight:400;color:inherit;font-size:10px}
+.ma-table-note{padding:10px 16px;font-size:10px;color:var(--secondary);border-top:1px solid var(--border)}
+.ma-chart-caption{padding:0 18px;color:var(--secondary);font-size:10px}
+.ma-allocation .allocation{padding:18px}
+.ma-allocation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
+.ma-allocation-row>span{overflow-wrap:anywhere}
+.ma-allocation-row strong{font-size:11px;font-weight:500}
+.ma-allocation-row small{grid-column:1/-1;padding-left:15px;font-size:10px}
+.ma-portfolio .portfolio-side>.panel{min-width:0}
+.ma-portfolio .activity-row{flex-wrap:wrap}
+.ma-empty{min-height:300px}
+.ma-drawer-backdrop{padding:0!important;align-items:stretch!important;justify-content:flex-end!important}
+.ma-drawer{width:460px!important;max-width:100vw!important;max-height:100dvh!important;height:100dvh;border-radius:12px 0 0 12px!important;display:flex;flex-direction:column}
+.ma-drawer .modal-header{flex-shrink:0}
+.ma-drawer .modal-body{overflow:auto;flex:1}
+.ma-drawer .modal-details{margin:10px 0 24px}
+.ma-drawer .modal-details>div{align-items:flex-start;gap:18px}
+.ma-drawer .modal-details>div>span:first-child{flex:1;min-width:110px}
+.ma-drawer .modal-details>div>span:last-child{text-align:right;max-width:60%;overflow-wrap:anywhere}
+.ma-detail-intro{padding:4px 0 22px}
+.ma-detail-intro h3{font-size:19px;line-height:1.5;margin:15px 0 5px}
+@media(max-width:1200px){.ma-portfolio .ma-layout{grid-template-columns:minmax(0,1fr) 260px}.ma-portfolio .summary-item{padding:16px}.ma-consolidated .summary-item:first-child{padding-top:14px}}
+@media(max-width:1050px){.ma-portfolio .ma-layout{grid-template-columns:minmax(0,1fr)}.ma-portfolio .portfolio-side{display:grid;grid-template-columns:1fr 1fr}.ma-portfolio .summary-band{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ma-portfolio .ma-page-head{align-items:flex-start;flex-direction:column;gap:14px}.ma-scenario{justify-content:space-between;width:100%}.ma-scenario select{min-width:0;max-width:70%}.ma-portfolio .summary-item{border:1px solid var(--border)}.ma-consolidated .summary-item:first-child{border-top:3px solid var(--orange)}.ma-portfolio .portfolio-side{grid-template-columns:minmax(0,1fr)}.ma-asset-tabs{width:100%;gap:2px}.ma-asset-tabs button{padding:9px 11px}.ma-holdings .panel-header{padding:12px}.ma-search{max-width:none}.ma-portfolio .portfolio-side>.panel{margin-top:0}.ma-subtotal{align-items:flex-start}.ma-subtotal>span:first-child{width:100%}.ma-drawer{border-radius:0!important}}
+@media(max-width:500px){.ma-portfolio .summary-item{padding:14px}.ma-consolidated .summary-item:first-child{padding-top:12px}.ma-portfolio .summary-item strong{font-size:14px;white-space:nowrap;overflow-wrap:normal;letter-spacing:-.45px}}
+@media(max-width:380px){.ma-portfolio .summary-band{grid-template-columns:minmax(0,1fr)}.ma-portfolio .summary-item strong{font-size:21px}}
