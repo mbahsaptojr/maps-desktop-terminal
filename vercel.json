@@ -9,7 +9,8 @@
       "main": true,
       "feature/interactive-trading-discovery": false,
       "feature/mstock-portfolio-workspace": false,
-      "feature/fundamental-research": false
+      "feature/fundamental-research": false,
+      "feature/strategy-workspace-templates": false
     }
   }
 }
