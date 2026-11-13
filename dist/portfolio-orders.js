@@ -1,9 +1,9 @@
 'use strict';
 (()=>{
  let draft=null;
- function open(code,side='Buy',keep=false){
+ function open(code,side='Buy',keep=false,price){
   if(!keep)state.orderReturnPage=state.page;
-  if(!keep)draft={code:code||'',side,price:code?stock(code).price:0,lot:1,expiry:'DAY'};
+  if(!keep)draft={code:code||'',side,price:Number.isFinite(price)?price:(code?stock(code).price:0),lot:1,expiry:'DAY'};
   const valid=stocks.some(s=>s.code===draft.code);
   modal(draft.side+' stock',`<div class="form-field"><label for="portfolio-stock">Stock</label><select id="portfolio-stock"><option value="">Select a Stock</option>${stocks.map(s=>`<option value="${s.code}" ${s.code===draft.code?'selected':''}>${s.code} · ${esc(s.name)}</option>`).join('')}</select></div><div class="side-toggle">${['Buy','Sell'].map(side=>`<button class="${draft.side===side?'active '+side.toLowerCase():''}" data-portfolio-side="${side}">${side}</button>`).join('')}</div><div class="field-row"><div class="form-field"><label for="portfolio-price">Price · IDR</label><input id="portfolio-price" type="number" min="1" step="1" value="${draft.price}" ${valid?'':'disabled'}></div><div class="form-field"><label for="portfolio-lot">Lot</label><input id="portfolio-lot" type="number" min="1" max="100000" step="1" value="${draft.lot}" ${valid?'':'disabled'}></div></div><div class="modal-details">${detailLine(draft.side==='Buy'?'Buying power':'Available lot',draft.side==='Buy'?money(buyingPower()):fmt(available(draft.code)))}${detailLine('Order value','<span id="portfolio-value"></span>')}${detailLine('Demo fee','<span id="portfolio-fee"></span>')}${detailLine(draft.side==='Buy'?'Estimated total':'Estimated proceeds','<strong id="portfolio-total"></strong>')}</div><p id="portfolio-error" class="ticket-error" role="alert"></p><p class="tiny muted">1 lot = 100 shares · simulated order</p>`,btn('Cancel','close','')+btn('Review '+draft.side.toLowerCase(),'portfolio-review',draft.side.toLowerCase(),valid?'':'disabled'));
   totals();

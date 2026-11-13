@@ -28,3 +28,12 @@ ctx.migrateStatementLayout(custom);assert.equal(custom.widgets[1].y,14);assert(!
 const notesOnly={widgets:[{id:'n',type:'notes',notes:'A notes-only workspace'}]};ctx.migrateStatementLayout(notesOnly);assert.equal(notesOnly.widgets.length,0);assert.equal(notesOnly.archivedNotes[0].notes,'A notes-only workspace');
 assert(!ctx.catalogRef.some(w=>w.id==='notes'));assert.equal(ctx.catalogRef.find(w=>w.id==='statements').w,12);
 console.log('Passed Notes retention/removal, full-width report migration, untouched neighbors, custom resize persistence, notes-only layouts and widget registry checks.');
+const templateContext=vm.createContext({uid:()=>require('node:crypto').randomUUID()});
+vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed note widgets'))+';globalThis.templatesRef=templates;',templateContext);
+assert.equal(templateContext.templatesRef.length,11);
+for(const template of templateContext.templatesRef){
+ const widgets=template.make();assert(widgets.every(w=>w.code===null),'Every template starts without stocks');
+ for(const w of widgets){const d=ctx.catalogRef.find(d=>d.id===w.type);assert(d,'Registered widget');assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=12,template.id+' minimum size');}
+ for(let i=0;i<widgets.length;i++)for(const b of widgets.slice(i+1))assert(!ctx.overlap(widgets[i],b),template.id+' overlap');
+}
+console.log('Passed all 11 template empty states, widget minimum sizes, bounds and collision checks.');
