@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const app=fs.readFileSync('dist/app.js','utf8'),widgets=fs.readFileSync('dist/widgets.js','utf8');
+const literal=(source,name)=>{const fn=source.split(/\r?\n/).find(line=>line.startsWith('function '+name+'(){'));assert(fn,`${name} content source exists`);return vm.runInNewContext('('+fn+')()')};
+const html=literal(widgets,'workspaceGuideContent')+literal(app,'guideContent');
+const workflow='<h3>Trading Workflow</h3><p>Explore → Analyze → Trade → Review</p>';
+assert(html.includes(workflow),'Workflow heading and introductory text match the request');
+assert.equal(crypto.createHash('sha256').update(html.replace(workflow,'<h3>Explore → analyze → trade → review</h3>')).digest('hex'),'bb27da5c981deb55e6f2e55ff60f14ed885fb83576214960a13efda6144c3f1e','All other Guide content remains verbatim, including the original Workflow description');
+assert.deepEqual([...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m=>m[1]),['Workspaces and widgets','Trading Workflow','Prototype coverage','Data and calculation assumptions','Order behavior','Design authority','Keyboard shortcuts','Delivery boundary']);
+assert(!app.includes("function docs(){modal("),'Guide no longer opens a modal');assert(!widgets.includes('const oldDocs=actions.docs;'),'Unused Guide modal extension is removed');
+assert(fs.readFileSync('dist/index.html','utf8').includes('<script defer src="guide.js"></script>'));
+console.log('Passed Workflow rename/intro, verbatim preservation of all other content, eight sections/order, shared content sources and Guide asset wiring.');
