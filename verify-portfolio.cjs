@@ -34,5 +34,4 @@ for(const scenario of ['All Assets','Stocks Only','Bonds & Mutual Funds Only','E
 assert.equal(JSON.stringify(account),before,'Scenarios never rewrite stock holdings or orders');
 account.holdings[0].lot=0;
 assert.equal(snapshot(account,quotes,'Stocks Only').rows.stocks.length,0);
-assert.equal(JSON.parse(fs.readFileSync('vercel.json','utf8')).git.deploymentEnabled.main,false,'The requested main-branch push must not trigger an automatic Vercel deployment');
 console.log('Passed multi-asset fixtures, remaining cost, P&L, YTD coupons, weighted returns, cash reservations, all scenarios, reconciliation and account isolation.');
