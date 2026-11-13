@@ -17,15 +17,22 @@ Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still ne
 ## Interactive presentation flows
 
 - A fresh browser session opens Classic with no selected stock. Watchlist and order history remain visible. Chart, orderbook, ticket and technical analysis wait for a selection.
-- Watchlist, global search, panel search, Portfolio and Screener update the shared stock. Comparison panels can unlink; the order ticket always follows the shared stock. The selected stock stays in session storage; it is not restored into a fresh browser session from saved layouts.
-- Create a desk from Classic or empty, then add/remove, drag, resize, maximize, rename, duplicate and save it. Workspace options restore the last saved layout. Classic cannot be deleted and its original layout can be reset. Layouts and notes stay in local storage, including drafts.
-- Executable demo limit orders fill immediately at the submitted limit; other orders remain Open. Manage an Open order to amend, withdraw or explicitly simulate a fill at its limit. One lot is 100 shares. Buy fee is 0.15%; sell fee is 0.25%. Open buy reservations include fees. Filled buys update weighted cost including buy fees; sells update cash and realized P&L after sell fees. Seed positions use their supplied cost basis.
-- Portfolio, allocation, equity, buying power and execution history use the same account. Account data survives refresh; Settings can reset the sample account.
-- Technical supports MA, RSI, MACD, Stochastic, signal and Daily/Weekly/Monthly filters. Stock-level Technical Analysis has SMA/EMA periods 5–200 and eight indicator details. ADX is strength and ATR is volatility, without directional Buy/Sell labels.
-- EZ Finder follows method → configuration → result → stock detail. Named analyses can be saved, reopened and removed without an artificial count limit.
-- Candle and Graphic use single selection, pattern preview and a draw-your-own option. Their result overlays contain stock/price/volume and stock-detail navigation, without saved-analysis, filters, chart or trading controls. Return to results keeps the prior selection.
+- Workspace tabs have independent selected stocks and ticket drafts. Watchlist/global search updates only the active tab. Multi-chart and Multi-orderbook panels start empty and independent, so each panel can show a different stock. Session storage restores those choices on refresh; a fresh session starts with empty stock panels.
+- New workspace asks for its name only, then opens an empty workspace page where its type is chosen. Every type starts with no stocks selected. Add/remove, drag, resize, maximize, rename, duplicate, save and restore remain available. Classic cannot be deleted and can reset its layout. Layouts and notes stay in local storage.
+- Order list columns use Order (Buy/Sell) and Lot. Display statuses are Open, Rejected, Done, Withdrawn and Ammend. Internal partial fills display Open and remain actionable. Only Open/partial orders expose direct Amend and Withdraw buttons; terminal orders have no row actions. Internal settlement states are retained for calculation compatibility.
+- My Portfolio replaces Holdings; Performance and View performance are removed. Its Buy/Sell actions open a local trade dialog without navigating to Workspace or changing a workspace ticket draft. Review/Back/confirmation, fees, balance checks and reactive account updates use the same trading engine.
+- Executable demo limits become Done; other limits remain Open. One lot is 100 shares. Buy fee is 0.15%; sell fee is 0.25%. Reservations include buy fees. New buy fills update weighted cost including fees; sells update cash and realized P&L after fees. Seed holdings retain their supplied cost basis.
+- Technical is a Classic Workspace panel, not a Screener tab. It follows the supplied Technical Final reference: timeframe pills, Buy/Sell summary card, SMA/EMA periods 5–200, indicator rows and details with Buy/Sell dialogs. Equal MA values have no signal label. ADX shows strength and ATR volatility.
+- EZ Finder uses the reference's eight preset categories plus Custom. Category → preset/configuration → Screening Results → stock detail → Stock Order. Custom supports AND/OR; named analyses can be saved, reopened and removed. Stock detail shows last price/volume, a watchlist action for EZ Finder, and Continue to Stock Order.
+- Candle follows the supplied reference's **five combined preview slots**, not five library patterns. The same 15 source patterns can be combined up to five candles. Each slot supports a custom/editable High/Open/Close/Low candle with pointer, keyboard and numeric inputs. Candle settings include price/volume and wick/tail rules.
+- Graphic uses the reference's 12 visual patterns, single selection, Daily/Weekly/Monthly, lookback and search settings. Candle/Graphic results have no preset dropdown, Save Analysis, chart or Buy/Sell controls; stock detail is a separate dialog. Back preserves selections.
 
-Technical values and pattern matches are deterministic presentation fixtures, not calculations from historical OHLC data. Sketches select a repeatable demo match bucket; they are not a recognition model. Quotes use the existing dated snapshot. No real brokerage or live market connection is added.
+Technical values, previous-day volumes and pattern matches are deterministic presentation fixtures, not calculations from historical OHLC data. OHLC sequences and visual patterns select repeatable demo matches; they are not a recognition model. Quotes use the existing dated snapshot. No real brokerage or live market connection is added.
+
+References supplied for this revision:
+
+- [M-STOCK EZ Finder / Candle / Visual prototype](https://mstock-ez-finder-prototype.ismael-putra.chatgpt.site/): category/preset names, candle library and OHLC preview, visual patterns, settings and discovery/detail/order flows, including its latest flow-update and prototype-tabs behavior.
+- [M-STOCK Technical Analysis — Final tab](https://m-stock-technical-analysis-as0i6i.v2.appdeploy.ai/): summary, MA/indicator layout and stock-level interactions. Adapted to the existing MAPS desktop typography, colors and shell; source-specific hardcoded BBCA values are not copied over the selected stock.
 
 This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
 
@@ -33,6 +40,10 @@ This feature branch is for GitHub review only. Its automatic Vercel deployment i
 
 - `dist/app.js`: application shell, market data presentation and simulated account workflows.
 - `dist/widgets.js`: workspaces, independent panel stock search, drag and resize.
+- `dist/portfolio-orders.js`: local Buy/Sell dialogs and direct order actions.
+- `dist/technical.js`: stock-level Technical panel and detail interactions.
+- `dist/discovery-data.js`: category and pattern data transcribed from the supplied reference.
+- `dist/discovery.js`: EZ Finder, Candle and Graphic workflows.
 - `dist/styles.css`: HQ Design System styling, Spoqa typography and responsive layout.
 - `dist/market-data.js`: quote validation and activation.
 - `dist/market-snapshot.js`: bundled, dated Yahoo Finance snapshot.
@@ -54,7 +65,7 @@ node verify-trading.cjs
 node verify-demo-e2e.cjs
 ```
 
-The browser test requires the Playwright development dependency and installed Google Chrome. It covers fresh Classic, shared/independent stocks, fake buy/sell, pending fill/amend/withdraw, Portfolio, workspace CRUD/restore/persistence, discovery flows, saved analysis, drawing and themes. Screenshots are written to ignored `test-results/`. Geometry, market snapshot and session-boundary checks remain separate.
+The browser test requires Playwright and installed Google Chrome. It covers empty workspace creation, three independent tab stocks/drafts, Multi Chart/Multi Orderbook persistence, Technical details, local Portfolio trading, order labels/direct actions/status filters, reference discovery categories/presets/custom rules, saved analysis, five-slot OHLC editing, graphic settings, fresh-session emptiness and themes. Screenshots go to ignored `test-results/`. Geometry, market snapshot, trading engine and session-boundary checks remain separate.
 
 ## Team workflow
 
