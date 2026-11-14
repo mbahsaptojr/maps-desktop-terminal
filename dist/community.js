@@ -117,7 +117,7 @@
     }
     return `<div class="hub-page cm-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Stream</h1><p>Community ideas, reports, predictions and research in one place.</p></div>${H.demoTag('DEMO COMMUNITY')}</header><div class="cm-stream">${composer()}
       <div class="tabs hub-tabs cm-main-tabs">${['Stream', 'News', 'Research'].map(t => `<button class="tab ${t === sv.main ? 'active' : ''}" data-hub-set="st.main" data-value="${t}">${t}</button>`).join('')}<div class="grow"></div><button class="icon-btn small ${sv.searchOpen ? 'is-on' : ''}" data-st-search aria-label="Search Stream">${icon('search')}</button></div>
-      ${sv.searchOpen ? `<label class="pf-search cm-search">${icon('search')}<input id="st-q" type="search" placeholder="Search Stream" value="${esc(sv.q)}" aria-label="Search Stream"></label>` : ''}${main}</div></div></div>`;
+      ${sv.searchOpen ? `<label class="pf-search cm-search">${icon('search')}<input id="st-q" type="search" placeholder="Search Stream" value="${esc(sv.q)}" aria-label="Search Stream"></label>` : ''}<div class="cm-feed" data-keep-scroll="cm-feed-${sv.main}">${main}</div></div></div></div>`;
   }
 
   // ---------- Chat ----------

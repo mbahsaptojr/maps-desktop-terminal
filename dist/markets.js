@@ -94,7 +94,7 @@
     }).join('');
     const nav = `<div class="hub-row mk-date"><button class="icon-btn" data-mk-ihsg="-1" aria-label="Previous trading day" ${v.ihsgOffset <= -20 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>${dateFmt(day)}</span><button class="icon-btn" data-mk-ihsg="1" aria-label="Next trading day" ${v.ihsgOffset >= 0 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
     return panel('ihsg', 'IHSG', '', `<div class="mk-index-head"><div><strong class="mk-index-value">${fmt(last, 2)}</strong> <span class="${tone(chg)}">${H.signed(chg, 2)} (${signedPct(chg / prevClose * 100)})</span></div>${nav}</div>
-      ${H.lineChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)' }], { w: 640, h: 200, labels, area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0) })}
+      ${H.fitChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)' }], { labels, area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0), minH: 80 })}
       <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>`, demoTag());
   }
 

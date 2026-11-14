@@ -522,3 +522,119 @@
 .ipo-consent{align-items:flex-start;font-size:12px}
 .ipo-consent input{accent-color:var(--orange);margin-top:3px}
 @media (max-width:900px){.ipo-layout{grid-template-columns:1fr}.ipo-side,.ipo-detail{max-height:none}.ipo-meta,.ipo-uw-sum{grid-template-columns:1fr 1fr}}
+
+/* ---------- Self-sizing charts ---------- */
+.hub-fit{position:relative;flex:1 1 auto;min-height:var(--min-h,90px);width:100%}
+.hub-fit>svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- Fit-to-screen layout (desktop) ----------
+   On desktop-sized screens every new page fills the work area exactly: the page itself
+   never scrolls, and long content (tables, feeds, lists) scrolls inside its own panel.
+   Smaller screens fall back to the normal scrolling layout. */
+@media (min-width:1100px) and (min-height:600px){
+  #workspace:has(.hub-page),#workspace:has(.pf-wrap),#workspace:has(.sr-layout){overflow:hidden;display:flex;flex-direction:column}
+  .hub-page{flex:1;min-height:0;display:flex;flex-direction:column}
+  .hub-page>.content-page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:12px}
+  .hub-heading{margin:8px 0 10px;flex-shrink:0;align-items:center}
+  .hub-heading h1{font-size:17px}
+  .hub-heading p{display:inline;margin-left:10px}
+  .hub-heading>div{display:flex;align-items:baseline;flex-wrap:wrap}
+
+  /* Markets */
+  .mk-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
+  .mk-panel{height:auto;min-height:0;margin:0}
+  .mk-ihsg .mk-body{display:flex;flex-direction:column;overflow:hidden}
+  .mk-index-head{padding:8px 0 4px}
+  .mk-index-value{font-size:19px}
+  .mk-stats{margin:6px 0}
+  .mk-stats div{padding:4px 8px}
+  .mk-seg{padding:5px 8px}
+  .mk-seg dl{margin-top:2px}
+
+  /* Broker Analysis */
+  .ba-main-tabs,.ba-filters,.ba-picker,.ba-stock-head{flex-shrink:0}
+  .ba-main-tabs{margin-bottom:6px}
+  .ba-filters{margin-bottom:8px}
+  .ba-picker{margin-bottom:8px}
+  .ba-page .content-page>.ba-chart-panel{flex:1.1;min-height:0;display:flex;flex-direction:column;margin-bottom:10px}
+  .ba-chart{flex:1;min-height:0;display:flex;padding-top:8px}
+  .ba-page .content-page>.ba-two{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .ba-rank{display:flex;flex-direction:column;min-height:0;margin:0}
+  .ba-rank .table-wrap{flex:1;min-height:0}
+  .ba-rank thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+  .ba-stock-head{padding:6px 12px;margin-bottom:8px}
+  .ba-grid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .ba-card{min-height:0}
+  .ba-card.ba-wide{grid-column:span 2}
+  .ba-card-body{flex:1;min-height:0;display:flex;flex-direction:column}
+  .ba-flow{flex:1;min-height:0;display:flex;flex-direction:column}
+  .ba-flow .hub-fit:first-of-type{flex:0.7}
+  .ba-own-tabs{padding:0 12px;flex-shrink:0}
+  .ba-sankey{flex:1;min-height:0;height:100%}
+  .ba-cal-cell{min-height:44px}
+
+  /* Stream */
+  .cm-stream{flex:1;min-height:0;width:100%}
+  .cm-stream>*:not(.cm-feed){flex-shrink:0}
+  .cm-composer{max-height:55%;overflow:auto}
+  .cm-feed{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+  .cm-cats{position:sticky;top:0;z-index:2;background:var(--canvas);padding:2px 0 6px}
+
+  /* Chat & E-IPO */
+  .ch-layout{flex:1;min-height:0;height:auto}
+  .ipo-layout{flex:1;min-height:0;align-items:stretch}
+  .ipo-side,.ipo-detail{max-height:none;height:100%;min-height:0}
+
+  /* Portfolio History & Performance */
+  #workspace:has(.pf-wrap)>.content-page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
+  #workspace:has(.pf-wrap) .page-note{display:none}
+  #workspace:has(.pf-wrap) .ma-page-head{margin-bottom:6px}
+  .pf-wrap{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+  .pf-grid{flex:1;min-height:0;margin:0;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr)}
+  .pf-card,.pf-trade{max-height:none;min-height:0;margin:0;display:flex;flex-direction:column}
+  .pf-card>.pf-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+  .pf-card .hub-fit{min-height:70px}
+  .pf-trade-grid{grid-template-columns:1fr;flex:1;min-height:0;overflow:auto;gap:8px;padding:8px 12px}
+  .pf-trade>.hub-note{display:none}
+  .pf-donut{width:130px;height:130px}
+  .pf-history{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
+  .pf-history>.pf-body{flex:1;min-height:0;overflow:auto;padding-top:0}
+  .pf-hist-tools{position:sticky;top:0;z-index:2;background:var(--surface);padding:8px 0}
+
+  /* Rule Screener */
+  #workspace:has(.sr-layout)>.content-page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
+  #workspace:has(.sr-layout) .page-note{display:none}
+  .sr-layout{flex:1;min-height:0;margin-top:8px;align-items:stretch}
+  .sr-catalog{max-height:none;height:100%;position:static}
+  .sr-main{min-height:0;height:100%}
+  .sr-builder{flex-shrink:0;max-height:52%;overflow:auto}
+  .sr-results{flex:1;min-height:0;display:flex;flex-direction:column}
+  .sr-table{flex:1;min-height:0;max-height:none}
+}
+.hub-tabs{scrollbar-width:none}.hub-tabs::-webkit-scrollbar{display:none}
+@media (min-width:1100px) and (min-height:600px){
+  .ba-flow{min-height:210px}
+  .ba-two.compact{gap:8px}
+  .ba-two.compact table.data td,.ba-two.compact table.data th{padding:5px 4px;font-size:10px}
+  .ba-card .panel-header .hub-row{flex-shrink:0}
+  .ba-card .panel-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (min-width:1100px) and (min-height:600px){
+  .pf-card .panel-header,.pf-trade .panel-header{height:auto;min-height:40px;flex-wrap:wrap;padding:6px 12px;row-gap:4px}
+  .pf-card .panel-title{white-space:nowrap}
+}
+@media (min-width:1100px) and (min-height:600px){
+  .mk-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.45fr)}
+  .mk-ihsg{grid-column:span 2}
+  .mk-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mk-stats dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ba-daily{grid-template-columns:1fr}
+}
+@media (min-width:1100px) and (min-height:600px){
+  .mk-ihsg .mk-body{overflow:auto}
+  .mk-ihsg .hub-fit{min-height:80px}
+  .mk-panel.mk-rt .panel-header{padding:0 8px}
+  .mk-panel.mk-rt .panel-title{white-space:nowrap}
+  .mk-panel.mk-rt .panel-header .btn.small{max-width:96px;overflow:hidden;padding:4px 6px}
+  .mk-panel.mk-rt .panel-header .hub-row{gap:0}
+}

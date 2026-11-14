@@ -162,6 +162,27 @@
     const n = labels.length, xl = n ? [0, Math.floor(n / 2), n - 1].map(i => `<text x="${n > 1 ? i / (n - 1) * w : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
     return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}">${grid}${zeroLine}${paths}${xl}</svg>`;
   }
+  // A chart that sizes itself to its container (so pages can fit the screen without
+  // distorting text). The placeholder is filled after render and on resize.
+  const fitSpecs = new Map(); let fitSeq = 0;
+  function fitChart(series, opts = {}) {
+    const id = 'fit' + (++fitSeq);
+    fitSpecs.set(id, { series, opts });
+    if (fitSpecs.size > 400) fitSpecs.delete(fitSpecs.keys().next().value);
+    return `<div class="hub-fit" data-fit="${id}" style="--min-h:${opts.minH || 90}px"></div>`;
+  }
+  function fillCharts(all = false) {
+    document.querySelectorAll('.hub-fit').forEach(el => {
+      const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
+      const w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
+      if (!w || !h || (!all && el.dataset.size === w + 'x' + h)) return;
+      el.dataset.size = w + 'x' + h;
+      el.innerHTML = lineChart(spec.series, { ...spec.opts, w, h }).replace('preserveAspectRatio="none"', 'preserveAspectRatio="none" width="' + w + '" height="' + h + '"');
+    });
+  }
+  new MutationObserver(() => requestAnimationFrame(() => fillCharts())).observe(document.getElementById('app'), { childList: true, subtree: true });
+  new ResizeObserver(() => fillCharts()).observe(document.documentElement);
+  window.addEventListener('resize', () => requestAnimationFrame(() => fillCharts()));
   const PALETTE = ['#f58220', '#4789e5', '#2fb380', '#c86bfa', '#e0b341', '#e05c60', '#3cc6d6', '#9aa5b1'];
 
   // ---------- small UI helpers ----------
@@ -283,7 +304,7 @@
 
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
-    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, sparkline, lineChart, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
+    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
     demoTag, empty, view, rerender, openMenu, closeMenu
   };
 })();
