@@ -1,0 +1,285 @@
+'use strict';
+/*
+ * Markets dashboard (reference: mapping-fitur-market-desktop.md, M01–M11).
+ * Seven independent panels; each keeps its own tab/filter state so changing one
+ * never resets another. All values are deterministic demo data from MAPSHub.
+ */
+(() => {
+  const H = window.MAPSHub;
+  const { compact, signedPct, tone, rand, rng, seg, select, symbolCell, demoTag, empty, dateFmt, logo } = H;
+
+  const v = H.view('mk', {
+    rtSource: 'All Stocks', rtPaused: false,
+    discover: 'Trending', movers: 'Top Gainer', special: 'Day Trade',
+    calendar: 'Today', global: 'Index', overview: 'Sectors', actors: 'Top Broker',
+    ihsgOffset: 0, brokerMarket: 'All Market', stockInvestor: 'All Investor', stockMarket: 'Regular', stockMetric: 'Net',
+    insiderSource: 'All', insiderAction: 'All Action', openSector: null
+  });
+  // Running-trade filter is applied via a dialog with Reset/Apply, so it lives outside the auto-rerender view.
+  const rtDefault = { action: 'All', market: 'All Market', priceFrom: '', priceTo: '', chgFrom: '', chgTo: '', minLot: 0, bigLot: 1000, minValue: 0, bigValue: 1e9 };
+  let rtFilter = { ...rtDefault };
+  let trades = [], queued = 0, seq = 0, pausedAt = 0;
+
+  // ---------- data ----------
+  const valueOf = s => Math.round(rand('val:' + s.code, 2e10, 9e11));
+  const volumeOf = s => Math.round(valueOf(s) / s.price);
+  const freqOf = s => Math.round(rand('freq:' + s.code, 1500, 42000));
+  const universe = () => stocks.map(s => ({ s, value: valueOf(s), volume: volumeOf(s), freq: freqOf(s), chg: pct(s) }));
+
+  function makeTrade(t = new Date()) {
+    const r = rng('rt:' + seq++);
+    const s = stocks[Math.floor(r() * stocks.length)];
+    const tick = s.price < 200 ? 1 : s.price < 500 ? 2 : s.price < 2000 ? 5 : s.price < 5000 ? 10 : 25;
+    const price = Math.max(1, s.price + Math.round((r() - 0.5) * 6) * tick);
+    const lot = Math.max(1, Math.round((r() ** 3) * 6000));
+    const m = r();
+    return { id: seq, time: t, code: s.code, price, action: r() > 0.48 ? 'Buy' : 'Sell', lot, value: price * lot * 100, market: m > 0.97 ? 'Nego' : m > 0.955 ? 'Tunai' : 'Regular', chg: (price - s.prev) / s.prev * 100 };
+  }
+  function seedTrades() {
+    if (trades.length) return;
+    const now = Date.now();
+    for (let i = 60; i > 0; i--) trades.unshift(makeTrade(new Date(now - i * 1700)));
+  }
+  function watchCodes() { return window.MAPSWatchlists?.codesFor?.(v.rtSource) || window.MAPSDiscovery?.watchCodes() || []; }
+  function passes(t) {
+    const f = rtFilter;
+    if (v.rtSource !== 'All Stocks' && !watchCodes().includes(t.code)) return false;
+    if (f.action !== 'All' && t.action !== f.action) return false;
+    if (f.market !== 'All Market' && t.market !== f.market) return false;
+    if (f.priceFrom !== '' && t.price < Number(f.priceFrom)) return false;
+    if (f.priceTo !== '' && t.price > Number(f.priceTo)) return false;
+    if (f.chgFrom !== '' && t.chg < Number(f.chgFrom)) return false;
+    if (f.chgTo !== '' && t.chg > Number(f.chgTo)) return false;
+    return t.lot >= f.minLot && t.value >= f.minValue;
+  }
+  const filterActive = () => JSON.stringify(rtFilter) !== JSON.stringify(rtDefault);
+
+  // ---------- panels ----------
+  function panel(id, title, tabs, body, extra = '') {
+    return `<section class="panel mk-panel mk-${id}" aria-labelledby="mk-${id}-title"><div class="panel-header"><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="hub-row">${extra}</div></div>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
+  }
+  const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
+
+  function rtRows() {
+    const rows = trades.filter(t => (!v.rtPaused || t.id <= pausedAt) && passes(t)).slice(0, 80);
+    if (!rows.length) return `<tr><td colspan="6">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
+    return rows.map(t => {
+      const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
+      return `<tr class="${big ? 'mk-big' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}${t.market !== 'Regular' ? ` <small>${t.market[0]}</small>` : ''}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td></tr>`;
+    }).join('');
+  }
+  function runningTrade() {
+    const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}${esc(v.rtSource)}${icon('chevron-down')}</button>`;
+    const pause = `<button class="icon-btn" data-mk-pause aria-pressed="${v.rtPaused}" title="${v.rtPaused ? 'Resume' : 'Pause'} stream" aria-label="${v.rtPaused ? 'Resume' : 'Pause'} stream">${icon(v.rtPaused ? 'play' : 'pause')}</button>`;
+    const filter = `<button class="icon-btn ${filterActive() ? 'is-on' : ''}" data-mk-filter title="Filter running trade" aria-label="Filter running trade">${icon('sliders-horizontal')}</button>`;
+    const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span id="mk-queued">${queued}</span> new trades held. Resume to show them.</div>` : '';
+    return panel('rt', 'Running Trade', '', `${note}<table class="data mk-rt"><thead><tr><th>Time</th><th>Code</th><th>Price</th><th>Action</th><th>Lot</th><th>Val</th></tr></thead><tbody id="mk-rt-body">${rtRows()}</tbody></table>`, source + pause + filter);
+  }
+
+  function ihsgSeries(offset) {
+    const r = rng('ihsg:' + offset), out = [];
+    let x = 7180 + rand('ihsg-open:' + offset, -60, 60);
+    for (let i = 0; i < 74; i++) { x += (r() - 0.48) * 9; out.push(x); }
+    return out;
+  }
+  function ihsg() {
+    const day = H.tradingDays(30)[29 + Number(v.ihsgOffset)] || new Date();
+    const series = ihsgSeries(v.ihsgOffset), last = series[series.length - 1], open = series[0];
+    const prevClose = open - rand('ihsg-gap:' + v.ihsgOffset, -25, 25), chg = last - prevClose;
+    const labels = series.map((_, i) => { const m = 9 * 60 + i * 5 + (i > 36 ? 90 : 0); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); });
+    const stats = [['Open', fmt(open, 2)], ['High', fmt(Math.max(...series), 2)], ['Low', fmt(Math.min(...series), 2)], ['Market Cap', compact(rand('mc:' + v.ihsgOffset, 1.21e16, 1.26e16)) ], ['PER', fmt(rand('per', 13, 15), 2) + 'x'], ['PBV', fmt(rand('pbv', 1.7, 2), 2) + 'x']];
+    const segs = ['All Market', 'Regular', 'Negotiated', 'Cash'].map((n, i) => {
+      const share = [1, 0.9, 0.085, 0.015][i], base = rand('seg-val:' + v.ihsgOffset, 9e12, 1.4e13);
+      return `<div class="mk-seg"><strong>${n}</strong><dl><div><dt>Lot</dt><dd>${compact(base / 1250 * share)}</dd></div><div><dt>Value</dt><dd>${compact(base * share)}</dd></div><div><dt>Freq</dt><dd>${compact(rand('seg-f:' + v.ihsgOffset, 1.1e6, 1.5e6) * share)}</dd></div></dl></div>`;
+    }).join('');
+    const nav = `<div class="hub-row mk-date"><button class="icon-btn" data-mk-ihsg="-1" aria-label="Previous trading day" ${v.ihsgOffset <= -20 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>${dateFmt(day)}</span><button class="icon-btn" data-mk-ihsg="1" aria-label="Next trading day" ${v.ihsgOffset >= 0 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
+    return panel('ihsg', 'IHSG', '', `<div class="mk-index-head"><div><strong class="mk-index-value">${fmt(last, 2)}</strong> <span class="${tone(chg)}">${H.signed(chg, 2)} (${signedPct(chg / prevClose * 100)})</span></div>${nav}</div>
+      ${H.lineChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)' }], { w: 640, h: 200, labels, area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0) })}
+      <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>`, demoTag());
+  }
+
+  // Papan Khusus membership is demo metadata with an effective date, not an official list.
+  const SPECIAL = ['Day Trade', 'Trading Limit', 'UMA', 'Suspended', 'Unsuspended', 'FCA', 'FCA Out', 'Notasi Khusus'];
+  const specialMembers = cat => stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
+  function discover() {
+    const u = universe();
+    let body, sub = '';
+    if (v.discover === 'Trending') {
+      const rows = [...u].sort((a, b) => (b.freq * Math.abs(b.chg)) - (a.freq * Math.abs(a.chg))).slice(0, 15);
+      body = table(['Symbol', 'Price', 'Value', 'Lot', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume / 100), compact(r.freq)]), rows.map(r => r.s.code));
+    } else if (v.discover === 'Movers') {
+      const tabs = ['Top Gainer', 'Top Loser', 'Top Value', 'Top Volume', 'Top Frequency', 'IEP/IEV', 'Net Foreign'];
+      sub = `<div class="hub-chips">${tabs.map(t => `<button class="chip ${t === v.movers ? 'active' : ''}" data-hub-set="mk.movers" data-value="${t}" aria-pressed="${t === v.movers}">${t}</button>`).join('')}</div>`;
+      const key = { 'Top Gainer': r => r.chg, 'Top Loser': r => -r.chg, 'Top Value': r => r.value, 'Top Volume': r => r.volume, 'Top Frequency': r => r.freq }[v.movers];
+      if (v.movers === 'IEP/IEV') {
+        const rows = u.slice(0, 15);
+        body = table(['Symbol', 'IEP', 'IEV', 'Chg'], rows.map(r => { const iep = Math.round(r.s.price * (1 + rand('iep' + r.s.code, -0.02, 0.02))); return [symbolCell(r.s), fmt(iep), compact(rand('iev' + r.s.code, 1e4, 9e6)), `<span class="${tone(iep - r.s.prev)}">${signedPct((iep - r.s.prev) / r.s.prev * 100)}</span>`]; }), rows.map(r => r.s.code));
+      } else if (v.movers === 'Net Foreign') {
+        const rows = u.map(r => ({ ...r, nf: rand('nf' + r.s.code, -2.5e11, 2.5e11) })).sort((a, b) => b.nf - a.nf).slice(0, 15);
+        body = table(['Symbol', 'Price', 'Net Foreign', 'Value'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), `<span class="${tone(r.nf)}">${compact(r.nf)}</span>`, compact(r.value)]), rows.map(r => r.s.code));
+      } else {
+        const rows = [...u].sort((a, b) => key(b) - key(a)).slice(0, 15);
+        body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
+      }
+    } else {
+      sub = `<div class="hub-chips">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
+      const rows = specialMembers(v.special);
+      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`)}<span class="tag">${v.special === 'Notasi Khusus' ? ['E', 'X', 'L', 'M'][H.hash(s.code) % 4] : v.special.toUpperCase()}</span>${H.changeCell(s)}</li>`).join('')}</ul><p class="hub-note">Effective ${dateFmt(H.tradingDays(5)[0])} · demo classification, not an IDX list.</p>` : empty('No stocks in this board');
+    }
+    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus'], v.discover), sub + body);
+  }
+  function table(head, rows, codes = []) {
+    return `<table class="data hub-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${codes[i] ? `data-hub-row="${codes[i]}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
+  function calendar() {
+    const today = new Date(), d = n => { const x = new Date(today); x.setDate(x.getDate() + n); return dateFmt(x, { day: '2-digit', month: 'short' }); };
+    const pick = (seed, n) => [...stocks].sort((a, b) => H.hash(seed + a.code) - H.hash(seed + b.code)).slice(0, n);
+    let body;
+    if (v.calendar === 'Today') {
+      const groups = [['Dividend', pick('divt', 3), ['Cum Date', 'Ex Date', 'Payment']], ['Warrant', pick('wrt', 2), ['Trading End', 'Exercise']], ['RUPS', pick('rups', 2), ['Annual', 'Extraordinary']]];
+      body = groups.map(([g, list, stages]) => `<div class="mk-cal-group"><h3>${g}</h3>${list.map((s, i) => `<div class="mk-cal-row" data-hub-row="${s.code}">${symbolCell(s)}<span>${g === 'Dividend' ? 'Rp' + fmt(rand('dv' + s.code, 5, 420), 0) : g === 'Warrant' ? 'Rp' + fmt(Math.round(s.price * 0.8)) : ''}</span><span class="tag">${stages[i % stages.length]}</span></div>`).join('')}</div>`).join('');
+    } else if (v.calendar === 'Economic') {
+      const ev = [['ID', 'Bank Indonesia rate decision', '6.00%'], ['US', 'Nonfarm payrolls', '—'], ['ID', 'Inflation YoY', '2.4%'], ['CN', 'Caixin manufacturing PMI', '50.6'], ['US', 'FOMC minutes', '—'], ['ID', 'Trade balance', '$3.1B'], ['EU', 'ECB rate decision', '3.15%']];
+      body = table(['Date', 'Time', 'Event', 'Actual'], ev.map((e, i) => [d(i - 2), ['09:00', '14:30', '11:00', '08:45', '19:30', '11:00', '19:15'][i], `<span class="tag">${e[0]}</span> ${e[1]}`, i < 3 ? e[2] : '—']));
+    } else if (v.calendar === 'Dividend') {
+      const rows = pick('div', 8);
+      body = table(['Symbol', 'Dividend', 'Last Price', 'Yield', 'Cum Date', 'Ex Date', 'Payment'], rows.map((s, i) => { const dv = Math.round(rand('dv' + s.code, 5, 420)); return [symbolCell(s), 'Rp' + fmt(dv), fmt(s.price), fmt(dv / s.price * 100, 2) + '%', d(i), d(i + 1), d(i + 14)]; }), rows.map(s => s.code));
+    } else {
+      const rows = pick(v.calendar, v.calendar === 'Stock Split' ? 3 : 1);
+      body = table(['Symbol', 'Ratio', 'Cum Date', 'Ex Date', 'Trading'], rows.map((s, i) => [symbolCell(s), v.calendar === 'Stock Split' ? '1 : ' + [2, 5, 10][i % 3] : '10 : 1', d(i + 3), d(i + 4), d(i + 5)]), rows.map(s => s.code));
+    }
+    return panel('cal', 'Calendar', tabRow('calendar', ['Today', 'Economic', 'Dividend', 'Stock Split', 'Reverse Split'], v.calendar), body, demoTag());
+  }
+
+  const GLOBAL = {
+    Index: [['Dow Jones', 'USA', 43820, 'pts'], ['S&P 500', 'USA', 5975, 'pts'], ['Nasdaq', 'USA', 19310, 'pts'], ['Nikkei 225', 'Japan', 38900, 'pts'], ['Hang Seng', 'Hong Kong', 20150, 'pts'], ['KOSPI', 'Korea', 2560, 'pts'], ['STI', 'Singapore', 3770, 'pts'], ['FTSE 100', 'UK', 8270, 'pts'], ['DAX', 'Germany', 19480, 'pts']],
+    Commodities: [['Brent Oil', 'ICE', 73.4, 'USD/bbl'], ['WTI Oil', 'NYMEX', 69.8, 'USD/bbl'], ['Crude Palm Oil', 'Bursa Malaysia', 4720, 'MYR/t'], ['Newcastle Coal', 'ICE', 139.5, 'USD/t'], ['Gold', 'COMEX', 2655, 'USD/oz'], ['Silver', 'COMEX', 31.2, 'USD/oz'], ['Nickel', 'LME', 15950, 'USD/t'], ['Copper', 'LME', 9120, 'USD/t'], ['Tin', 'LME', 29300, 'USD/t']],
+    Currencies: [['USD/IDR', 'Spot', 15890, 'IDR'], ['EUR/IDR', 'Spot', 16740, 'IDR'], ['SGD/IDR', 'Spot', 11820, 'IDR'], ['JPY/IDR', 'Spot', 103.2, 'IDR'], ['CNY/IDR', 'Spot', 2196, 'IDR'], ['AUD/IDR', 'Spot', 10360, 'IDR'], ['GBP/IDR', 'Spot', 20110, 'IDR']]
+  };
+  function global() {
+    const rows = GLOBAL[v.global];
+    const body = `<ul class="hub-list">${rows.map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8); return `<li><span class="hub-glyph" aria-hidden="true">${icon(v.global === 'Index' ? 'landmark' : v.global === 'Commodities' ? 'package' : 'banknote')}</span><span class="grow"><strong>${n}</strong><small>${src} · ${unit}</small></span><span class="hub-num"><strong>${fmt(val, val < 200 ? 2 : 0)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, val < 200 ? 2 : 0)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">Illustrative values with units shown; not a delayed or live quote.</p>`;
+    return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), body);
+  }
+
+  function overview() {
+    let body;
+    if (v.overview === 'Sectors') {
+      const by = {};
+      stocks.forEach(s => (by[s.sector] = by[s.sector] || []).push(s));
+      const sectors = Object.entries(by).map(([name, list]) => ({ name, list: list.sort((a, b) => pct(b) - pct(a)), chg: list.reduce((t, s) => t + pct(s), 0) / list.length })).sort((a, b) => b.chg - a.chg);
+      body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change = simple average of member changes in the bundled universe.</p>';
+    } else {
+      const idx = [['IHSG', 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
+      body = `<ul class="hub-list">${idx.map(([n, val]) => { const c = rand('idx' + n, -1.5, 1.5); return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
+    }
+    return panel('overview', 'Market Overview', tabRow('overview', ['Sectors', 'Index'], v.overview), body);
+  }
+
+  function actors() {
+    const days = H.periodRange('Latest').days;
+    let body, extra = '';
+    if (v.actors === 'Top Broker') {
+      extra = select('mk.brokerMarket', H.MARKETS, v.brokerMarket, 'Market');
+      const rows = H.brokers.map(b => {
+        let bv = 0, sv = 0;
+        stocks.forEach(s => { const a = H.aggregate(b.code, s.code, days, { market: v.brokerMarket }); bv += a.bVal; sv += a.sVal; });
+        return { b, bv, sv, tv: bv + sv, nv: bv - sv };
+      }).sort((a, b) => b.tv - a.tv);
+      body = table(['#', 'Code', 'Sekuritas', 'T.Val', 'N.Val', 'B.Val'], rows.map((r, i) => [i + 1, `<button class="link-btn" data-mk-broker="${r.b.code}"><b>${r.b.code}</b></button>`, `<span class="hub-trunc">${esc(r.b.name)}</span>`, compact(r.tv), `<span class="${tone(r.nv)}">${compact(r.nv)}</span>`, compact(r.bv)]));
+    } else if (v.actors === 'Top Stock') {
+      extra = select('mk.stockInvestor', H.INVESTORS, v.stockInvestor, 'Investor') + select('mk.stockMarket', H.MARKETS, v.stockMarket, 'Market');
+      const net = stocks.map(s => {
+        let n = 0, lot = 0, fq = 0;
+        H.brokers.forEach(b => { const a = H.aggregate(b.code, s.code, days, { investor: v.stockInvestor, market: v.stockMarket }); n += a.nVal; lot += a.nLot; fq += a.bFreq - a.sFreq; });
+        return { s, n, lot, fq };
+      });
+      const side = (rows, label) => `<div><h3 class="mk-side ${label === 'Buy' ? 'up' : 'down'}">${label}</h3>${table(['Symbol', 'N.Val', 'N.Lot', 'Avg'], rows.map(r => [`<button class="link-btn" data-hub-stock="${r.s.code}">${r.s.code}</button>`, compact(Math.abs(r.n)), compact(Math.abs(r.lot)), fmt(r.s.price)]), rows.map(r => r.s.code))}</div>`;
+      body = `<div class="mk-split">${side([...net].sort((a, b) => b.n - a.n).slice(0, 10), 'Buy')}${side([...net].sort((a, b) => a.n - b.n).slice(0, 10), 'Sell')}</div>`;
+    } else {
+      extra = select('mk.insiderSource', ['All', 'IDX', 'KSEI'], v.insiderSource, 'Source') + select('mk.insiderAction', ['All Action', 'Buy', 'Sell'], v.insiderAction, 'Action');
+      const rows = insiderRows().filter(r => (v.insiderSource === 'All' || r.source === v.insiderSource) && (v.insiderAction === 'All Action' || r.action === v.insiderAction));
+      body = rows.length ? table(['Date', 'Code', 'Name', 'Changes', 'Previous', 'Current', 'Source'], rows.map(r => [dateFmt(r.date, { day: '2-digit', month: 'short' }), `<button class="link-btn" data-hub-stock="${r.code}">${r.code}</button>`, `<span class="hub-trunc">${esc(r.name)}</span>`, `<span class="${r.action === 'Buy' ? 'up' : 'down'}">${r.action === 'Buy' ? '+' : '−'}${fmt(r.changePct, 3)}%<small> ${compact(r.qty)}</small></span>`, fmt(r.prev, 3) + '%', fmt(r.cur, 3) + '%', r.source]), rows.map(r => r.code)) : empty('No insider activity', 'Try another source or action.');
+    }
+    return panel('actors', 'Market Actors', tabRow('actors', ['Top Broker', 'Top Stock', 'Insider Activity'], v.actors), body, extra);
+  }
+  function insiderRows() {
+    const days = H.tradingDays(30), roles = ['Direktur (demo)', 'Komisaris (demo)', 'Pemegang saham ≥5% (demo)', 'Entitas afiliasi (demo)'];
+    return stocks.filter(s => H.hash('ins' + s.code) % 4 === 0).map((s, i) => {
+      const r = rng('ins' + s.code), prev = r() * 12, changePct = r() * 0.8, action = r() > 0.45 ? 'Buy' : 'Sell';
+      return { date: days[29 - i], code: s.code, name: roles[i % roles.length], action, changePct, qty: Math.round(r() * 5e7), prev, cur: Math.max(0, prev + (action === 'Buy' ? changePct : -changePct)), source: r() > 0.5 ? 'IDX' : 'KSEI', broker: H.brokers[Math.floor(r() * H.brokers.length)].code, price: s.price };
+    });
+  }
+
+  // ---------- page ----------
+  function page() {
+    seedTrades();
+    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1><p>Read the market from several angles at once. Every panel keeps its own tab and filter.</p></div>${demoTag('DEMO MARKET DATA')}</header>
+      <div class="mk-grid">${runningTrade()}${ihsg()}${discover()}${calendar()}${global()}${overview()}${actors()}</div></div></div>`;
+  }
+
+  // ---------- running-trade dialogs ----------
+  function sourceDialog() {
+    const lists = window.MAPSWatchlists?.lists?.() || [{ name: 'My watchlist', codes: watchCodes() }];
+    modal('Running Trade source', `<fieldset class="hub-radios"><legend>Show trades from</legend><label><input type="radio" name="mk-src" value="All Stocks" ${v.rtSource === 'All Stocks' ? 'checked' : ''}> All Stocks</label><p class="hub-note">From My Watchlist</p>${lists.map(l => `<label><input type="radio" name="mk-src" value="${esc(l.name)}" ${v.rtSource === l.name ? 'checked' : ''}> ${esc(l.name)} <small>${l.codes.length} stocks</small></label>`).join('')}</fieldset>`,
+      btn('Cancel', 'close', '') + '<button class="btn primary" data-mk-source-apply>Apply</button>');
+  }
+  function filterDialog() {
+    const f = rtFilter;
+    const presetBtns = (name, values, fmtv) => values.map(x => `<button type="button" class="chip ${Number(f[name]) === x ? 'active' : ''}" data-mk-preset="${name}" data-value="${x}">${fmtv(x)}</button>`).join('');
+    modal('Filter Running Trade', `<form id="mk-filter" class="hub-form">
+      <div class="hub-field"><span>Action Type</span>${['All', 'Buy', 'Sell'].map(a => `<label class="chip-radio"><input type="radio" name="action" value="${a}" ${f.action === a ? 'checked' : ''}>${a}</label>`).join('')}</div>
+      <div class="hub-field"><span>Market Type</span>${H.MARKETS.map(a => `<label class="chip-radio"><input type="radio" name="market" value="${a}" ${f.market === a ? 'checked' : ''}>${a}</label>`).join('')}</div>
+      <div class="hub-field"><span>Price Range · Rp</span><input name="priceFrom" type="number" min="0" placeholder="From" value="${f.priceFrom}" aria-label="Price from"><input name="priceTo" type="number" min="0" placeholder="To" value="${f.priceTo}" aria-label="Price to"></div>
+      <div class="hub-field"><span>Price Change · %</span><input name="chgFrom" type="number" step="0.1" placeholder="From" value="${f.chgFrom}" aria-label="Change from"><input name="chgTo" type="number" step="0.1" placeholder="To" value="${f.chgTo}" aria-label="Change to"></div>
+      <div class="hub-field"><span>Display Lot ≥</span><input name="minLot" type="number" min="0" value="${f.minLot}" aria-label="Minimum lot to display"><span>Highlight Big Lot ≥</span><input name="bigLot" type="number" min="0" value="${f.bigLot}" aria-label="Highlight lot threshold"><div class="hub-chips">${presetBtns('bigLot', [100, 200, 500, 1000, 5000], x => fmt(x))}</div></div>
+      <div class="hub-field"><span>Display Value ≥</span><input name="minValue" type="number" min="0" value="${f.minValue}" aria-label="Minimum value to display"><span>Highlight Big Value ≥</span><input name="bigValue" type="number" min="0" value="${f.bigValue}" aria-label="Highlight value threshold"><div class="hub-chips">${presetBtns('bigValue', [1e8, 2.5e8, 5e8, 1e9, 5e9], x => compact(x))}</div></div>
+      <p class="hub-note">Display thresholds hide small trades. Highlight thresholds only emphasise large ones.</p></form>`,
+      '<button class="btn" data-mk-filter-reset>Reset</button><button class="btn primary" data-mk-filter-apply>Apply</button>');
+  }
+  function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { body.innerHTML = rtRows(); icons(); } }
+
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('[data-mk-pause]')) { v.rtPaused = !v.rtPaused; if (v.rtPaused) pausedAt = seq; else queued = 0; H.rerender(); return; }
+    if (t.closest('[data-mk-source]')) { sourceDialog(); return; }
+    if (t.closest('[data-mk-filter]')) { filterDialog(); return; }
+    if (t.closest('[data-mk-source-apply]')) { v.rtSource = overlay.querySelector('input[name=mk-src]:checked')?.value || 'All Stocks'; closeModal(); H.rerender(); return; }
+    const preset = t.closest('[data-mk-preset]');
+    if (preset) { const input = overlay.querySelector(`[name=${preset.dataset.mkPreset}]`); input.value = preset.dataset.value; preset.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === preset)); return; }
+    if (t.closest('[data-mk-filter-reset]')) { rtFilter = { ...rtDefault }; closeModal(); H.rerender(); toast('Running trade filter reset.'); return; }
+    if (t.closest('[data-mk-filter-apply]')) {
+      const fd = new FormData(overlay.querySelector('#mk-filter'));
+      const num = k => fd.get(k) === '' ? '' : Number(fd.get(k));
+      rtFilter = { action: fd.get('action'), market: fd.get('market'), priceFrom: num('priceFrom'), priceTo: num('priceTo'), chgFrom: num('chgFrom'), chgTo: num('chgTo'), minLot: Number(fd.get('minLot')) || 0, bigLot: Number(fd.get('bigLot')) || Infinity, minValue: Number(fd.get('minValue')) || 0, bigValue: Number(fd.get('bigValue')) || Infinity };
+      closeModal(); H.rerender(); return;
+    }
+    const ih = t.closest('[data-mk-ihsg]');
+    if (ih) { v.ihsgOffset = Math.min(0, Math.max(-20, Number(v.ihsgOffset) + Number(ih.dataset.mkIhsg))); H.rerender(); return; }
+    const br = t.closest('[data-mk-broker]');
+    if (br) { window.MAPSBroker?.openBroker(br.dataset.mkBroker); }
+  });
+
+  // Live tape: trades keep arriving; while paused they are held and counted, then shown on resume.
+  setInterval(() => {
+    if (state.page !== 'markets' || document.hidden) return;
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) trades.unshift(makeTrade());
+    trades.length = Math.min(trades.length, 400);
+    if (v.rtPaused) { queued += n; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
+    refreshRt();
+  }, 1600);
+
+  window.MAPSMarkets = { page, insiderRows };
+  // Markets panels are also available as workspace widgets (they share the Markets page tab state).
+  const asWidget = fn => () => `<div class="hub-widget">${fn()}</div>`;
+  window.MAPSWidgets?.register([
+    { id: 'ihsg', name: 'IHSG', category: 'Market', icon: 'chart-area', description: 'Intraday index chart, statistics and market segments.', w: 6, h: 10, minW: 4, minH: 7, unique: true, stockless: true, render: asWidget(ihsg) },
+    { id: 'discover-board', name: 'Movers & Papan Khusus', category: 'Market', icon: 'trending-up', description: 'Trending, seven mover rankings and special-notation boards.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(discover) },
+    { id: 'market-calendar', name: 'Calendar', category: 'Market', icon: 'calendar-days', description: 'Today, economic, dividend and split agenda.', w: 4, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(calendar) },
+    { id: 'global-markets', name: 'Global', category: 'Market', icon: 'globe', description: 'Global indices, commodities and currencies with units.', w: 3, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(global) },
+    { id: 'market-overview', name: 'Market Overview', category: 'Market', icon: 'layout-grid', description: 'Sector performance with members, and local indices.', w: 3, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(overview) },
+    { id: 'market-actors', name: 'Top Broker & Insider', category: 'Market', icon: 'users', description: 'Top broker, top stock buy/sell and insider activity.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(actors) }
+  ]);
+})();

@@ -20,7 +20,7 @@ Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still ne
 - Workspace tabs have independent selected stocks and ticket drafts. Watchlist/global search updates only the active tab. Multi-chart and Multi-orderbook panels start empty and independent, so each panel can show a different stock. Session storage restores those choices on refresh; a fresh session starts with empty stock panels.
 - New workspace asks for its name only, then opens an empty workspace page where its type is chosen. Every type starts with no stocks selected. Add/remove, drag, resize, maximize, rename, duplicate, save and restore remain available. Classic cannot be deleted and can reset its layout. Layouts and notes stay in local storage.
 - Order list columns use Order (Buy/Sell) and Lot. Display statuses are Open, Rejected, Done, Withdrawn and Ammend. Internal partial fills display Open and remain actionable. Only Open/partial orders expose direct Amend and Withdraw buttons; terminal orders have no row actions. Internal settlement states are retained for calculation compatibility.
-- My Portfolio replaces Holdings; Performance and View performance are removed. Its Buy/Sell actions open a local trade dialog without navigating to Workspace or changing a workspace ticket draft. Review/Back/confirmation, fees, balance checks and reactive account updates use the same trading engine.
+- My Portfolio replaces Holdings. Portfolio also has History (All/Realized with month subtotals, fee entries and a realized-type filter) and Performance (Total Equity, return vs IHSG, Daily/Monthly equity return, Stocks/Sub-Sector allocation and Trade Summary), added from the Stockbit Portfolio reference. Its Buy/Sell actions open a local trade dialog without navigating to Workspace or changing a workspace ticket draft. Review/Back/confirmation, fees, balance checks and reactive account updates use the same trading engine.
 - Executable demo limits become Done; other limits remain Open. One lot is 100 shares. Buy fee is 0.15%; sell fee is 0.25%. Reservations include buy fees. New buy fills update weighted cost including fees; sells update cash and realized P&L after fees. Seed holdings retain their supplied cost basis.
 - Technical is a Classic Workspace panel, not a Screener tab. It follows the supplied Technical Final reference: timeframe pills, Buy/Sell summary card, SMA/EMA periods 5–200, indicator rows and details with Buy/Sell dialogs. Equal MA values have no signal label. ADX shows strength and ATR volatility.
 - EZ Finder uses the reference's eight preset categories plus Custom. Category → preset/configuration → Screening Results → stock detail → Stock Order. Custom supports AND/OR; named analyses can be saved, reopened and removed. Stock detail shows last price/volume, a watchlist action for EZ Finder, and Continue to Stock Order.
@@ -58,6 +58,19 @@ The importer checks per-file statement counts, duplicate keys and numeric/null c
 
 This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
 
+## Stockbit-reference modules
+
+Built from the Stockbit desktop mapping documents in `docs/references/`. Every value is deterministic demo data derived from the bundled snapshot; issuers in E-IPO, accounts in Stream/Chat and insider names are fictional. Nothing is sent anywhere.
+
+- **Markets** — seven independent panels: live Running Trade (source picker, pause with held-trade count, filter with separate display and highlight thresholds), IHSG intraday with date navigation and market segments, Trending/Movers/Papan Khusus, Calendar, Global (units shown), Market Overview (sectors with members, indices) and Top Broker/Top Stock/Insider Activity.
+- **Broker Analysis** — Broker Activity (broker picker with Local/BUMN/Foreign filter, multi-series cumulative net chart, Top Buy/Top Sell with Net/Gross) and Stock Activity (Broker Flow, Broker Summary gauge with its formula, Broker Distribution, Broker Daily Activity calendar and Daily/Weekly/Monthly table, shareholder composition, holding composition, number of shareholders, Stock Insider). All panels share one broker × stock × day cube and one filter model (period presets, Value/Volume, investor, market).
+- **Watchlist** — groups (add, rename, delete with confirmation, favorite), virtual All Watchlist and Portfolio groups, per-group sort and pins, Simple/Complete display, stock search, right-click menu with Keystats, and a shared stock action menu used across modules.
+- **Workspace** — Markets and broker panels are available as widgets; non-unique widgets can be duplicated; closing an untitled draft asks for a layout name (Skip/Save).
+- **Screener → Rule Screener** — preset categories, Favorite/Saved, Create/Edit with Stock Universe (Index/Sectors/Watchlist references), Basic Ratio and Ratio VS Ratio rules (AND), a 15-group metric registry, stale-result warning, sortable results, Add Metrics and Add to Watchlist selection mode.
+- **Stream** — Stream/News/Research, six categories, feed source filter including multi-watchlist, composer with comment policy, poll and target-price builders, reactions, votes, comments, predictions and AI-summary reports.
+- **Chat** — conversations, requests, chat privacy, message lifecycle ticks, attachments, Clear/Delete/Block with confirmation and opt-in Auto-Share My Order.
+- **E-IPO** — Ongoing/Upcoming/Past phases derived from milestone dates, timeline, prospectus entries, a simulated order that reserves demo cash, and underwriter ranking with per-listing returns and averages.
+
 ## Source map
 
 - `dist/app.js`: application shell, market data presentation and simulated account workflows.
@@ -70,6 +83,14 @@ This feature branch is for GitHub review only. Its automatic Vercel deployment i
 - `dist/discovery.js`: EZ Finder, Candle and Graphic workflows.
 - `dist/styles.css`: HQ Design System styling, Spoqa typography and responsive layout.
 - `dist/market-data.js`: quote validation and activation.
+- `dist/hub-core.js`: shared demo-data cube, SVG charts, view state and the shared stock action menu.
+- `dist/markets.js`, `dist/broker-analysis.js`: Markets dashboard and Broker Analysis (also registered as widgets).
+- `dist/watchlists.js`: watchlist groups, sorting, pins and Keystats.
+- `dist/portfolio-performance.js`: Portfolio History, Performance and order detail.
+- `dist/screener-rules.js`: Rule Screener metric registry, presets and builder.
+- `dist/community.js`, `dist/eipo.js`: Stream, Chat and E-IPO.
+- `dist/hub.css`: styles for the modules above.
+- `docs/references/`: Stockbit desktop mapping documents used as the reference.
 - `dist/market-snapshot.js`: bundled, dated Yahoo Finance snapshot.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.
 - `data/`: normalized snapshot and stock icon provenance.
