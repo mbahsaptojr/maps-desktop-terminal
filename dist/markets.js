@@ -38,7 +38,7 @@
   function seedTrades() {
     if (trades.length) return;
     const now = Date.now();
-    for (let i = 60; i > 0; i--) trades.unshift(makeTrade(new Date(now - i * 1700)));
+    for (let i = 60; i > 0; i--) { const t = makeTrade(new Date(now - i * 1700)); t.seed = true; trades.unshift(t); }
   }
   function watchCodes() { return window.MAPSWatchlists?.codesFor?.(v.rtSource) || window.MAPSDiscovery?.watchCodes() || []; }
   function passes(t) {
@@ -65,7 +65,7 @@
     if (!rows.length) return `<tr><td colspan="6">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
-      return `<tr class="${big ? 'mk-big' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}${t.market !== 'Regular' ? ` <small>${t.market[0]}</small>` : ''}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td></tr>`;
+      return `<tr class="${big ? 'mk-big' : ''} ${Date.now() - t.time < 1500 && !t.seed ? 'live-new' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}${t.market !== 'Regular' ? ` <small>${t.market[0]}</small>` : ''}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td></tr>`;
     }).join('');
   }
   function runningTrade() {
@@ -84,7 +84,9 @@
   }
   function ihsg() {
     const day = H.tradingDays(30)[29 + Number(v.ihsgOffset)] || new Date();
-    const series = ihsgSeries(v.ihsgOffset), last = series[series.length - 1], open = series[0];
+    const series = ihsgSeries(v.ihsgOffset);
+    if (Number(v.ihsgOffset) === 0 && window.MAPSLive) { const d = MAPSLive.drift('ihsg') / 100; for (let i = series.length - 8; i < series.length; i++) series[i] *= 1 + d * (i - series.length + 9) / 8; }
+    const last = series[series.length - 1], open = series[0];
     const prevClose = open - rand('ihsg-gap:' + v.ihsgOffset, -25, 25), chg = last - prevClose;
     const labels = series.map((_, i) => { const m = 9 * 60 + i * 5 + (i > 36 ? 90 : 0); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); });
     const stats = [['Open', fmt(open, 2)], ['High', fmt(Math.max(...series), 2)], ['Low', fmt(Math.min(...series), 2)], ['Market Cap', compact(rand('mc:' + v.ihsgOffset, 1.21e16, 1.26e16)) ], ['PER', fmt(rand('per', 13, 15), 2) + 'x'], ['PBV', fmt(rand('pbv', 1.7, 2), 2) + 'x']];
@@ -159,7 +161,7 @@
   };
   function global() {
     const rows = GLOBAL[v.global];
-    const body = `<ul class="hub-list">${rows.map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8); return `<li><span class="hub-glyph" aria-hidden="true">${icon(v.global === 'Index' ? 'landmark' : v.global === 'Commodities' ? 'package' : 'banknote')}</span><span class="grow"><strong>${n}</strong><small>${src} · ${unit}</small></span><span class="hub-num"><strong>${fmt(val, val < 200 ? 2 : 0)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, val < 200 ? 2 : 0)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">Illustrative values with units shown; not a delayed or live quote.</p>`;
+    const body = `<ul class="hub-list">${rows.map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8) + (window.MAPSLive ? MAPSLive.drift('gl' + n) : 0); val = val * (1 + (c - rand('gl' + n, -1.8, 1.8)) / 100); return `<li><span class="hub-glyph" aria-hidden="true">${icon(v.global === 'Index' ? 'landmark' : v.global === 'Commodities' ? 'package' : 'banknote')}</span><span class="grow"><strong>${n}</strong><small>${src} · ${unit}</small></span><span class="hub-num"><strong>${fmt(val, val < 200 ? 2 : 0)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, val < 200 ? 2 : 0)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">Illustrative values with units shown; not a delayed or live quote.</p>`;
     return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), body);
   }
 
@@ -172,7 +174,7 @@
       body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change = simple average of member changes in the bundled universe.</p>';
     } else {
       const idx = [['IHSG', 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
-      body = `<ul class="hub-list">${idx.map(([n, val]) => { const c = rand('idx' + n, -1.5, 1.5); return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
+      body = `<ul class="hub-list">${idx.map(([n, val]) => { const c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
     }
     return panel('overview', 'Market Overview', tabRow('overview', ['Sectors', 'Index'], v.overview), body);
   }
@@ -263,15 +265,17 @@
 
   // Live tape: trades keep arriving; while paused they are held and counted, then shown on resume.
   setInterval(() => {
-    if (state.page !== 'markets' || document.hidden) return;
-    const n = 1 + Math.floor(Math.random() * 3);
+    const live = window.MAPSLive?.on();
+    if (document.hidden || (!live && state.page !== 'markets')) return;
+    if (live) seedTrades();
+    const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
     for (let i = 0; i < n; i++) trades.unshift(makeTrade());
     trades.length = Math.min(trades.length, 400);
     if (v.rtPaused) { queued += n; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
-    refreshRt();
-  }, 1600);
+    if (state.page === 'markets') refreshRt();
+  }, 900);
 
-  window.MAPSMarkets = { page, insiderRows };
+  window.MAPSMarkets = { page, insiderRows, recentTrades: () => trades, panel: id => ({ ihsg, discover, global, overview })[id]?.() || '' };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => `<div class="hub-widget">${fn()}</div>`;
   window.MAPSWidgets?.register([
