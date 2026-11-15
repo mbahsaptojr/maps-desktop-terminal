@@ -65,7 +65,8 @@
   // ---------- panels ----------
   function panel(id, title, tabs, body, extra = '') {
     const inWidget = !!panel.widget;
-    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" aria-labelledby="mk-${id}-title"><div class="panel-header"><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></div>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
+    const movable = !inWidget && !H.anyMax('mk');
+    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" data-mk-panel="${id}" aria-labelledby="mk-${id}-title"><div class="panel-header" ${movable ? `data-mk-drag="${id}" title="Seret header untuk memindahkan panel"` : ''}>${movable ? `<button class="icon-btn small mk-grip" data-mk-move="${id}" aria-label="Pindahkan panel. Gunakan panah kiri/kanan." title="Seret atau gunakan panah untuk memindahkan">${icon('grip-vertical')}</button>` : ''}<h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></div>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
   }
   const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
 
@@ -272,9 +273,9 @@
   // ---------- resizable layout ----------
   // Column widths (4 columns) and the top/bottom row split are adjustable by dragging the
   // splitters between panels; the layout is remembered in this browser. Double-click resets.
-  const LAYOUT_KEY = 'maps-markets-layout-v1', DEF = { cols: [1, 1.1, 1, 1.45], rows: [1.15, 1] };
+  const LAYOUT_KEY = 'maps-markets-layout-v1', ORDER = ['rt', 'ihsg', 'discover', 'cal', 'global', 'overview', 'actors'], DEF = { cols: [1, 1.1, 1, 1.45], rows: [1.15, 1], order: ORDER };
   let layout = structuredClone(DEF);
-  try { const x = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if (x?.cols?.length === 4 && x?.rows?.length === 2) layout = x; } catch { /* default */ }
+  try { const x = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if (x?.cols?.length === 4 && x?.rows?.length === 2) layout = { ...x, order: Array.isArray(x.order) && x.order.length === ORDER.length && ORDER.every(id => x.order.includes(id)) ? x.order : ORDER }; } catch { /* default */ }
   const customized = () => JSON.stringify(layout) !== JSON.stringify(DEF);
   const fr = a => a.map(x => `minmax(0,${x.toFixed(3)}fr)`).join(' ');
   const pctAt = (a, i) => a.slice(0, i + 1).reduce((t, x) => t + x, 0) / a.reduce((t, x) => t + x, 0) * 100;
@@ -324,11 +325,16 @@
   });
 
   // ---------- page ----------
+  // Panels render in the saved order; the second slot spans two columns ("mk-wide").
+  function ordered() {
+    const html = { rt: runningTrade, ihsg, discover, cal: calendar, global, overview, actors };
+    return layout.order.map((id, i) => { const h = html[id](); return i === 1 ? h.replace('class="panel mk-panel ', 'class="panel mk-panel mk-wide ') : h; }).join('');
+  }
   function page() {
     seedTrades();
     const maxed = H.anyMax('mk');
     return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1><p>Drag the gaps between panels to resize · maximize any panel.</p></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
-      <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)}">${runningTrade()}${ihsg()}${discover()}${calendar()}${global()}${overview()}${actors()}${maxed ? '' : splitters()}</div></div></div>`;
+      <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)}">${ordered()}${maxed ? '' : splitters()}</div></div></div>`;
   }
 
   // ---------- running-trade dialogs ----------
@@ -404,6 +410,57 @@
     if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
     if (state.page === 'markets') refreshRt();
   }, 900);
+
+  // ---------- drag panels to reorder ----------
+  let move = null;
+  const panelsIn = grid => [...grid.querySelectorAll(':scope > [data-mk-panel]')];
+  function previewOrder(grid, order) {
+    const els = panelsIn(grid), before = new Map(els.map(el => [el, el.getBoundingClientRect()]));
+    const anchor = grid.querySelector(':scope > [data-mk-split]');
+    order.forEach(id => grid.insertBefore(grid.querySelector(`:scope > [data-mk-panel="${id}"]`), anchor));
+    panelsIn(grid).forEach((el, i) => el.classList.toggle('mk-wide', i === 1));
+    els.forEach(el => { if (el === move?.el) return; const a = before.get(el), b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if ((dx || dy) && el.animate) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    H.fillCharts();
+  }
+  const reorder = (order, id, to) => { const o = order.filter(x => x !== id); o.splice(Math.max(0, Math.min(o.length, to)), 0, id); return o; };
+  function finish(commit) {
+    if (!move) return;
+    const m = move; move = null;
+    m.ghost?.remove(); m.el.classList.remove('mk-lifted', 'wm-dragging'); document.body.classList.remove('mk-moving');
+    if (commit && m.order.join() !== layout.order.join()) { layout.order = m.order; saveLayout(); toast('Urutan panel Markets disimpan.'); }
+    H.rerender();
+  }
+  document.addEventListener('pointerdown', e => {
+    const head = e.target.closest('[data-mk-drag]'); if (!head || e.button !== 0) return;
+    if (e.target.closest('button:not(.mk-grip),input,select,a,[role="tab"],label')) return;
+    const el = head.closest('[data-mk-panel]'), grid = el.parentElement;
+    move = { el, grid, id: el.dataset.mkPanel, x: e.clientX, y: e.clientY, started: false, order: [...layout.order] };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!move) return;
+    if (!move.started) {
+      if (Math.hypot(e.clientX - move.x, e.clientY - move.y) < 6) return;
+      move.started = true; move.el.classList.add('mk-lifted', 'wm-dragging'); document.body.classList.add('mk-moving');
+      move.ghost = document.createElement('div'); move.ghost.className = 'mk-ghost';
+      move.ghost.innerHTML = `${icon('grip-vertical')}<span>${esc(move.el.querySelector('.panel-title')?.textContent || '')}</span>`; document.body.appendChild(move.ghost); icons();
+    }
+    move.ghost.style.transform = `translate(${e.clientX + 12}px,${e.clientY + 10}px)`;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mk-panel]');
+    if (!over || over === move.el || over.parentElement !== move.grid) return;
+    const order = reorder(move.order, move.id, move.order.indexOf(over.dataset.mkPanel));
+    if (order.join() === move.order.join()) return;
+    move.order = order; previewOrder(move.grid, order);
+  });
+  document.addEventListener('pointerup', () => { if (!move) return; if (move.started) finish(true); else move = null; });
+  document.addEventListener('keydown', e => {
+    if (move && e.key === 'Escape') { move.order = [...layout.order]; finish(false); return; }
+    const g = e.target.closest?.('[data-mk-move]'); if (!g) return;
+    const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!d) return;
+    e.preventDefault(); const id = g.dataset.mkMove, i = layout.order.indexOf(id), to = i + d;
+    if (to < 0 || to >= layout.order.length) return;
+    layout.order = reorder(layout.order, id, to); saveLayout(); H.rerender();
+    document.querySelector(`[data-mk-move="${id}"]`)?.focus();
+  });
 
   window.MAPSMarkets = { page, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).

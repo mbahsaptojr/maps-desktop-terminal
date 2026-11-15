@@ -15,12 +15,12 @@
  */
 (() => {
   const KEY = 'maps-fast-trade-v1', automated = !!navigator.webdriver;
-  const defaults = { confirm: true, levels: 15, offline: false, halt: false };
+  const defaults = { confirm: true, levels: 15, offline: false, halt: false, dockW: 392 };
   let settings = { ...defaults };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ } };
   const inst = new Map(); // key -> per-panel UI state
-  let dockCode = null, mobileCode = null, dragging = null;
+  let dockCode = null, mobileCode = null, dragging = null, dockMax = false, resizing = null;
   const T = () => MAPSDemoTrading;
   const isOpen = o => ['Open', 'Partial'].includes(o.status);
   const st = code => stocks.find(s => s.code === code);
@@ -115,7 +115,7 @@
     if (!k.loaded) { setTimeout(() => { k.loaded = true; refresh(); }, 450); }
     const head = variant === 'mobile'
       ? `<div class="ft-m-top"><button class="icon-btn small" data-ft-mobile-close aria-label="Kembali">${icon('arrow-left')}</button>${MAPSHub.logo(s)}<div class="ft-id"><strong>${s.code}</strong><span data-ft-live-px>${fmt(s.price)} ${changeText(s)}</span></div><button class="icon-btn small" data-ft-info="${s.code}" aria-label="Info saham">${icon('info')}</button></div><div class="ft-m-tabs" role="tablist">${['Beli', 'Jual', 'Fast'].map(t => `<button role="tab" class="${k.tab === t ? 'active' : ''}" aria-selected="${k.tab === t}" data-ft-tab="${t}">${t}</button>`).join('')}</div>`
-      : `<div class="ft-head"><div class="ft-title">${icon('zap')}<strong>Fast Trade</strong></div><div class="hub-row"><button class="icon-btn small ${k.settings ? 'active' : ''}" data-ft-settings aria-label="Pengaturan Fast Trade" aria-expanded="${k.settings}">${icon('settings')}</button>${variant === 'dock' ? `<button class="icon-btn small" data-ft-close aria-label="Tutup Fast Trade">${icon('x')}</button>` : ''}</div></div>
+      : `<div class="ft-head"><div class="ft-title">${icon('zap')}<strong>Fast Trade</strong></div><div class="hub-row"><button class="icon-btn small ${k.settings ? 'active' : ''}" data-ft-settings aria-label="Pengaturan Fast Trade" aria-expanded="${k.settings}">${icon('settings')}</button>${variant === 'dock' ? `<button class="icon-btn small" data-ft-expand aria-pressed="${dockMax}" aria-label="${dockMax ? 'Kecilkan panel' : 'Perluas panel'}" title="${dockMax ? 'Kecilkan (Esc)' : 'Perluas panel'}">${icon(dockMax ? 'minimize-2' : 'maximize-2')}</button><button class="icon-btn small" data-ft-close aria-label="Tutup Fast Trade">${icon('x')}</button>` : ''}</div></div>
          <div class="ft-identity">${MAPSHub.logo(s)}<div class="ft-id"><strong>${s.code}</strong><span>${esc(s.name)}</span></div><div class="ft-px" data-ft-live-px>${fmt(s.price)} ${changeText(s)}</div></div>`;
     if (variant === 'mobile' && k.tab !== 'Fast') return `<div class="ft ft-mobile" data-ft-key="${key}" data-ft-code="${code}">${head}<div class="empty"><strong>Form ${k.tab.toLowerCase()} standar</strong><p>Tab ini memakai tiket order biasa. Fast Trade ada di tab Fast.</p><button class="btn ${k.tab === 'Beli' ? 'buy' : 'sell'}" data-ft-ticket="${k.tab === 'Beli' ? 'Buy' : 'Sell'}">Buka tiket ${k.tab.toLowerCase()}</button></div></div>`;
     const lotBad = k.err === 'lot';
@@ -124,10 +124,15 @@
     const msg = lotBad ? { tone: 'err', text: 'Isi jumlah lot terlebih dahulu.' } : k.msg;
     const body = !k.loaded
       ? `<div class="ft-skeleton" aria-busy="true" aria-label="Memuat data">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>`
-      : `<div class="ft-ladder-wrap"><div class="ft-ladder-scroll" data-ft-scroll><table class="ft-ladder" aria-label="Price ladder ${s.code}"><thead><tr><th class="ft-buy">Beli</th><th>Lot bid</th><th>Harga</th><th>Lot offer</th><th class="ft-sell">Jual</th></tr></thead><tbody data-ft-rows>${rows(s, k)}</tbody><tfoot data-ft-totals>${totals(s, k)}</tfoot></table></div><button class="ft-golast" data-ft-golast hidden>${icon('crosshair')}Ke Last Price</button></div>
-        <div class="ft-bulk"><button class="btn small" data-ft-withdraw-all="Buy" ${myOrders(code).some(o => o.side === 'Buy') && !settings.offline ? '' : 'disabled'}>Withdraw All Buy</button><button class="btn small" data-ft-withdraw-all="Sell" ${myOrders(code).some(o => o.side === 'Sell') && !settings.offline ? '' : 'disabled'}>Withdraw All Sell</button></div>
-        ${variant !== 'mobile' ? `<div class="ft-rt"><button class="ft-rt-head" data-ft-rt aria-expanded="${k.rt}">${icon('activity')}Running trade ${s.code}${icon(k.rt ? 'chevron-up' : 'chevron-down')}</button>${k.rt ? `<ul class="ft-rt-list" data-ft-rt-list>${tape(s)}</ul>` : ''}</div>` : ''}`;
+      : `<div class="ft-main"><div class="ft-main-l"><div class="ft-ladder-wrap"><div class="ft-ladder-scroll" data-ft-scroll><table class="ft-ladder" aria-label="Price ladder ${s.code}"><thead><tr><th class="ft-buy">Beli</th><th>Lot bid</th><th>Harga</th><th>Lot offer</th><th class="ft-sell">Jual</th></tr></thead><tbody data-ft-rows>${rows(s, k)}</tbody><tfoot data-ft-totals>${totals(s, k)}</tfoot></table></div><button class="ft-golast" data-ft-golast hidden>${icon('crosshair')}Ke Last Price</button></div>
+        <div class="ft-bulk"><button class="btn small" data-ft-withdraw-all="Buy" ${myOrders(code).some(o => o.side === 'Buy') && !settings.offline ? '' : 'disabled'}>Withdraw All Buy</button><button class="btn small" data-ft-withdraw-all="Sell" ${myOrders(code).some(o => o.side === 'Sell') && !settings.offline ? '' : 'disabled'}>Withdraw All Sell</button></div></div>
+        <div class="ft-main-r">${variant !== 'mobile' ? activeList(s, k) : ''}
+        ${variant !== 'mobile' ? `<div class="ft-rt"><button class="ft-rt-head" data-ft-rt aria-expanded="${k.rt}">${icon('activity')}Running trade ${s.code}${icon(k.rt ? 'chevron-up' : 'chevron-down')}</button>${k.rt ? `<ul class="ft-rt-list" data-ft-rt-list>${tape(s)}</ul>` : ''}</div>` : ''}</div></div>`;
     return `<div class="ft ft-${variant}" data-ft-key="${key}" data-ft-code="${code}">${head}${variant === 'mobile' ? `<div class="ft-m-sub">${controls.replace('ft-controls', 'ft-controls ft-m-controls')}</div>` : controls}${settingsMenu(k)}${banner(s, k)}<div data-ft-cap>${capacity(s, k)}</div>${msg ? `<div class="ft-msg ${msg.tone}" role="${msg.tone === 'err' ? 'alert' : 'status'}">${icon(msg.tone === 'err' ? 'circle-alert' : msg.tone === 'ok' ? 'circle-check' : 'info')}<span>${msg.text}</span></div>` : ''}${body}${sheet(s, k)}</div>`;
+  }
+  function activeList(s, k) {
+    const list = myOrders(s.code).sort((a, b) => b.price - a.price);
+    return `<div class="ft-active"><div class="ft-active-head">${icon('list-checks')}Order aktif ${s.code}<span>${list.length}</span></div>${list.length ? `<ul>${list.map(o => `<li><span class="ft-side ${o.side.toLowerCase()}">${o.side === 'Buy' ? 'Beli' : 'Jual'}</span><b>${fmt(o.price)}</b><span>${fmt(o.lot - o.filled)} / ${fmt(o.lot)} lot</span><em>${o.status === 'Partial' ? 'Sebagian' : 'Antri'}</em><button class="btn small" data-ft-marker="${o.side}" data-ft-price="${o.price}">Detail</button></li>`).join('')}</ul>` : '<p class="tiny muted">Belum ada order aktif. Pilih harga di ladder untuk memasang order.</p>'}</div>`;
   }
   function tape(s) {
     const t = window.MAPSLive ? MAPSLive.tape(s.code, 12).slice(0, 12) : [];
@@ -140,7 +145,11 @@
   function paintOuter() {
     const d = dockEl();
     document.body.classList.toggle('ft-dock-open', !!dockCode);
-    if (dockCode) { const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 58, foot = document.querySelector('.market-footer')?.getBoundingClientRect().height || 34; d.style.top = top + 'px'; d.style.bottom = foot + 'px'; d.innerHTML = panel(dockCode, 'dock', 'dock'); } else d.innerHTML = '';
+    document.body.classList.toggle('ft-dock-max', !!dockCode && dockMax);
+    const railR = document.querySelector('.rail')?.getBoundingClientRect().right || 76, maxW = Math.max(320, innerWidth - railR - 360);
+    settings.dockW = Math.min(maxW, Math.max(320, settings.dockW || 392));
+    document.documentElement.style.setProperty('--ft-dock-w', (dockMax ? innerWidth - railR : settings.dockW) + 'px');
+    if (dockCode) { const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 58, foot = document.querySelector('.market-footer')?.getBoundingClientRect().height || 34; d.style.top = top + 'px'; d.style.bottom = foot + 'px'; d.innerHTML = (dockMax ? '' : `<div class="ft-resize" data-ft-resize role="separator" aria-orientation="vertical" aria-label="Ubah lebar Fast Trade" aria-valuenow="${settings.dockW}" aria-valuemin="320" aria-valuemax="${maxW}" tabindex="0" title="Seret untuk ubah lebar · klik dua kali untuk lebar standar"></div>`) + panel(dockCode, 'dock', 'dock'); } else d.innerHTML = '';
     const m = mobileEl();
     m.innerHTML = mobileCode ? `<div class="ft-m-backdrop" data-ft-mobile-close></div><div class="ft-phone" role="dialog" aria-label="Pratinjau Fast Trade mobile"><div class="ft-phone-notch"></div>${panel(mobileCode, 'mobile', 'mobile')}</div><p class="ft-m-caption">Pratinjau mobile · data dan order sama dengan terminal</p>` : '';
   }
@@ -248,7 +257,8 @@
     if ((el = q('[data-ft-mode]'))) { k.mode = el.dataset.ftMode; return refresh(); }
     if (q('[data-ft-settings]')) { k.settings = !k.settings; return refresh(); }
     if ((el = q('[data-ft-levels]'))) { settings.levels = Number(el.dataset.ftLevels); save(); inst.forEach(x => { x.center = true; }); return refresh(); }
-    if (q('[data-ft-close]')) { dockCode = null; return refresh(); }
+    if (q('[data-ft-close]')) { dockCode = null; dockMax = false; return refresh(); }
+    if (q('[data-ft-expand]')) { dockMax = !dockMax; k.center = true; return refresh(); }
     if (q('[data-ft-mobile]')) { mobileCode = c.code; k.settings = false; get('mobile').center = true; return refresh(); }
     if (q('[data-ft-golast]')) { k.anchor = null; k.center = true; return refresh(); }
     if (q('[data-ft-rt]')) { k.rt = !k.rt; return refresh(); }
@@ -288,7 +298,7 @@
   document.addEventListener('keydown', e => {
     const c = ctx(e.target); if (!c) return;
     if (e.key === 'Enter' && e.target.matches('[data-ft-lot]')) { e.preventDefault(); c.k.lot = validLot(c.k) || ''; refresh(); }
-    if (e.key === 'Escape') { if (c.k.sel || c.k.sheet || c.k.settings) { c.k.sel = null; c.k.sheet = null; c.k.settings = false; refresh(); e.stopPropagation(); } else if (c.key === 'mobile') { mobileCode = null; refresh(); } }
+    if (e.key === 'Escape') { if (c.k.sel || c.k.sheet || c.k.settings) { c.k.sel = null; c.k.sheet = null; c.k.settings = false; refresh(); e.stopPropagation(); } else if (c.key === 'mobile') { mobileCode = null; refresh(); } else if (c.key === 'dock' && dockMax) { dockMax = false; refresh(); } }
   }, true);
   document.addEventListener('scroll', e => { const sc = e.target.closest?.('[data-ft-scroll]'); if (!sc) return; const el = sc.closest('[data-ft-key]'); get(el.dataset.ftKey).scroll = sc.scrollTop; goLastVisibility(el); }, true);
 
@@ -302,6 +312,16 @@
     if (o && price !== o.price) openAmend(c, o.id, price);
   });
   document.addEventListener('dragend', () => { dragging = null; document.querySelectorAll('.ft-row.drop').forEach(x => x.classList.remove('drop')); });
+
+  // Resize the dock from its left edge (pointer or arrow keys); double-click restores the default width.
+  const railRight = () => document.querySelector('.rail')?.getBoundingClientRect().right || 76;
+  const setWidth = w => { settings.dockW = Math.round(Math.min(Math.max(320, innerWidth - railRight() - 360), Math.max(320, w))); document.documentElement.style.setProperty('--ft-dock-w', settings.dockW + 'px'); };
+  document.addEventListener('pointerdown', e => { const h = e.target.closest?.('[data-ft-resize]'); if (!h) return; e.preventDefault(); resizing = { id: e.pointerId, w: settings.dockW }; h.setPointerCapture(e.pointerId); document.body.classList.add('ft-resizing'); });
+  document.addEventListener('pointermove', e => { if (resizing) setWidth(innerWidth - e.clientX); });
+  document.addEventListener('pointerup', () => { if (!resizing) return; const moved = settings.dockW !== resizing.w; resizing = null; document.body.classList.remove('ft-resizing'); if (moved) { save(); refresh(); } });
+  document.addEventListener('dblclick', e => { if (!e.target.closest?.('[data-ft-resize]')) return; setWidth(defaults.dockW); save(); refresh(); });
+  document.addEventListener('keydown', e => { const h = e.target.closest?.('[data-ft-resize]'); if (!h || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); setWidth(settings.dockW + (e.key === 'ArrowLeft' ? 24 : -24)); save(); refresh(); document.querySelector('[data-ft-resize]')?.focus(); });
+  addEventListener('resize', () => { if (dockCode) paintOuter(); });
 
   // Swipe an order left in the sheet to reveal a quick Withdraw (mobile shortcut).
   let swipe = null;
