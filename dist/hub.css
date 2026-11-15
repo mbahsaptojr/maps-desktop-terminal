@@ -658,3 +658,53 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
 @keyframes live-row-in{0%{background:#f5822033;transform:translateY(-4px);opacity:.2}35%{opacity:1;transform:none}100%{background:transparent}}
 .trending-stock .live-up,.trending-stock .live-down{padding:0 2px}
 @media (prefers-reduced-motion:reduce){.live-up,.live-down,.live-flat,tr.live-new td{animation:none}.live-pill.on .live-dot,.wm-tape-caption .live-dot{animation:none}}
+
+/* Broker picker v2 */
+.ba-search{height:30px;width:240px}
+.ba-search input{flex:1;width:100%}
+.ba-pop{top:38px}
+.ba-pop-head{justify-content:space-between}
+.ba-pop-list li button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:7px;text-align:left}
+.ba-pop-list li button span:not(.ba-radio){flex:1;color:var(--body);font-size:11px}
+.ba-pop-list li.hot button{background:var(--selection)}
+.ba-radio{width:14px;height:14px;border-radius:50%;border:2px solid var(--strong);flex-shrink:0}
+.ba-radio.on{border-color:var(--orange);box-shadow:inset 0 0 0 3px var(--surface);background:var(--orange)}
+.ba-noresult .hub-empty{padding:16px 8px}
+
+/* Running Trade source picker */
+.mk-src{display:flex;flex-direction:column;gap:10px}
+.mk-src-search{height:34px}
+.mk-src-search input{width:100%}
+.mk-src-results{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px}
+.mk-src-stock{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;cursor:pointer}
+.mk-src-stock:hover,.mk-src-stock:has(input:checked){background:var(--selection)}
+.mk-src-stock input{accent-color:var(--orange)}
+.mk-src-stock small{color:var(--secondary);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-src-label{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Maximize & resizable panels ---------- */
+.hub-max-btn svg{width:14px;height:14px}
+.hub-maxed>*:not(.is-max){display:none!important}
+.hub-maxed>.is-max{grid-column:1/-1!important;grid-row:1/-1!important;height:auto}
+.mk-split-v,.mk-split-h{display:none}
+@media (min-width:1100px) and (min-height:600px){
+  .mk-grid{position:relative;grid-template-columns:var(--mk-cols,minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.45fr));grid-template-rows:var(--mk-rows,minmax(0,1.15fr) minmax(0,1fr))}
+  .mk-grid.hub-maxed{grid-template-columns:1fr;grid-template-rows:1fr}
+  .mk-split-v,.mk-split-h{display:block;position:absolute;z-index:5;padding:0;border-radius:4px;background:transparent}
+  .mk-split-v{top:0;bottom:0;width:12px;margin-left:-6px;cursor:col-resize}
+  .mk-split-h{left:0;right:0;height:12px;margin-top:-6px;cursor:row-resize}
+  .mk-split-v::after,.mk-split-h::after{content:'';position:absolute;border-radius:2px;background:var(--orange);opacity:0;transition:opacity .15s}
+  .mk-split-v::after{left:5px;top:20%;bottom:20%;width:2px}
+  .mk-split-h::after{top:5px;left:20%;right:20%;height:2px}
+  .mk-split-v:hover::after,.mk-split-h:hover::after,.mk-split-v:focus-visible::after,.mk-split-h:focus-visible::after,.mk-resizing [data-mk-split]::after{opacity:.9}
+  .mk-split-v:hover,.mk-split-h:hover{background:transparent!important}
+  .mk-resizing{user-select:none}
+  .mk-resizing,.mk-resizing *{cursor:inherit}
+  .mk-panel .hub-tabs{flex-wrap:wrap;row-gap:0;gap:14px}
+}
+/* Broker Activity: maximize chart or one ranking table */
+.ba-page .content-page:has(.ba-rank.is-max)>.ba-chart-panel,.ba-page .content-page:has(.ba-chart-panel.is-max)>.ba-two{display:none}
+.ba-two.hub-maxed{grid-template-columns:1fr}
+.ba-grid.hub-maxed{grid-template-columns:1fr;grid-template-rows:1fr}
+.ba-page .content-page>.ba-chart-panel.is-max{flex:1}
+.is-max .hub-trunc,.is-max .hub-symbol small{max-width:none}

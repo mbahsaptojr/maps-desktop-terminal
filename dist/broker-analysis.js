@@ -31,14 +31,24 @@
   function rankings(brokerCode, days) {
     return stocks.map(s => ({ s, a: H.aggregate(brokerCode, s.code, days, filters()) }));
   }
+  // Broker picker: an always-visible search field (as in the reference) with a results popover.
+  // Typing filters the list in place (no page re-render), arrows move, Enter picks, Escape closes.
+  let pickIndex = 0;
+  function brokerMatches() {
+    const q = v.brokerQuery.trim().toLowerCase();
+    return H.brokers.filter(x => (v.brokerFilter === 'All' || x.type === v.brokerFilter) && (!q || (x.code + ' ' + x.name).toLowerCase().includes(q)));
+  }
+  function brokerList() {
+    const list = brokerMatches(); pickIndex = Math.min(pickIndex, Math.max(0, list.length - 1));
+    return list.map((x, i) => `<li role="option" id="ba-opt-${x.code}" aria-selected="${i === pickIndex}" class="${i === pickIndex ? 'hot' : ''}"><button type="button" data-ba-pick-broker="${x.code}"><span class="ba-radio ${x.code === v.broker ? 'on' : ''}" aria-hidden="true"></span><b>${x.code}</b><span>${esc(x.name)}</span><small class="tag">${x.type}</small></button></li>`).join('') || `<li class="ba-noresult">${empty('No broker found', 'Try a broker code such as YP or a name.', 'search-x')}</li>`;
+  }
   function brokerPicker() {
-    const b = H.broker(v.broker);
-    const list = H.brokers.filter(x => (v.brokerFilter === 'All' || x.type === v.brokerFilter) && (x.code + ' ' + x.name).toLowerCase().includes(v.brokerQuery.toLowerCase()));
-    const pop = v.pickerOpen === 'broker' ? `<div class="ba-pop" role="dialog" aria-label="Select broker"><input id="ba-broker-q" type="search" placeholder="Search broker code or name" value="${esc(v.brokerQuery)}" aria-label="Search broker">${seg('ba.brokerFilter', ['All', 'Local', 'BUMN', 'Foreign'], v.brokerFilter)}<ul class="ba-pop-list">${list.map(x => `<li><label><input type="radio" name="ba-broker" value="${x.code}" ${x.code === v.broker ? 'checked' : ''} data-ba-pick-broker="${x.code}"><b>${x.code}</b><span>${esc(x.name)}</span><small class="tag">${x.type}</small></label></li>`).join('') || `<li>${empty('No broker found')}</li>`}</ul></div>` : '';
-    return `<div class="ba-picker"><span class="chip active">${b.code} · ${esc(b.name)}<button class="ba-chip-x" data-ba-clear-broker aria-label="Clear broker">${icon('x')}</button></span><button class="btn small" data-ba-toggle-picker="broker" aria-expanded="${v.pickerOpen === 'broker'}">${icon('search')}Search Broker</button>${pop}</div>`;
+    const b = H.broker(v.broker), open = v.pickerOpen === 'broker';
+    const pop = open ? `<div class="ba-pop" role="dialog" aria-label="Select Broker"><div class="hub-row ba-pop-head"><strong>Select Broker</strong><div class="hub-seg">${['All', 'Local', 'BUMN', 'Foreign'].map(f => `<button type="button" data-ba-bfilter="${f}" class="${f === v.brokerFilter ? 'active' : ''}" aria-pressed="${f === v.brokerFilter}">${f}</button>`).join('')}</div></div><ul class="ba-pop-list" role="listbox" id="ba-broker-list" aria-label="Brokers">${brokerList()}</ul></div>` : '';
+    return `<div class="ba-picker">${b ? `<span class="chip active">${b.code} · ${esc(b.name)}<button class="ba-chip-x" data-ba-clear-broker aria-label="Clear broker">${icon('x')}</button></span>` : ''}<label class="pf-search ba-search">${icon('search')}<input id="ba-broker-q" type="search" placeholder="Search Broker" autocomplete="off" value="${esc(v.brokerQuery)}" role="combobox" aria-expanded="${open}" aria-controls="ba-broker-list" aria-label="Search broker by code or name"></label>${pop}</div>`;
   }
   function brokerActivity() {
-    if (!v.broker) return `<div class="ba-picker"><button class="btn" data-ba-toggle-picker="broker">${icon('search')}Search Broker</button></div>${empty('Select a broker', 'Choose a broker to see the stocks it bought and sold.', 'users')}`;
+    if (!v.broker) return `${brokerPicker()}${empty('Select a broker', 'Search a broker code or name above to see the stocks it bought and sold.', 'users')}`;
     const range = H.periodRange(v.period), rows = rankings(v.broker, range.days);
     const isNet = v.net === 'Net';
     const buyKey = r => isNet ? metric(r.a, 'b') - metric(r.a, 's') : metric(r.a, 'b');
@@ -65,17 +75,18 @@
     const add = symbols.length < 8 ? `<label class="hub-select"><span class="sr-only">Add symbol</span><select data-ba-add-series aria-label="Add symbol to chart"><option value="">+ Add symbol</option>${addable.map(s => `<option>${s.code}</option>`).join('')}</select></label>` : '<span class="hub-note">Maximum 8 series</span>';
     const sideTable = (list, side) => {
       const p = side === 'b' ? 'B' : 'S';
-      return `<section class="panel ba-rank"><div class="panel-header"><h2 class="panel-title ${side === 'b' ? 'up' : 'down'}">Top ${side === 'b' ? 'Buy' : 'Sell'}</h2><span class="hub-note">${isNet ? 'Ranked by net' : 'Ranked by gross'} ${v.basis.toLowerCase()}</span></div><div class="table-wrap"><table class="data hub-table"><thead><tr><th>Symbol</th><th>Last 7D</th><th>${p}.Val</th><th>${p}.Lot</th><th>${p}.Freq</th><th>${p}.Avg</th><th><span class="sr-only">Chart and actions</span></th></tr></thead><tbody>${list.length ? list.map(r => {
+      const mid = side === 'b' ? 'topbuy' : 'topsell';
+      return `<section class="panel ba-rank ${H.isMax('ba', mid) ? 'is-max' : ''}"><div class="panel-header"><h2 class="panel-title ${side === 'b' ? 'up' : 'down'}">Top ${side === 'b' ? 'Buy' : 'Sell'}</h2><div class="hub-row"><span class="hub-note">${isNet ? 'Ranked by net' : 'Ranked by gross'} ${v.basis.toLowerCase()}</span>${H.maxButton('ba', mid, 'Top ' + (side === 'b' ? 'Buy' : 'Sell'))}</div></div><div class="table-wrap"><table class="data hub-table"><thead><tr><th>Symbol</th><th>Last 7D</th><th>${p}.Val</th><th>${p}.Lot</th><th>${p}.Freq</th><th>${p}.Avg</th><th><span class="sr-only">Chart and actions</span></th></tr></thead><tbody>${list.length ? list.map(r => {
         const last7 = H.periodRange('Last 7D').days.map(d => { const c = H.cell(v.broker, r.s.code, d, filters()); return metric(c, 'b') - metric(c, 's'); });
         const on = symbols.includes(r.s.code);
         return `<tr data-hub-row="${r.s.code}"><td>${H.symbolCell(r.s)}</td><td>${H.sparkline(last7.reduce((acc, x) => (acc.push((acc.at(-1) || 0) + x), acc), []))}</td><td>${compact(r.a[side + 'Val'])}</td><td>${compact(r.a[side + 'Lot'])}</td><td>${fmt(r.a[side + 'Freq'])}</td><td>${fmt(r.a[side + 'Avg'])}</td><td class="ba-actions"><button class="icon-btn small ${on ? 'is-on' : ''}" data-ba-series-toggle="${r.s.code}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Show'} ${r.s.code} on chart" title="${on ? 'Shown on chart' : 'Show on chart'}">${icon(on ? 'eye' : 'eye-off')}</button><button class="icon-btn small" data-hub-stock="${r.s.code}" aria-label="${r.s.code} actions">${icon('ellipsis')}</button></td></tr>`;
       }).join('') : `<tr><td colspan="7">${empty('No ' + (side === 'b' ? 'buy' : 'sell') + ' activity')}</td></tr>`}</tbody></table></div></section>`;
     };
     return `${brokerPicker()}
-      <section class="panel ba-chart-panel"><div class="panel-header"><h2 class="panel-title">Broker Activity Chart · ${v.broker}</h2><div class="hub-row">${seg('ba.net', ['Net', 'Gross'], v.net, 'aria-label="Ranking mode"')}${seg('ba.period', ['Latest', 'Last 7D', 'Last 1M', 'Last 3M', 'Year to Date', 'Last 1Y'].filter(Boolean), v.period, 'aria-label="Quick period"')}</div></div>
+      <section class="panel ba-chart-panel ${H.isMax('ba', 'chart') ? 'is-max' : ''}"><div class="panel-header"><h2 class="panel-title">Broker Activity Chart · ${v.broker}</h2><div class="hub-row">${seg('ba.net', ['Net', 'Gross'], v.net, 'aria-label="Ranking mode"')}${seg('ba.period', ['Latest', 'Last 7D', 'Last 1M', 'Last 3M', 'Year to Date', 'Last 1Y'].filter(Boolean), v.period, 'aria-label="Quick period"')}${H.maxButton('ba', 'chart', 'Broker Activity Chart')}</div></div>
       <div class="ba-chart">${visible.length ? H.fitChart(visible, { minH: 120, labels, zero: true, ariaLabel: 'Cumulative net ' + v.basis.toLowerCase() + ' by symbol', format: unit }) : empty('All series hidden', 'Turn a symbol back on below.')}</div>
       <div class="ba-legends">${legend}${add}</div><p class="hub-note ba-formula">Line = cumulative (buy − sell) ${v.basis.toLowerCase()} of ${v.broker} per ${range.days.length === 1 ? '30-minute bucket' : 'trading day'} · ${esc(v.investor)} · ${esc(v.market)}.</p></section>
-      <div class="ba-two">${sideTable(topBuy, 'b')}${sideTable(topSell, 's')}</div>`;
+      <div class="ba-two ${H.anyMax('ba') ? 'hub-maxed' : ''}">${sideTable(topBuy, 'b')}${sideTable(topSell, 's')}</div>`;
   }
 
   // ---------- Stock Activity ----------
@@ -187,13 +198,16 @@
       .filter(x => (v.insiderSource === 'All' || x.source === v.insiderSource) && (v.insiderAction === 'All Action' || x.action === v.insiderAction));
     return card('Stock Insider', rows.length ? `<div class="table-wrap"><table class="data hub-table"><thead><tr><th>Date</th><th>Name</th><th>Changes</th><th>Previous</th><th>Current</th><th>Price</th><th>Broker</th><th>Type</th><th>Action</th><th>Source</th></tr></thead><tbody>${rows.map(x => `<tr><td>${dateFmt(x.date)}</td><td>${x.name}</td><td class="${x.action === 'Buy' ? 'up' : 'down'}">${x.action === 'Buy' ? '+' : '−'}${fmt(x.ch, 3)}%<small> ${compact(x.qty)} sh</small></td><td>${fmt(x.prev, 3)}%</td><td>${fmt(x.cur, 3)}%</td><td>${fmt(x.price)}</td><td>${x.broker}</td><td>${x.type}</td><td class="${x.action === 'Buy' ? 'up' : 'down'}">${x.action}</td><td><span class="tag">${x.source}</span></td></tr>`).join('')}</tbody></table></div><p class="hub-note">Names are role placeholders; demo disclosures are not real filings.</p>` : empty('No insider activity', 'Try another source or action.'), '', select('ba.insiderSource', ['All', 'IDX', 'KSEI'], v.insiderSource, 'Source') + select('ba.insiderAction', ['All Action', 'Buy', 'Sell'], v.insiderAction, 'Action'));
   }
-  const card = (title, body, cls = '', extra = '') => `<section class="panel ba-card ${cls}"><div class="panel-header"><h2 class="panel-title">${title}</h2><div class="hub-row">${extra}</div></div><div class="ba-card-body">${body}</div></section>`;
+  const cardId = title => title.toLowerCase().replace(/[^a-z]+/g, '-');
+  const card = (title, body, cls = '', extra = '') => { const id = ownMode ? 'ownership' : cardId(title); return `<section class="panel ba-card ${cls} ${H.isMax('ba', id) ? 'is-max' : ''}"><div class="panel-header"><h2 class="panel-title">${title}</h2><div class="hub-row">${extra}${panelWidget ? '' : H.maxButton('ba', id, title)}</div></div><div class="ba-card-body">${body}</div></section>`; };
+  let panelWidget = false, ownMode = false;
   function stockActivity() {
     const s = H.stockBy(v.stock) || stocks[0], days = H.periodRange(v.period).days;
-    const own = ownership(s), tabs = ['Shareholders', 'Holding', 'Holders #', 'Insider'];
-    const ownCard = ({ Shareholders: own.comp, Holding: own.hold, 'Holders #': own.num, Insider: insider(s) }[v.ownTab] || own.comp)
+    ownMode = true; const own = ownership(s), ins = insider(s); ownMode = false;
+    const tabs = ['Shareholders', 'Holding', 'Holders #', 'Insider'];
+    const ownCard = ({ Shareholders: own.comp, Holding: own.hold, 'Holders #': own.num, Insider: ins }[v.ownTab] || own.comp)
       .replace('<div class="ba-card-body">', `<div class="tabs hub-tabs ba-own-tabs">${tabs.map(t => `<button class="tab ${t === v.ownTab ? 'active' : ''}" data-hub-set="ba.ownTab" data-value="${t}">${t}</button>`).join('')}</div><div class="ba-card-body">`);
-    return `${stockHeader(s)}<div class="ba-grid">${brokerFlow(s, days)}${brokerSummary(s, days)}${distribution(s, days)}${daily(s)}${ownCard}</div>`;
+    return `${stockHeader(s)}<div class="ba-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">${brokerFlow(s, days)}${brokerSummary(s, days)}${distribution(s, days)}${daily(s)}${ownCard}</div>`;
   }
 
   function page() {
@@ -206,11 +220,12 @@
   const setSeries = list => { v.series = [...new Set(list)].slice(0, 8).join(','); H.rerender(); };
   document.addEventListener('click', e => {
     const t = e.target;
-    const tp = t.closest('[data-ba-toggle-picker]');
-    if (tp) { v.pickerOpen = v.pickerOpen === tp.dataset.baTogglePicker ? '' : tp.dataset.baTogglePicker; H.rerender(); document.getElementById('ba-broker-q')?.focus(); return; }
     const pb = t.closest('[data-ba-pick-broker]');
-    if (pb) { v.broker = pb.dataset.baPickBroker; v.pickerOpen = ''; v.series = null; v.hidden = ''; H.rerender(); return; }
-    if (t.closest('[data-ba-clear-broker]')) { v.broker = ''; v.series = null; H.rerender(); return; }
+    if (pb) { pickBroker(pb.dataset.baPickBroker); return; }
+    const bf = t.closest('[data-ba-bfilter]');
+    if (bf) { v.brokerFilter = bf.dataset.baBfilter; pickIndex = 0; bf.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('active', x === bf); x.setAttribute('aria-pressed', x === bf); }); refreshList(); document.getElementById('ba-broker-q')?.focus(); return; }
+    if (t.closest('[data-ba-clear-broker]')) { v.broker = ''; v.series = null; v.pickerOpen = 'broker'; H.rerender(); document.getElementById('ba-broker-q')?.focus(); return; }
+    if (t.closest('#ba-broker-q') && v.pickerOpen !== 'broker') { openPicker(); return; }
     const ts = t.closest('[data-ba-toggle-series]');
     if (ts) { const h = new Set(v.hidden.split(',').filter(Boolean)); h.has(ts.dataset.baToggleSeries) ? h.delete(ts.dataset.baToggleSeries) : h.add(ts.dataset.baToggleSeries); v.hidden = [...h].join(','); H.rerender(); return; }
     const rs = t.closest('[data-ba-remove-series]');
@@ -227,17 +242,33 @@
     if (e.target.matches('[data-ba-add-series]') && e.target.value) setSeries([...(v.series || '').split(',').filter(Boolean), e.target.value]);
     if (e.target.matches('[data-ba-flow-add]') && e.target.value) { const list = v.flowBrokers.split(',').filter(Boolean); if (list.length >= 6) { toast('Compare at most 6 brokers.'); return; } v.flowBrokers = [...list, e.target.value].join(','); H.rerender(); }
   });
+  function refreshList() { const ul = document.getElementById('ba-broker-list'); if (ul) { ul.innerHTML = brokerList(); icons(); ul.querySelector('.hot')?.scrollIntoView({ block: 'nearest' }); } }
+  function openPicker() {
+    if (v.pickerOpen === 'broker') return;
+    const q = document.getElementById('ba-broker-q'), pos = q?.selectionStart ?? 0;
+    v.pickerOpen = 'broker'; pickIndex = 0; H.rerender();
+    const n = document.getElementById('ba-broker-q'); n?.focus(); n?.setSelectionRange(pos, pos);
+  }
+  function pickBroker(code) { v.broker = code; v.brokerQuery = ''; v.pickerOpen = ''; v.series = null; v.hidden = ''; pickIndex = 0; H.rerender(); }
+  document.addEventListener('focusin', e => { if (e.target.id === 'ba-broker-q') openPicker(); });
   document.addEventListener('input', e => {
     if (e.target.id !== 'ba-broker-q') return;
-    v.brokerQuery = e.target.value; const pos = e.target.selectionStart; H.rerender();
-    const q = document.getElementById('ba-broker-q'); q?.focus(); q?.setSelectionRange(pos, pos);
+    v.brokerQuery = e.target.value; pickIndex = 0;
+    if (v.pickerOpen !== 'broker') openPicker(); else refreshList();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'ba-broker-q') return;
+    const list = brokerMatches();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (v.pickerOpen !== 'broker') { openPicker(); return; } pickIndex = (pickIndex + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % Math.max(1, list.length); refreshList(); e.target.setAttribute('aria-activedescendant', 'ba-opt-' + (list[pickIndex]?.code || '')); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (list[pickIndex]) pickBroker(list[pickIndex].code); }
+    else if (e.key === 'Escape') { e.preventDefault(); v.pickerOpen = ''; H.rerender(); }
   });
 
   function openStock(code) { v.tab = 'Stock Activity'; v.stock = code; state.page = 'broker'; render(); document.getElementById('workspace').scrollTop = 0; }
   function openBroker(code) { v.tab = 'Broker Activity'; v.broker = code; v.series = null; v.hidden = ''; state.page = 'broker'; render(); document.getElementById('workspace').scrollTop = 0; }
   window.MAPSBroker = { page, openStock, openBroker };
   window.MAPSWidgets?.register([
-    { id: 'broker-summary', name: 'Broker Summary', category: 'Analysis', icon: 'gauge', description: 'Broker Action gauge with top buyers and sellers for the panel stock.', w: 4, h: 10, minW: 3, minH: 7, render: w => `<div class="hub-widget">${brokerSummary(H.stockBy(w.code), H.periodRange(v.period).days)}</div>` },
-    { id: 'broker-distribution', name: 'Broker Distribution', category: 'Analysis', icon: 'git-fork', description: 'Flow from the top buying brokers to the top selling brokers.', w: 5, h: 9, minW: 4, minH: 7, render: w => `<div class="hub-widget">${distribution(H.stockBy(w.code), H.periodRange(v.period).days)}</div>` }
+    { id: 'broker-summary', name: 'Broker Summary', category: 'Analysis', icon: 'gauge', description: 'Broker Action gauge with top buyers and sellers for the panel stock.', w: 4, h: 10, minW: 3, minH: 7, render: w => { panelWidget = true; try { return `<div class="hub-widget">${brokerSummary(H.stockBy(w.code), H.periodRange(v.period).days)}</div>`; } finally { panelWidget = false; } } },
+    { id: 'broker-distribution', name: 'Broker Distribution', category: 'Analysis', icon: 'git-fork', description: 'Flow from the top buying brokers to the top selling brokers.', w: 5, h: 9, minW: 4, minH: 7, render: w => { panelWidget = true; try { return `<div class="hub-widget">${distribution(H.stockBy(w.code), H.periodRange(v.period).days)}</div>`; } finally { panelWidget = false; } } }
   ]);
 })();

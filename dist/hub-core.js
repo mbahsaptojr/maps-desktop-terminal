@@ -224,6 +224,29 @@
     if (s) assign(s.dataset.hubSelect, s.value);
   });
 
+  // ---------- maximize a panel within its page ----------
+  // scope (e.g. 'mk', 'ba') -> id of the maximized panel. Escape restores.
+  const maxed = {};
+  const isMax = (scope, id) => maxed[scope] === id;
+  const anyMax = scope => !!maxed[scope];
+  function maxButton(scope, id, label = 'panel') {
+    const on = isMax(scope, id);
+    return `<button class="icon-btn small hub-max-btn" data-hub-max="${scope}:${id}" aria-pressed="${on}" aria-label="${on ? 'Restore' : 'Maximize'} ${esc(label)}" title="${on ? 'Restore (Esc)' : 'Maximize'}">${icon(on ? 'minimize-2' : 'maximize-2')}</button>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-hub-max]'); if (!b) return;
+    e.preventDefault();
+    const [scope, id] = b.dataset.hubMax.split(':');
+    maxed[scope] = maxed[scope] === id ? null : id;
+    rerender();
+    document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || document.querySelector('#overlay .modal') || document.querySelector('.hub-menu')) return;
+    const scope = Object.keys(maxed).find(k => maxed[k] && document.querySelector(`[data-hub-max^="${k}:"]`));
+    if (scope) { const id = maxed[scope]; maxed[scope] = null; rerender(); document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus(); }
+  });
+
   // Live character counter for the workspace "Rename Layout" dialog.
   document.addEventListener('input', e => {
     if (e.target.id === 'rename-close') { const c = document.getElementById('rename-count'); if (c) c.textContent = e.target.value.length + '/48'; }
@@ -305,6 +328,6 @@
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
     INVESTORS, MARKETS, closes, closeOn, cell, aggregate, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
-    demoTag, empty, view, rerender, openMenu, closeMenu
+    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax
   };
 })();

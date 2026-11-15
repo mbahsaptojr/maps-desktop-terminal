@@ -28,7 +28,9 @@
 
   function makeTrade(t = new Date()) {
     const r = rng('rt:' + seq++);
-    const s = stocks[Math.floor(r() * stocks.length)];
+    // When the tape is limited to a list or one stock, bias new trades towards it so the panel keeps flowing.
+    const pool = v.rtSource === 'All Stocks' ? null : watchCodes().map(c => stocks.find(x => x.code === c)).filter(Boolean);
+    const s = pool?.length && Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : stocks[Math.floor(r() * stocks.length)];
     const tick = s.price < 200 ? 1 : s.price < 500 ? 2 : s.price < 2000 ? 5 : s.price < 5000 ? 10 : 25;
     const price = Math.max(1, s.price + Math.round((r() - 0.5) * 6) * tick);
     const lot = Math.max(1, Math.round((r() ** 3) * 6000));
@@ -40,7 +42,11 @@
     const now = Date.now();
     for (let i = 60; i > 0; i--) { const t = makeTrade(new Date(now - i * 1700)); t.seed = true; trades.unshift(t); }
   }
-  function watchCodes() { return window.MAPSWatchlists?.codesFor?.(v.rtSource) || window.MAPSDiscovery?.watchCodes() || []; }
+  function watchCodes() {
+    if (v.rtSource.startsWith('stock:')) return [v.rtSource.slice(6)];
+    return window.MAPSWatchlists?.codesFor?.(v.rtSource) || window.MAPSDiscovery?.watchCodes() || [];
+  }
+  const sourceLabel = () => v.rtSource.startsWith('stock:') ? v.rtSource.slice(6) : v.rtSource;
   function passes(t) {
     const f = rtFilter;
     if (v.rtSource !== 'All Stocks' && !watchCodes().includes(t.code)) return false;
@@ -56,7 +62,8 @@
 
   // ---------- panels ----------
   function panel(id, title, tabs, body, extra = '') {
-    return `<section class="panel mk-panel mk-${id}" aria-labelledby="mk-${id}-title"><div class="panel-header"><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="hub-row">${extra}</div></div>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
+    const inWidget = !!panel.widget;
+    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" aria-labelledby="mk-${id}-title"><div class="panel-header"><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></div>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
   }
   const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
 
@@ -69,7 +76,7 @@
     }).join('');
   }
   function runningTrade() {
-    const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}${esc(v.rtSource)}${icon('chevron-down')}</button>`;
+    const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}<span class="mk-src-label">${esc(sourceLabel())}</span>${icon('chevron-down')}</button>`;
     const pause = `<button class="icon-btn" data-mk-pause aria-pressed="${v.rtPaused}" title="${v.rtPaused ? 'Resume' : 'Pause'} stream" aria-label="${v.rtPaused ? 'Resume' : 'Pause'} stream">${icon(v.rtPaused ? 'play' : 'pause')}</button>`;
     const filter = `<button class="icon-btn ${filterActive() ? 'is-on' : ''}" data-mk-filter title="Filter running trade" aria-label="Filter running trade">${icon('sliders-horizontal')}</button>`;
     const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span id="mk-queued">${queued}</span> new trades held. Resume to show them.</div>` : '';
@@ -214,18 +221,82 @@
     });
   }
 
+  // ---------- resizable layout ----------
+  // Column widths (4 columns) and the top/bottom row split are adjustable by dragging the
+  // splitters between panels; the layout is remembered in this browser. Double-click resets.
+  const LAYOUT_KEY = 'maps-markets-layout-v1', DEF = { cols: [1, 1.1, 1, 1.45], rows: [1.15, 1] };
+  let layout = structuredClone(DEF);
+  try { const x = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if (x?.cols?.length === 4 && x?.rows?.length === 2) layout = x; } catch { /* default */ }
+  const customized = () => JSON.stringify(layout) !== JSON.stringify(DEF);
+  const fr = a => a.map(x => `minmax(0,${x.toFixed(3)}fr)`).join(' ');
+  const pctAt = (a, i) => a.slice(0, i + 1).reduce((t, x) => t + x, 0) / a.reduce((t, x) => t + x, 0) * 100;
+  function splitters() {
+    const rowAt = pctAt(layout.rows, 0);
+    // The splitter between columns 2 and 3 crosses IHSG (which spans both), so it only covers the bottom row.
+    const cols = [0, 1, 2].map(i => `<button class="mk-split-v" data-mk-split="c${i}" style="left:${pctAt(layout.cols, i)}%;${i === 1 ? `top:${rowAt}%` : ''}" aria-label="Resize columns ${i + 1} and ${i + 2}. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button>`).join('');
+    return cols + `<button class="mk-split-h" data-mk-split="r0" style="top:${rowAt}%" aria-label="Resize top and bottom rows. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button>`;
+  }
+  function applyLayout(grid) {
+    grid.style.setProperty('--mk-cols', fr(layout.cols)); grid.style.setProperty('--mk-rows', fr(layout.rows));
+    grid.querySelectorAll('[data-mk-split]').forEach(h => {
+      const k = h.dataset.mkSplit, i = Number(k.slice(1));
+      if (k[0] === 'c') { h.style.left = pctAt(layout.cols, i) + '%'; if (i === 1) h.style.top = pctAt(layout.rows, 0) + '%'; }
+      else h.style.top = pctAt(layout.rows, 0) + '%';
+    });
+    H.fillCharts();
+  }
+  const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* session only */ } };
+  function nudge(key, delta) {
+    const arr = key[0] === 'c' ? layout.cols : layout.rows, i = Number(key.slice(1)), min = key[0] === 'c' ? 0.45 : 0.4;
+    const a = arr[i] + delta, b = arr[i + 1] - delta;
+    if (a < min || b < min) return false;
+    arr[i] = a; arr[i + 1] = b; return true;
+  }
+  let drag = null;
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest('[data-mk-split]'); if (!h || e.button !== 0) return;
+    const grid = h.closest('.mk-grid'), r = grid.getBoundingClientRect(), key = h.dataset.mkSplit;
+    drag = { h, grid, key, last: key[0] === 'c' ? e.clientX : e.clientY, size: key[0] === 'c' ? r.width : r.height, total: (key[0] === 'c' ? layout.cols : layout.rows).reduce((t, x) => t + x, 0) };
+    h.setPointerCapture(e.pointerId); grid.classList.add('mk-resizing'); e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const pos = drag.key[0] === 'c' ? e.clientX : e.clientY, d = (pos - drag.last) / drag.size * drag.total;
+    if (Math.abs(d) < 0.002) return;
+    if (nudge(drag.key, d)) { drag.last = pos; applyLayout(drag.grid); }
+  });
+  document.addEventListener('pointerup', () => { if (!drag) return; drag.grid.classList.remove('mk-resizing'); drag = null; saveLayout(); H.rerender(); });
+  document.addEventListener('dblclick', e => { if (!e.target.closest('[data-mk-split]')) return; layout = structuredClone(DEF); saveLayout(); H.rerender(); toast('Markets layout reset.'); });
+  document.addEventListener('keydown', e => {
+    const h = e.target.closest?.('[data-mk-split]'); if (!h) return;
+    const k = h.dataset.mkSplit, horiz = k[0] === 'c';
+    const step = (horiz ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 })[e.key];
+    if (!step) return; e.preventDefault();
+    if (nudge(k, step * 0.05)) { applyLayout(h.closest('.mk-grid')); saveLayout(); }
+  });
+
   // ---------- page ----------
   function page() {
     seedTrades();
-    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1><p>Read the market from several angles at once. Every panel keeps its own tab and filter.</p></div>${demoTag('DEMO MARKET DATA')}</header>
-      <div class="mk-grid">${runningTrade()}${ihsg()}${discover()}${calendar()}${global()}${overview()}${actors()}</div></div></div>`;
+    const maxed = H.anyMax('mk');
+    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1><p>Drag the gaps between panels to resize · maximize any panel.</p></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
+      <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)}">${runningTrade()}${ihsg()}${discover()}${calendar()}${global()}${overview()}${actors()}${maxed ? '' : splitters()}</div></div></div>`;
   }
 
   // ---------- running-trade dialogs ----------
+  function sourceStocks(q) {
+    const ql = q.trim().toLowerCase();
+    const list = stocks.filter(x => !ql || x.code.toLowerCase().includes(ql) || x.name.toLowerCase().includes(ql)).slice(0, 30);
+    return list.map(x => `<label class="mk-src-stock"><input type="radio" name="mk-src" value="stock:${x.code}" ${v.rtSource === 'stock:' + x.code ? 'checked' : ''}>${H.logo(x)}<b>${x.code}</b><small>${esc(x.name)}</small></label>`).join('') || '<p class="hub-note">No stocks match.</p>';
+  }
   function sourceDialog() {
     const lists = window.MAPSWatchlists?.lists?.() || [{ name: 'My watchlist', codes: watchCodes() }];
-    modal('Running Trade source', `<fieldset class="hub-radios"><legend>Show trades from</legend><label><input type="radio" name="mk-src" value="All Stocks" ${v.rtSource === 'All Stocks' ? 'checked' : ''}> All Stocks</label><p class="hub-note">From My Watchlist</p>${lists.map(l => `<label><input type="radio" name="mk-src" value="${esc(l.name)}" ${v.rtSource === l.name ? 'checked' : ''}> ${esc(l.name)} <small>${l.codes.length} stocks</small></label>`).join('')}</fieldset>`,
+    const single = v.rtSource.startsWith('stock:');
+    modal('Running Trade source', `<div class="mk-src"><label class="pf-search mk-src-search">${icon('search')}<input id="mk-src-q" type="search" placeholder="Search Stocks" autocomplete="off" aria-label="Search stocks" value="${single ? esc(v.rtSource.slice(6)) : ''}"></label>
+      <div id="mk-src-results" class="mk-src-results" ${single ? '' : 'hidden'}>${single ? sourceStocks(v.rtSource.slice(6)) : ''}</div>
+      <fieldset class="hub-radios"><legend>Show trades from</legend><label><input type="radio" name="mk-src" value="All Stocks" ${v.rtSource === 'All Stocks' ? 'checked' : ''}> All Stocks</label><p class="hub-note">From My Watchlist</p>${lists.map(l => `<label><input type="radio" name="mk-src" value="${esc(l.name)}" ${v.rtSource === l.name ? 'checked' : ''} ${l.codes.length ? '' : 'disabled'}> ${esc(l.name)} <small>${l.codes.length} stocks${l.codes.length ? '' : ' · empty'}</small></label>`).join('')}</fieldset></div>`,
       btn('Cancel', 'close', '') + '<button class="btn primary" data-mk-source-apply>Apply</button>');
+    overlay.querySelector('#mk-src-q')?.focus();
   }
   function filterDialog() {
     const f = rtFilter;
@@ -242,12 +313,21 @@
   }
   function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { body.innerHTML = rtRows(); icons(); } }
 
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'mk-src-q') return;
+    const box = document.getElementById('mk-src-results');
+    box.hidden = !e.target.value.trim(); box.innerHTML = e.target.value.trim() ? sourceStocks(e.target.value) : '';
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'mk-src-q' || e.key !== 'Enter') return;
+    e.preventDefault(); const first = document.querySelector('#mk-src-results input[name=mk-src]'); if (first) { first.checked = true; overlay.querySelector('[data-mk-source-apply]')?.click(); }
+  });
   document.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-mk-pause]')) { v.rtPaused = !v.rtPaused; if (v.rtPaused) pausedAt = seq; else queued = 0; H.rerender(); return; }
     if (t.closest('[data-mk-source]')) { sourceDialog(); return; }
     if (t.closest('[data-mk-filter]')) { filterDialog(); return; }
-    if (t.closest('[data-mk-source-apply]')) { v.rtSource = overlay.querySelector('input[name=mk-src]:checked')?.value || 'All Stocks'; closeModal(); H.rerender(); return; }
+    if (t.closest('[data-mk-source-apply]')) { v.rtSource = overlay.querySelector('input[name=mk-src]:checked')?.value || 'All Stocks'; queued = 0; closeModal(); H.rerender(); toast('Running Trade now shows ' + (v.rtSource === 'All Stocks' ? 'all stocks.' : sourceLabel() + '.')); return; }
     const preset = t.closest('[data-mk-preset]');
     if (preset) { const input = overlay.querySelector(`[name=${preset.dataset.mkPreset}]`); input.value = preset.dataset.value; preset.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === preset)); return; }
     if (t.closest('[data-mk-filter-reset]')) { rtFilter = { ...rtDefault }; closeModal(); H.rerender(); toast('Running trade filter reset.'); return; }
@@ -257,6 +337,7 @@
       rtFilter = { action: fd.get('action'), market: fd.get('market'), priceFrom: num('priceFrom'), priceTo: num('priceTo'), chgFrom: num('chgFrom'), chgTo: num('chgTo'), minLot: Number(fd.get('minLot')) || 0, bigLot: Number(fd.get('bigLot')) || Infinity, minValue: Number(fd.get('minValue')) || 0, bigValue: Number(fd.get('bigValue')) || Infinity };
       closeModal(); H.rerender(); return;
     }
+    if (t.closest('[data-mk-reset-layout]')) { layout = structuredClone(DEF); saveLayout(); H.rerender(); toast('Markets layout reset.'); return; }
     const ih = t.closest('[data-mk-ihsg]');
     if (ih) { v.ihsgOffset = Math.min(0, Math.max(-20, Number(v.ihsgOffset) + Number(ih.dataset.mkIhsg))); H.rerender(); return; }
     const br = t.closest('[data-mk-broker]');
@@ -269,15 +350,16 @@
     if (document.hidden || (!live && state.page !== 'markets')) return;
     if (live) seedTrades();
     const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
-    for (let i = 0; i < n; i++) trades.unshift(makeTrade());
+    let matched = 0;
+    for (let i = 0; i < n; i++) { const t = makeTrade(); trades.unshift(t); if (passes(t)) matched++; }
     trades.length = Math.min(trades.length, 400);
-    if (v.rtPaused) { queued += n; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
+    if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
     if (state.page === 'markets') refreshRt();
   }, 900);
 
-  window.MAPSMarkets = { page, insiderRows, recentTrades: () => trades, panel: id => ({ ihsg, discover, global, overview })[id]?.() || '' };
+  window.MAPSMarkets = { page, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
-  const asWidget = fn => () => `<div class="hub-widget">${fn()}</div>`;
+  const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([
     { id: 'ihsg', name: 'IHSG', category: 'Market', icon: 'chart-area', description: 'Intraday index chart, statistics and market segments.', w: 6, h: 10, minW: 4, minH: 7, unique: true, stockless: true, render: asWidget(ihsg) },
     { id: 'discover-board', name: 'Movers & Papan Khusus', category: 'Market', icon: 'trending-up', description: 'Trending, seven mover rankings and special-notation boards.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(discover) },
