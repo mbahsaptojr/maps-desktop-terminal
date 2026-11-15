@@ -29,7 +29,7 @@
 
   // ---------- Broker Activity ----------
   function rankings(brokerCode, days) {
-    return stocks.map(s => ({ s, a: H.aggregate(brokerCode, s.code, days, filters()) }));
+    return H.active().map(s => ({ s, a: H.aggregate(brokerCode, s.code, days, filters()) }));
   }
   // Broker picker: an always-visible search field (as in the reference) with a results popover.
   // Typing filters the list in place (no page re-render), arrows move, Enter picks, Escape closes.

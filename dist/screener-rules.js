@@ -71,7 +71,7 @@
 
   // ---------- universes ----------
   const byCap = [...stocks].sort((a, b) => cap(b) - cap(a));
-  const INDEXES = { IHSG: () => stocks, LQ45: () => byCap.slice(0, 25), IDX30: () => byCap.slice(0, 15), JII: () => stocks.filter(s => s.sector !== 'Banking' && H.hash('syr' + s.code) % 3), ISSI: () => stocks.filter(s => s.sector !== 'Banking'), 'SRI-KEHATI': () => byCap.filter(s => H.hash('sri' + s.code) % 2).slice(0, 18) };
+  const INDEXES = { IHSG: () => stocks, LQ45: () => byCap.slice(0, 45), IDX30: () => byCap.slice(0, 30), IDX80: () => byCap.slice(0, 80), JII: () => stocks.filter(s => s.sector !== 'Banking' && H.hash('syr' + s.code) % 3), ISSI: () => stocks.filter(s => s.sector !== 'Banking'), 'SRI-KEHATI': () => byCap.filter(s => H.hash('sri' + s.code) % 2).slice(0, 25) };
   function universeList(ref) {
     const [type, key] = ref.split(':');
     if (type === 'index') return (INDEXES[key] || INDEXES.IHSG)();

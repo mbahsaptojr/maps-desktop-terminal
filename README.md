@@ -37,7 +37,7 @@ References supplied for this revision:
 
 ## Uploaded fundamentals and financial statements
 
-Research Desk now replaces the old sample article view with uploaded company data: Fundamental, Profil, Laporan keuangan, Corporate Action and Snapshot pasar. Search covers the union of 962 provider symbols; it is independent of the workspace's 40-stock demo trading universe. Research selection never changes the current ticket or another workspace tab. The Research desk workspace template also includes Fundamental and a statement entry widget.
+Research Desk now replaces the old sample article view with uploaded company data: Fundamental, Profil, Laporan keuangan, Corporate Action and Snapshot pasar. Search covers the union of 962 provider symbols. The trading universe uses the same workbook (911 priced stocks), so trading and Research show the same reference price. Research selection never changes the current ticket or another workspace tab. The Research desk workspace template also includes Fundamental and a statement entry widget.
 
 - `fundamental-stocks data.xlsx`: 911 StockAnalysis fundamental snapshots. Ratios, TTM amounts, source URLs and retrieval dates are retained. ROE/yield/price-change fields contain fractional ratios despite percent-labelled headers; UI percentages multiply them by 100. TTM period-end dates were not supplied. The screener's IDR amounts may include the provider's currency conversion.
 - `INDONESIA-CAPITAL-MARKET.xlsx`: 921 cached Google Finance market snapshots, supplemental sectors where supplied, and its Corporate Action sheet. These are export-time values, not a live feed. Corporate Action contains no populated schedules, so the UI shows an empty state instead of copying prototype events. Unrelated global-index/commodity sheets are not reclassified as company fundamentals.
@@ -57,6 +57,15 @@ node verify-fundamentals.cjs
 The importer checks per-file statement counts, duplicate keys and numeric/null conflicts before writing output. Existing Classic layouts receive a once-only Fundamental panel migration; default full-width Technical becomes 8 columns with Fundamental in the rightmost 4. Custom geometry is preserved by using available space when necessary. Removing the panel intentionally does not cause it to reappear on every refresh.
 
 This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
+
+## Stock universe and prices
+
+Every price, change, volume, market cap and valuation ratio comes from `fundamental-stocks data.xlsx` (StockAnalysis.com, retrieved 12 Nov 2026 around 23:00 WIB). All 911 priced companies can be searched, watched and traded in the simulation. Previous close is derived from the reported change; open/high/low are not in the workbook and are estimated (flagged `ohlcEstimated`); trading value is price × volume. Simulated broker-flow views rank within the 150 most traded stocks so they stay fast. The workbook itself is not committed; rebuild the generated file with:
+
+```sh
+python3 tools/import-market-universe.py --input "/path/to/fundamental-stocks data.xlsx"
+node verify-market-universe.cjs
+```
 
 ## Stockbit-reference modules
 
@@ -91,7 +100,8 @@ Built from the Stockbit desktop mapping documents in `docs/references/`. Every v
 - `dist/community.js`, `dist/eipo.js`: Stream, Chat and E-IPO.
 - `dist/hub.css`: styles for the modules above.
 - `docs/references/`: Stockbit desktop mapping documents used as the reference.
-- `dist/market-snapshot.js`: bundled, dated Yahoo Finance snapshot.
+- `dist/market-universe.js`: generated list of all 911 priced stocks; the app's price reference.
+- `dist/market-snapshot.js`: older dated Yahoo Finance snapshot for the original 40 sample stocks, now overridden by the universe.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.
 - `data/`: normalized snapshot and stock icon provenance.
 - `tools/`: validated Yahoo snapshot importer and schema.

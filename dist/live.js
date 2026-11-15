@@ -39,6 +39,21 @@
     lastMove.set(s.code, { dir, at: Date.now() });
     return dir;
   }
+  // With ~900 stocks, purely random ticks would rarely touch what is on screen.
+  // Prefer codes visible right now, then the most traded names, then anything.
+  let visibleCodes = [], visibleAt = 0;
+  function pickStock() {
+    const now = Date.now();
+    if (now - visibleAt > 1000) {
+      visibleAt = now;
+      visibleCodes = [...new Set([...document.querySelectorAll('[data-hub-row],[data-wl-row],[data-open-stock],[data-stock],[data-hub-stock],[data-live-px]')].map(e => e.dataset.hubRow || e.dataset.wlRow || e.dataset.openStock || e.dataset.stock || e.dataset.hubStock || e.dataset.livePx).filter(Boolean))];
+    }
+    const r = Math.random();
+    if (r < 0.7 && visibleCodes.length) { const c = visibleCodes[Math.floor(Math.random() * visibleCodes.length)]; const s = stocks.find(x => x.code === c); if (s) return s; }
+    const liquid = window.MAPSHub?.active?.(120);
+    if (r < 0.9 && liquid?.length) return liquid[Math.floor(Math.random() * liquid.length)];
+    return stocks[Math.floor(Math.random() * stocks.length)];
+  }
   function pushTrade(code, price, side, lot) {
     const t = { id: ++tradeSeq, time: new Date(), code, price, side, lot, value: price * lot * 100 };
     const entry = tapes.get(code); if (entry) { entry.trades.unshift(t); entry.trades.length = Math.min(entry.trades.length, 40); }
@@ -50,7 +65,7 @@
     const changed = [];
     const n = 5 + Math.floor(Math.random() * 5);
     for (let i = 0; i < n; i++) {
-      const s = stocks[Math.floor(Math.random() * stocks.length)];
+      const s = pickStock();
       const dir = moveOne(s);
       if (dir) changed.push(s.code);
     }

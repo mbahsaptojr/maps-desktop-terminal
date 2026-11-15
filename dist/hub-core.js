@@ -34,8 +34,12 @@
   const signed = (v, d = 2) => (v > 0 ? '+' : '') + fmt(v, d);
   const signedPct = (v, d = 2) => (v > 0 ? '+' : '') + fmt(v, d) + '%';
   const tone = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
-  const dateFmt = (d, opts = { day: '2-digit', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', ...opts }).format(d);
-  const isoDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
+  // Formatters are expensive to construct; reuse them (these run thousands of times per render).
+  const fmtCache = new Map();
+  const formatter = (locale, opts) => { const k = locale + JSON.stringify(opts); let f = fmtCache.get(k); if (!f) { f = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jakarta', ...opts }); fmtCache.set(k, f); } return f; };
+  const dateFmt = (d, opts = { day: '2-digit', month: 'short', year: 'numeric' }) => formatter('en-GB', opts).format(d);
+  const isoCache = new Map();
+  const isoDay = d => { const t = +d; let v = isoCache.get(t); if (v === undefined) { v = formatter('en-CA', {}).format(d); if (isoCache.size > 5000) isoCache.clear(); isoCache.set(t, v); } return v; };
 
   // ---------- trading calendar ----------
   function tradingDays(count, end = new Date()) {
@@ -108,7 +112,8 @@
     const dayKey = isoDay(day);
     const r = rng(['cube', brokerCode, code, dayKey].join(':'));
     const affinity = rand('aff:' + brokerCode + code, 0.05, 1) ** 2;
-    const base = (2e9 + rand('liq:' + code, 0, 4.5e10)) * affinity * 0.12;
+    const liquidity = s.valueRaw ? Math.min(6e11, s.valueRaw) : 2e9 + rand('liq:' + code, 0, 4.5e10);
+    const base = (2e8 + liquidity * 0.9) * affinity * 0.12;
     const bias = rand('bias:' + brokerCode + code, -0.35, 0.35);
     let bVal = base * (0.5 + r()) * (1 + bias), sVal = base * (0.5 + r()) * (1 - bias);
     const foreignShare = b.type === 'Foreign' ? 0.92 : b.type === 'BUMN' ? 0.18 : 0.07;
@@ -120,13 +125,26 @@
     const bLot = Math.round(bVal / bAvg / 100), sLot = Math.round(sVal / sAvg / 100);
     return { bVal, sVal, bLot, sLot, bAvg, sAvg, bFreq: Math.max(1, Math.round(bLot / (20 + r() * 80))), sFreq: Math.max(1, Math.round(sLot / (20 + r() * 80))), close: dayClose };
   }
+  // Aggregates are deterministic, so they are memoised; the cache resets when it grows large.
+  const aggCache = new Map();
   function aggregate(brokerCode, code, days, filters) {
+    const key = brokerCode + '|' + code + '|' + (days.length ? isoDay(days[0]) + '>' + isoDay(days[days.length - 1]) : '') + '|' + days.length + '|' + (filters?.investor || '') + '|' + (filters?.market || '');
+    const hit = aggCache.get(key); if (hit) return hit;
+    if (aggCache.size > 60000) aggCache.clear();
     const t = { bVal: 0, sVal: 0, bLot: 0, sLot: 0, bFreq: 0, sFreq: 0 };
     for (const d of days) { const c = cell(brokerCode, code, d, filters); if (!c) continue; for (const k in t) t[k] += c[k]; }
     t.bAvg = t.bLot ? Math.round(t.bVal / t.bLot / 100) : null;
     t.sAvg = t.sLot ? Math.round(t.sVal / t.sLot / 100) : null;
     t.nVal = t.bVal - t.sVal; t.nLot = t.bLot - t.sLot;
+    aggCache.set(key, t);
     return t;
+  }
+  // The most actively traded stocks (by price × volume). Broker-flow views rank within this set
+  // so they stay fast with the full 911-stock universe; thinly traded names rarely move broker rankings.
+  let activeCache = null;
+  function active(n = 150) {
+    if (!activeCache || activeCache.len !== stocks.length) activeCache = { len: stocks.length, list: [...stocks].sort((a, b) => (b.valueRaw || 0) - (a.valueRaw || 0) || a.code.localeCompare(b.code)) };
+    return activeCache.list.slice(0, n);
   }
 
   // ---------- SVG charts ----------
@@ -327,7 +345,7 @@
 
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
-    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
+    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
     demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax
   };
 })();

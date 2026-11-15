@@ -21,8 +21,8 @@
   let trades = [], queued = 0, seq = 0, pausedAt = 0;
 
   // ---------- data ----------
-  const valueOf = s => Math.round(rand('val:' + s.code, 2e10, 9e11));
-  const volumeOf = s => Math.round(valueOf(s) / s.price);
+  const valueOf = s => s.valueRaw ?? Math.round(rand('val:' + s.code, 2e10, 9e11));
+  const volumeOf = s => s.volumeRaw ?? Math.round(valueOf(s) / s.price);
   const freqOf = s => Math.round(rand('freq:' + s.code, 1500, 42000));
   const universe = () => stocks.map(s => ({ s, value: valueOf(s), volume: volumeOf(s), freq: freqOf(s), chg: pct(s) }));
 
@@ -30,7 +30,9 @@
     const r = rng('rt:' + seq++);
     // When the tape is limited to a list or one stock, bias new trades towards it so the panel keeps flowing.
     const pool = v.rtSource === 'All Stocks' ? null : watchCodes().map(c => stocks.find(x => x.code === c)).filter(Boolean);
-    const s = pool?.length && Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : stocks[Math.floor(r() * stocks.length)];
+    // Unfiltered tape follows liquidity: most prints come from the 150 most traded names.
+    const liquid = H.active(150);
+    const s = pool?.length && Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : r() < 0.85 ? liquid[Math.floor(r() * liquid.length)] : stocks[Math.floor(r() * stocks.length)];
     const tick = s.price < 200 ? 1 : s.price < 500 ? 2 : s.price < 2000 ? 5 : s.price < 5000 ? 10 : 25;
     const price = Math.max(1, s.price + Math.round((r() - 0.5) * 6) * tick);
     const lot = Math.max(1, Math.round((r() ** 3) * 6000));
@@ -177,8 +179,8 @@
     if (v.overview === 'Sectors') {
       const by = {};
       stocks.forEach(s => (by[s.sector] = by[s.sector] || []).push(s));
-      const sectors = Object.entries(by).map(([name, list]) => ({ name, list: list.sort((a, b) => pct(b) - pct(a)), chg: list.reduce((t, s) => t + pct(s), 0) / list.length })).sort((a, b) => b.chg - a.chg);
-      body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change = simple average of member changes in the bundled universe.</p>';
+      const sectors = Object.entries(by).map(([name, list]) => ({ name, list: list.sort((a, b) => pct(b) - pct(a)), chg: (() => { const w = list.reduce((t, s) => t + (s.marketCapRaw || 0), 0); return w ? list.reduce((t, s) => t + pct(s) * (s.marketCapRaw || 0), 0) / w : list.reduce((t, s) => t + pct(s), 0) / list.length; })() })).sort((a, b) => b.chg - a.chg);
+      body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list.slice(0, 24) : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change is market-cap weighted across all listed members. Opening a sector shows its 24 biggest movers.</p>';
     } else {
       const idx = [['IHSG', 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
       body = `<ul class="hub-list">${idx.map(([n, val]) => { const c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
@@ -193,13 +195,13 @@
       extra = select('mk.brokerMarket', H.MARKETS, v.brokerMarket, 'Market');
       const rows = H.brokers.map(b => {
         let bv = 0, sv = 0;
-        stocks.forEach(s => { const a = H.aggregate(b.code, s.code, days, { market: v.brokerMarket }); bv += a.bVal; sv += a.sVal; });
+        H.active().forEach(s => { const a = H.aggregate(b.code, s.code, days, { market: v.brokerMarket }); bv += a.bVal; sv += a.sVal; });
         return { b, bv, sv, tv: bv + sv, nv: bv - sv };
       }).sort((a, b) => b.tv - a.tv);
       body = table(['#', 'Code', 'Sekuritas', 'T.Val', 'N.Val', 'B.Val'], rows.map((r, i) => [i + 1, `<button class="link-btn" data-mk-broker="${r.b.code}"><b>${r.b.code}</b></button>`, `<span class="hub-trunc">${esc(r.b.name)}</span>`, compact(r.tv), `<span class="${tone(r.nv)}">${compact(r.nv)}</span>`, compact(r.bv)]));
     } else if (v.actors === 'Top Stock') {
       extra = select('mk.stockInvestor', H.INVESTORS, v.stockInvestor, 'Investor') + select('mk.stockMarket', H.MARKETS, v.stockMarket, 'Market');
-      const net = stocks.map(s => {
+      const net = H.active().map(s => {
         let n = 0, lot = 0, fq = 0;
         H.brokers.forEach(b => { const a = H.aggregate(b.code, s.code, days, { investor: v.stockInvestor, market: v.stockMarket }); n += a.nVal; lot += a.nLot; fq += a.bFreq - a.sFreq; });
         return { s, n, lot, fq };
@@ -215,7 +217,7 @@
   }
   function insiderRows() {
     const days = H.tradingDays(30), roles = ['Direktur (demo)', 'Komisaris (demo)', 'Pemegang saham ≥5% (demo)', 'Entitas afiliasi (demo)'];
-    return stocks.filter(s => H.hash('ins' + s.code) % 4 === 0).map((s, i) => {
+    return H.active(160).filter(s => H.hash('ins' + s.code) % 4 === 0).slice(0, 30).map((s, i) => {
       const r = rng('ins' + s.code), prev = r() * 12, changePct = r() * 0.8, action = r() > 0.45 ? 'Buy' : 'Sell';
       return { date: days[29 - i], code: s.code, name: roles[i % roles.length], action, changePct, qty: Math.round(r() * 5e7), prev, cur: Math.max(0, prev + (action === 'Buy' ? changePct : -changePct)), source: r() > 0.5 ? 'IDX' : 'KSEI', broker: H.brokers[Math.floor(r() * H.brokers.length)].code, price: s.price };
     });
