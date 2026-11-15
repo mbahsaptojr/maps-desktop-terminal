@@ -708,3 +708,41 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
 .ba-grid.hub-maxed{grid-template-columns:1fr;grid-template-rows:1fr}
 .ba-page .content-page>.ba-chart-panel.is-max{flex:1}
 .is-max .hub-trunc,.is-max .hub-symbol small{max-width:none}
+
+/* ---------- Typography scale (desktop) ----------
+   One scale for navigation and titles across old and new pages:
+   menu 11 · page title 20/600 · page tabs 13/500 · panel title 13/600 · widget title 12/600
+   panel tabs 12 · table header 10 (was 9) · footer ticker 11. Mobile keeps its own sizes. */
+@media (min-width:1100px){
+  .nav-item{font-size:11px;gap:4px}
+  .nav-item.active{font-weight:600}
+  .workspace-title h1,.workspace-bar h1,.hub-heading h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
+  .workspace-title span,.hub-heading p{font-size:12px}
+  .workspace-tab>button:first-child{font-size:12px}
+  /* Page-level tabs */
+  .page-tabs button,.ba-main-tabs .tab,.cm-main-tabs .tab,.discovery-tabs>button,.sr-catalog>.tabs .tab{font-size:13px;font-weight:500}
+  .page-tabs button.active,.ba-main-tabs .tab.active,.cm-main-tabs .tab.active{font-weight:600}
+  /* Panel-level tabs and titles */
+  .tabs button,.hub-tabs .tab{font-size:12px}
+  .panel-title,.panel-header h2{font-size:13px;font-weight:600}
+  .wm-widget-header h2{font-size:12px;font-weight:600}
+  /* Small labels that were 9px */
+  table.data th,.book-table th,.watch-labels,.book-summary{font-size:10px}
+  .trending-stock{font-size:11px}
+  .trending-stock small{font-size:10px}
+  .wl-foot,.ch-msg small{font-size:10px}
+}
+@media (min-width:1100px){
+  /* Page-level tabs win over the generic panel-tab size */
+  #workspace .page-tabs button,#workspace .ba-main-tabs .tab,#workspace .cm-main-tabs .tab,#workspace .discovery-tabs>button{font-size:13px;font-weight:500}
+  #workspace .page-tabs button.active,#workspace .ba-main-tabs .tab.active,#workspace .cm-main-tabs .tab.active{font-weight:600}
+}
+/* Sidebar: keep Guide/Settings/theme visible; the menu list scrolls on short screens */
+.rail{overflow:hidden}
+.rail-nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+.rail-nav::-webkit-scrollbar{display:none}
+.rail-bottom{flex-shrink:0}
+@media (min-width:1100px){
+  .nav-item{padding:7px 1px;gap:3px;line-height:1.25}
+  .rail-logo{margin-bottom:6px}
+}
