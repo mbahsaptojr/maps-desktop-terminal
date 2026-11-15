@@ -198,6 +198,28 @@
       el.innerHTML = lineChart(spec.series, { ...spec.opts, w, h }).replace('preserveAspectRatio="none"', 'preserveAspectRatio="none" width="' + w + '" height="' + h + '"');
     });
   }
+  // Hover read-out for self-sizing charts: a guide line, a dot per series and a tooltip with the
+  // label (date/time) and each series' value, using the chart's own number format.
+  function hideTip(el) { (el || document).querySelectorAll('.hub-tip,.hub-tip-line,.hub-tip-dot').forEach(x => x.remove()); }
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest?.('.hub-fit');
+    if (!el) { if (document.querySelector('.hub-tip')) hideTip(); return; }
+    const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
+    const n = Math.max(...spec.series.map(s => s.values.length)); if (n < 2) return;
+    const r = el.getBoundingClientRect(), w = r.width, h = r.height;
+    const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / w)) * (n - 1)), x = i / (n - 1) * w;
+    const all = spec.series.flatMap(s => s.values); if (spec.opts.zero) all.push(0);
+    const sc = scale(all, h - 18, 10), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
+    hideTip(el);
+    const line = document.createElement('div'); line.className = 'hub-tip-line'; line.style.left = x + 'px'; el.appendChild(line);
+    spec.series.forEach(s => { if (!Number.isFinite(s.values[i])) return; const d = document.createElement('div'); d.className = 'hub-tip-dot'; d.style.cssText = `left:${x}px;top:${sc.y(s.values[i])}px;background:${s.color}`; el.appendChild(d); });
+    const tip = document.createElement('div'); tip.className = 'hub-tip'; tip.setAttribute('role', 'status');
+    const label = (spec.opts.tipLabels || spec.opts.labels)?.[i];
+    tip.innerHTML = (label ? `<div class="hub-tip-label">${esc(label)}</div>` : '') + spec.series.map(s => Number.isFinite(s.values[i]) ? `<div><i style="background:${s.color}"></i>${esc(s.code || s.name || spec.opts.seriesName || '')}<b>${esc(f(s.values[i]))}</b></div>` : '').join('');
+    el.appendChild(tip);
+    const tw = tip.offsetWidth; tip.style.left = (x + 12 + tw > w ? Math.max(0, x - tw - 12) : x + 12) + 'px'; tip.style.top = '4px';
+  });
+  document.addEventListener('pointerleave', e => { if (e.target?.classList?.contains('hub-fit')) hideTip(e.target); }, true);
   new MutationObserver(() => requestAnimationFrame(() => fillCharts())).observe(document.getElementById('app'), { childList: true, subtree: true });
   new ResizeObserver(() => fillCharts()).observe(document.documentElement);
   window.addEventListener('resize', () => requestAnimationFrame(() => fillCharts()));
@@ -242,6 +264,26 @@
     if (s) assign(s.dataset.hubSelect, s.value);
   });
 
+  // ---------- full screen (whole page / workspace tab) ----------
+  // Hides the sidebar, top bar and ticker and asks the browser for full screen. If the browser
+  // refuses (e.g. inside an embedded preview), the in-app focus mode still applies. Esc exits.
+  const focusOn = () => document.body.classList.contains('app-focus');
+  function fullscreenButton() {
+    const on = focusOn();
+    return `<button class="icon-btn hub-fs-btn ${on ? 'is-on' : ''}" data-hub-fullscreen aria-pressed="${on}" aria-label="${on ? 'Exit full screen' : 'Full screen'}" title="${on ? 'Exit full screen (Esc)' : 'Full screen — hide menus and use the whole screen'}">${icon(on ? 'minimize' : 'maximize')}</button>`;
+  }
+  function setFocus(on) {
+    document.body.classList.toggle('app-focus', on);
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => { /* in-app focus mode only */ });
+    if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    rerender();
+    document.querySelector('[data-hub-fullscreen]')?.focus();
+    if (on) toast('Full screen. Press Esc or the button again to exit.');
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-hub-fullscreen]')) { e.preventDefault(); setFocus(!focusOn()); } });
+  // Leaving browser full screen with Esc also leaves focus mode.
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && focusOn()) { document.body.classList.remove('app-focus'); rerender(); } });
+
   // ---------- maximize a panel within its page ----------
   // scope (e.g. 'mk', 'ba') -> id of the maximized panel. Escape restores.
   const maxed = {};
@@ -262,7 +304,9 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || document.querySelector('#overlay .modal') || document.querySelector('.hub-menu')) return;
     const scope = Object.keys(maxed).find(k => maxed[k] && document.querySelector(`[data-hub-max^="${k}:"]`));
-    if (scope) { const id = maxed[scope]; maxed[scope] = null; rerender(); document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus(); }
+    if (scope) { const id = maxed[scope]; maxed[scope] = null; rerender(); document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus(); return; }
+    // A maximized panel is restored first; the next Esc leaves in-app full screen.
+    if (focusOn() && !document.fullscreenElement) setFocus(false);
   });
 
   // Live character counter for the workspace "Rename Layout" dialog.
@@ -346,6 +390,6 @@
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
     INVESTORS, MARKETS, closes, closeOn, cell, aggregate, active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
-    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax
+    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax, fullscreenButton
   };
 })();

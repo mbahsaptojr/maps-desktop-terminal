@@ -136,7 +136,7 @@
     const note = bar?.real ? `<p class="hub-note">Open, high, low, close, previous close and 52-week range: Google Finance (${wibTime(IHSG.updatedAt)}). The intraday path and segment volumes are illustrative.</p>`
       : bar ? '<p class="hub-note">Earlier days are illustrative, chained back from the imported previous close.</p>' : '';
     return panel('ihsg', 'IHSG', '', `<div class="mk-index-head"><div><strong class="mk-index-value">${fmt(last, 2)}</strong> <span class="${tone(chg)}">${H.signed(chg, 2)} (${signedPct(chg / prevClose * 100)})</span></div>${nav}</div>
-      ${H.fitChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)' }], { labels, area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0), minH: 80 })}
+      ${H.fitChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)', name: 'IHSG' }], { labels, tipFormat: x => fmt(x, 2), area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0), minH: 80 })}
       <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>${note}`, bar?.real ? sourceTag() : demoTag());
   }
 
