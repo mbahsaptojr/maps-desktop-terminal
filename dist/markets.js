@@ -91,22 +91,53 @@
     for (let i = 0; i < 74; i++) { x += (r() - 0.48) * 9; out.push(x); }
     return out;
   }
+  // ---------- imported global data (tools/import-global-markets.py) ----------
+  const GM = window.MAPS_GLOBAL_MARKETS?.schemaVersion === 1 ? window.MAPS_GLOBAL_MARKETS : null;
+  const IHSG = GM?.indices.find(x => x.ticker === 'IDX:COMPOSITE') || null;
+  const live = (key, base) => base * (1 + (window.MAPSLive ? MAPSLive.drift(key) : 0) / 100);
+  const wibTime = iso => iso ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) + ' WIB' : '—';
+  const sourceTag = () => `<span class="tag mk-src-tag" title="${esc(GM.source)}">GOOGLE FINANCE · ${wibTime(GM.retrievedAt)}</span>`;
+  // Daily bars: the latest day is the imported OHLC; earlier days chain back from its previous close.
+  function dayBar(offset) {
+    if (!IHSG) return null;
+    if (offset === 0) return { open: IHSG.open, high: IHSG.high, low: IHSG.low, close: IHSG.value, prev: IHSG.prevClose, real: true };
+    let close = IHSG.prevClose;
+    for (let k = -1; k > offset; k--) close = close / (1 + rand('ihsg-ret:' + k, -0.012, 0.012));
+    const prev = close / (1 + rand('ihsg-ret:' + offset, -0.012, 0.012)), open = prev * (1 + rand('ihsg-gap:' + offset, -0.004, 0.004));
+    return { open, close, prev, high: Math.max(open, close) * (1 + rand('ihsg-h:' + offset, 0.001, 0.008)), low: Math.min(open, close) * (1 - rand('ihsg-l:' + offset, 0.001, 0.008)), real: false };
+  }
+  // Illustrative intraday path that starts at the open, ends at the close and touches the day's high and low.
+  function intraday(bar, seed, n = 74) {
+    const r = rng('ihsg-path:' + seed), noise = []; let w = 0;
+    for (let i = 0; i < n; i++) { w += r() - 0.5; noise.push(w); }
+    const line = i => bar.open + (bar.close - bar.open) * i / (n - 1);
+    const dev = noise.map((x, i) => x - noise[0] - (noise[n - 1] - noise[0]) * i / (n - 1));
+    const iMax = dev.indexOf(Math.max(...dev)), iMin = dev.indexOf(Math.min(...dev));
+    const kUp = dev[iMax] > 0 ? (bar.high - line(iMax)) / dev[iMax] : 0, kDn = dev[iMin] < 0 ? (bar.low - line(iMin)) / dev[iMin] : 0;
+    return dev.map((d, i) => Math.min(bar.high, Math.max(bar.low, line(i) + d * (d >= 0 ? kUp : kDn))));
+  }
   function ihsg() {
-    const day = H.tradingDays(30)[29 + Number(v.ihsgOffset)] || new Date();
-    const series = ihsgSeries(v.ihsgOffset);
-    if (Number(v.ihsgOffset) === 0 && window.MAPSLive) { const d = MAPSLive.drift('ihsg') / 100; for (let i = series.length - 8; i < series.length; i++) series[i] *= 1 + d * (i - series.length + 9) / 8; }
-    const last = series[series.length - 1], open = series[0];
-    const prevClose = open - rand('ihsg-gap:' + v.ihsgOffset, -25, 25), chg = last - prevClose;
+    const offset = Number(v.ihsgOffset), bar = dayBar(offset);
+    const anchor = IHSG ? new Date(IHSG.updatedAt) : new Date();
+    const day = H.tradingDays(30, anchor)[29 + offset] || anchor;
+    const series = bar ? intraday(bar, offset) : ihsgSeries(offset);
+    if (offset === 0 && window.MAPSLive) { const d = MAPSLive.drift('ihsg') / 100; for (let i = series.length - 8; i < series.length; i++) series[i] *= 1 + d * (i - series.length + 9) / 8; }
+    const last = series[series.length - 1], open = bar ? bar.open : series[0];
+    const prevClose = bar ? bar.prev : open - rand('ihsg-gap:' + offset, -25, 25), chg = last - prevClose;
     const labels = series.map((_, i) => { const m = 9 * 60 + i * 5 + (i > 36 ? 90 : 0); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); });
-    const stats = [['Open', fmt(open, 2)], ['High', fmt(Math.max(...series), 2)], ['Low', fmt(Math.min(...series), 2)], ['Market Cap', compact(rand('mc:' + v.ihsgOffset, 1.21e16, 1.26e16)) ], ['PER', fmt(rand('per', 13, 15), 2) + 'x'], ['PBV', fmt(rand('pbv', 1.7, 2), 2) + 'x']];
+    const hi = Math.max(bar ? bar.high : -Infinity, ...series), lo = Math.min(bar ? bar.low : Infinity, ...series);
+    const stats = bar ? [['Open', fmt(open, 2)], ['High', fmt(hi, 2)], ['Low', fmt(lo, 2)], ['Prev Close', fmt(prevClose, 2)], ['52W High', fmt(IHSG.high52, 2)], ['52W Low', fmt(IHSG.low52, 2)]]
+      : [['Open', fmt(open, 2)], ['High', fmt(hi, 2)], ['Low', fmt(lo, 2)], ['Market Cap', compact(rand('mc:' + offset, 1.21e16, 1.26e16))], ['PER', fmt(rand('per', 13, 15), 2) + 'x'], ['PBV', fmt(rand('pbv', 1.7, 2), 2) + 'x']];
     const segs = ['All Market', 'Regular', 'Negotiated', 'Cash'].map((n, i) => {
-      const share = [1, 0.9, 0.085, 0.015][i], base = rand('seg-val:' + v.ihsgOffset, 9e12, 1.4e13);
-      return `<div class="mk-seg"><strong>${n}</strong><dl><div><dt>Lot</dt><dd>${compact(base / 1250 * share)}</dd></div><div><dt>Value</dt><dd>${compact(base * share)}</dd></div><div><dt>Freq</dt><dd>${compact(rand('seg-f:' + v.ihsgOffset, 1.1e6, 1.5e6) * share)}</dd></div></dl></div>`;
+      const share = [1, 0.9, 0.085, 0.015][i], base = rand('seg-val:' + offset, 9e12, 1.4e13);
+      return `<div class="mk-seg"><strong>${n}</strong><dl><div><dt>Lot</dt><dd>${compact(base / 1250 * share)}</dd></div><div><dt>Value</dt><dd>${compact(base * share)}</dd></div><div><dt>Freq</dt><dd>${compact(rand('seg-f:' + offset, 1.1e6, 1.5e6) * share)}</dd></div></dl></div>`;
     }).join('');
-    const nav = `<div class="hub-row mk-date"><button class="icon-btn" data-mk-ihsg="-1" aria-label="Previous trading day" ${v.ihsgOffset <= -20 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>${dateFmt(day)}</span><button class="icon-btn" data-mk-ihsg="1" aria-label="Next trading day" ${v.ihsgOffset >= 0 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
+    const nav = `<div class="hub-row mk-date"><button class="icon-btn" data-mk-ihsg="-1" aria-label="Previous trading day" ${offset <= -20 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>${dateFmt(day)}</span><button class="icon-btn" data-mk-ihsg="1" aria-label="Next trading day" ${offset >= 0 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
+    const note = bar?.real ? `<p class="hub-note">Open, high, low, close, previous close and 52-week range: Google Finance (${wibTime(IHSG.updatedAt)}). The intraday path and segment volumes are illustrative.</p>`
+      : bar ? '<p class="hub-note">Earlier days are illustrative, chained back from the imported previous close.</p>' : '';
     return panel('ihsg', 'IHSG', '', `<div class="mk-index-head"><div><strong class="mk-index-value">${fmt(last, 2)}</strong> <span class="${tone(chg)}">${H.signed(chg, 2)} (${signedPct(chg / prevClose * 100)})</span></div>${nav}</div>
       ${H.fitChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)' }], { labels, area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0), minH: 80 })}
-      <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>`, demoTag());
+      <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>${note}`, bar?.real ? sourceTag() : demoTag());
   }
 
   // Papan Khusus membership is demo metadata with an effective date, not an official list.
@@ -168,10 +199,25 @@
     Commodities: [['Brent Oil', 'ICE', 73.4, 'USD/bbl'], ['WTI Oil', 'NYMEX', 69.8, 'USD/bbl'], ['Crude Palm Oil', 'Bursa Malaysia', 4720, 'MYR/t'], ['Newcastle Coal', 'ICE', 139.5, 'USD/t'], ['Gold', 'COMEX', 2655, 'USD/oz'], ['Silver', 'COMEX', 31.2, 'USD/oz'], ['Nickel', 'LME', 15950, 'USD/t'], ['Copper', 'LME', 9120, 'USD/t'], ['Tin', 'LME', 29300, 'USD/t']],
     Currencies: [['USD/IDR', 'Spot', 15890, 'IDR'], ['EUR/IDR', 'Spot', 16740, 'IDR'], ['SGD/IDR', 'Spot', 11820, 'IDR'], ['JPY/IDR', 'Spot', 103.2, 'IDR'], ['CNY/IDR', 'Spot', 2196, 'IDR'], ['AUD/IDR', 'Spot', 10360, 'IDR'], ['GBP/IDR', 'Spot', 20110, 'IDR']]
   };
+  function globalRows() {
+    if (GM && v.global === 'Index') return GM.indices.filter(x => x.ticker !== 'IDX:COMPOSITE').map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `${x.region} · ${x.ticker.split(':').pop()}`, base: x.value, prev: x.prevClose, high52: x.high52, low52: x.low52, icon: 'landmark', group: x.region }));
+    if (GM && v.global === 'Commodities') return GM.commodities.map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `Proxy ${x.ticker.split(':').pop()} · USD per unit`, base: x.price, prev: x.prevClose, high52: x.high52, low52: x.low52, icon: 'package', group: x.category, title: x.instrument }));
+    return (GLOBAL[v.global] || []).map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8); return { key: 'gl' + n, name: n, sub: `${src} · ${unit}`, base: val, prev: val / (1 + c / 100), icon: 'banknote', demo: true }; });
+  }
   function global() {
-    const rows = GLOBAL[v.global];
-    const body = `<ul class="hub-list">${rows.map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8) + (window.MAPSLive ? MAPSLive.drift('gl' + n) : 0); val = val * (1 + (c - rand('gl' + n, -1.8, 1.8)) / 100); return `<li><span class="hub-glyph" aria-hidden="true">${icon(v.global === 'Index' ? 'landmark' : v.global === 'Commodities' ? 'package' : 'banknote')}</span><span class="grow"><strong>${n}</strong><small>${src} · ${unit}</small></span><span class="hub-num"><strong>${fmt(val, val < 200 ? 2 : 0)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, val < 200 ? 2 : 0)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">Illustrative values with units shown; not a delayed or live quote.</p>`;
-    return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), body);
+    const rows = globalRows(), backed = !!GM && v.global !== 'Currencies';
+    let lastGroup = null;
+    const items = rows.map(r => {
+      const val = live(r.key, r.base), ch = val - r.prev, pctCh = ch / r.prev * 100, dp = r.demo && val >= 1000 ? 0 : 2;
+      const pos = r.high52 && r.low52 && r.high52 > r.low52 ? Math.max(0, Math.min(100, (val - r.low52) / (r.high52 - r.low52) * 100)) : null;
+      const head = v.global === 'Commodities' && r.group !== lastGroup ? `<li class="mk-gl-group">${esc(r.group)}</li>` : '';
+      lastGroup = r.group;
+      return `${head}<li ${r.title ? `title="${esc(r.title)}"` : ''}><span class="hub-glyph" aria-hidden="true">${icon(r.icon)}</span><span class="grow"><strong>${esc(r.name)}</strong><small>${esc(r.sub)}</small>${pos === null ? '' : `<span class="mk-52w" title="52-week range ${fmt(r.low52, dp)} – ${fmt(r.high52, dp)}" aria-label="${Math.round(pos)}% of 52-week range"><i style="left:${pos}%"></i></span>`}</span><span class="hub-num"><strong>${fmt(val, dp)}</strong><small class="${tone(ch)}">${H.signed(ch, dp)} (${signedPct(pctCh)})</small></span></li>`;
+    }).join('');
+    const note = v.global === 'Index' && GM ? `Google Finance · updated ${wibTime(GM.retrievedAt)} · may be delayed ~20 min. Bar = position in the 52-week range.`
+      : v.global === 'Commodities' && GM ? 'ETF proxies quoted in USD per ETF unit (not spot prices per ounce or barrel); the % change tracks the commodity. CPO, coal and nickel are not in the source.'
+      : 'Illustrative values — currencies are not in the imported workbook.';
+    return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), `<ul class="hub-list mk-global-list">${items}</ul><p class="hub-note">${note}</p>`, backed ? sourceTag() : demoTag());
   }
 
   function overview() {
@@ -182,8 +228,8 @@
       const sectors = Object.entries(by).map(([name, list]) => ({ name, list: list.sort((a, b) => pct(b) - pct(a)), chg: (() => { const w = list.reduce((t, s) => t + (s.marketCapRaw || 0), 0); return w ? list.reduce((t, s) => t + pct(s) * (s.marketCapRaw || 0), 0) / w : list.reduce((t, s) => t + pct(s), 0) / list.length; })() })).sort((a, b) => b.chg - a.chg);
       body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list.slice(0, 24) : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change is market-cap weighted across all listed members. Opening a sector shows its 24 biggest movers.</p>';
     } else {
-      const idx = [['IHSG', 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
-      body = `<ul class="hub-list">${idx.map(([n, val]) => { const c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
+      const idx = [['IHSG', IHSG ? IHSG.value : 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
+      body = `<ul class="hub-list">${idx.map(([n, val]) => { let c; if (n === 'IHSG' && IHSG) { val = live('ihsg', IHSG.value); c = (val / IHSG.prevClose - 1) * 100; } else { c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); } return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">${IHSG ? 'IHSG: Google Finance (' + wibTime(IHSG.updatedAt) + '). Other local indices are illustrative.' : 'Illustrative values.'}</p>`;
     }
     return panel('overview', 'Market Overview', tabRow('overview', ['Sectors', 'Index'], v.overview), body);
   }

@@ -2,7 +2,7 @@
   "name": "maps-desktop-studio",
   "private": true,
   "scripts": {
-    "test": "node verify-workspaces.cjs && node verify-market-data.cjs && node verify-market-universe.cjs && node verify-session.cjs && node verify-trading.cjs && node verify-fundamentals.cjs && node verify-portfolio.cjs && node verify-guide.cjs && node verify-news.cjs",
+    "test": "node verify-workspaces.cjs && node verify-market-data.cjs && node verify-market-universe.cjs && node verify-global-markets.cjs && node verify-session.cjs && node verify-trading.cjs && node verify-fundamentals.cjs && node verify-portfolio.cjs && node verify-guide.cjs && node verify-news.cjs",
     "test:e2e": "node verify-demo-e2e.cjs && node verify-fundamental-e2e.cjs && node verify-portfolio-e2e.cjs && node verify-workspace-reports-e2e.cjs && node verify-guide-e2e.cjs && node verify-news-e2e.cjs && node verify-strategy-e2e.cjs && node verify-stock-selectors-e2e.cjs",
     "start": "node tools/serve.cjs"
   },

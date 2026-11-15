@@ -746,3 +746,9 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
   .nav-item{padding:7px 1px;gap:3px;line-height:1.25}
   .rail-logo{margin-bottom:6px}
 }
+
+/* Global markets: 52-week range marker and commodity groups */
+.mk-52w{position:relative;display:block;height:3px;margin-top:5px;border-radius:2px;background:var(--muted);max-width:140px}
+.mk-52w i{position:absolute;top:-2px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--orange)}
+.mk-gl-group{font-size:10px;font-weight:600;color:var(--secondary);text-transform:uppercase;letter-spacing:.04em;padding:10px 0 2px!important;border-bottom:0!important}
+.mk-src-tag{color:#2fb380;border-color:#2fb38055}

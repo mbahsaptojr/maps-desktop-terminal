@@ -67,6 +67,15 @@ python3 tools/import-market-universe.py --input "/path/to/fundamental-stocks dat
 node verify-market-universe.cjs
 ```
 
+## Global indices and commodities
+
+The Markets IHSG panel, Global panel (Index and Commodities tabs) and the IHSG row in Market Overview use the `Indeks Global` and `Komoditas` sheets of `INDONESIA-CAPITAL-MARKET.xlsx` (GOOGLEFINANCE, updated 13 Nov 2026 around 20:05 WIB). Stock sheets in that workbook are deliberately not used. IHSG open, high, low, close, previous close and 52-week range are imported; its intraday path and earlier days are illustrative. Commodities are ETF proxies quoted in USD per ETF unit (for example GLD for gold, USO for WTI), not spot prices. Currencies, CPO, coal, nickel and the other local indices are not in the workbook and stay illustrative. Rebuild with:
+
+```sh
+python3 tools/import-global-markets.py --input "/path/to/INDONESIA-CAPITAL-MARKET.xlsx"
+node verify-global-markets.cjs
+```
+
 ## Stockbit-reference modules
 
 Built from the Stockbit desktop mapping documents in `docs/references/`. Every value is deterministic demo data derived from the bundled snapshot; issuers in E-IPO, accounts in Stream/Chat and insider names are fictional. Nothing is sent anywhere.
@@ -101,6 +110,7 @@ Built from the Stockbit desktop mapping documents in `docs/references/`. Every v
 - `dist/hub.css`: styles for the modules above.
 - `docs/references/`: Stockbit desktop mapping documents used as the reference.
 - `dist/market-universe.js`: generated list of all 911 priced stocks; the app's price reference.
+- `dist/global-markets.js`: generated global indices (incl. IHSG) and ETF-proxy commodities.
 - `dist/market-snapshot.js`: older dated Yahoo Finance snapshot for the original 40 sample stocks, now overridden by the universe.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.
 - `data/`: normalized snapshot and stock icon provenance.
