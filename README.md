@@ -96,6 +96,17 @@ node verify-shareholders.cjs
 
 Research → **Fundamental** shows the nine source ratios, then **Key Stats** grouped as Valuasi, Profitabilitas, Pertumbuhan, Solvabilitas & likuiditas, Arus kas and Harga. Values marked FY are calculated from the latest annual report (for example margin = line ÷ total revenue, growth = latest FY vs prior FY), and rows that don't apply to a company (such as gross margin for banks) are hidden.
 
+## Fast Trade
+
+Set the lot once, then buy or sell straight from a price ladder (`dist/fast-trade.js`). It opens from the ⚡ topbar button or **Fast Trade** in any stock's menu as a panel beside the workspace, is available as the **Fast Trade** workspace widget, and has a **mobile preview** (settings ⚙ → Pratinjau mobile) showing the same flow in a phone frame.
+
+- Ladder columns: Beli · Lot bid · Harga · Lot offer · Jual. Price levels stay put while prices tick; **Ke Last Price** re-centres. The last price row is outlined and marked ▸.
+- Flow: lot → click the Beli/Jual side of a level → inline confirmation (price, lot, estimated cost or proceeds) → sending → order marker on that level. Confirmation is on by default and can be turned off in settings.
+- Markers show remaining lots and the order count (`5 ×2`), with an amber ring for a partial match. Click a marker for details (initial, matched and remaining lots), **Ubah order** (price and total lot) or **Withdraw**. On desktop a marker can be dragged to another price to amend it, and on mobile an order can be swiped left to withdraw. "+" next to a marker adds another order at that price.
+- **Withdraw All Buy / Sell** asks for confirmation with stock, side, order count and lots.
+- States: missing lot, no shares to sell, insufficient trading limit (needed vs available), market closed (orders queued), loading skeleton, and two simulated conditions in settings: connection lost and market not accepting orders.
+- Orders go to the same simulated account as the order ticket, so they appear in Order center and Portfolio. Colours follow the app: Buy red, Sell blue (`--ft-buy` / `--ft-sell` in `hub.css`). Market depth volumes are simulated.
+
 ## Stockbit-reference modules
 
 Built from the Stockbit desktop mapping documents in `docs/references/`. Every value is deterministic demo data derived from the bundled snapshot; issuers in E-IPO, accounts in Stream/Chat and insider names are fictional. Nothing is sent anywhere.
@@ -132,6 +143,7 @@ Built from the Stockbit desktop mapping documents in `docs/references/`. Every v
 - `dist/market-universe.js`: generated list of all 911 priced stocks; the app's price reference.
 - `dist/global-markets.js`: generated global indices (incl. IHSG) and ETF-proxy commodities.
 - `dist/stock-logos.js` and `dist/assets/logos/`: generated ticker-to-logo map and the local TradingView SVGs.
+- `dist/fast-trade.js`: Fast Trade price ladder (dock, workspace widget and mobile preview).
 - `dist/shareholders.js` and `dist/data/shareholders.json`: Research shareholder tab, ownership network and the generated ≥1% holder data.
 - `dist/market-snapshot.js`: older dated Yahoo Finance snapshot for the original 40 sample stocks, now overridden by the universe.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.

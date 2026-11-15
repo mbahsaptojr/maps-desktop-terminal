@@ -317,7 +317,7 @@
   // ---------- shared stock context menu ----------
   // One reusable menu so every module routes to the same destinations with the symbol carried along.
   const menuItems = [
-    ['Buy', 'arrow-down-left', 'buy'], ['Sell', 'arrow-up-right', 'sell'], null,
+    ['Buy', 'arrow-down-left', 'buy'], ['Sell', 'arrow-up-right', 'sell'], ['Fast Trade', 'zap', 'fast'], null,
     ['Open in workspace', 'panels-top-left', 'workspace'], ['Fundamental & reports', 'file-spreadsheet', 'research'],
     ['Broker Summary', 'users', 'broker'], ['Stock Activity', 'chart-network', 'stock-activity'], ['Stream', 'messages-square', 'stream'], null,
     ['Add to Watchlist', 'star', 'watch'], ['Set Price Alert', 'bell', 'alert']
@@ -343,6 +343,7 @@
   const menuHandlers = {
     buy: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Buy') : selectStock(code, true),
     sell: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Sell') : selectStock(code, true),
+    fast: code => window.MAPSFastTrade?.open(code),
     workspace: code => selectStock(code, true),
     research: code => { if (window.MAPSFundamentals?.openResearch) MAPSFundamentals.openResearch(code); else { state.page = 'research'; render(); } },
     broker: code => window.MAPSBroker?.openStock(code),
