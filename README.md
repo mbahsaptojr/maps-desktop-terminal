@@ -76,6 +76,26 @@ python3 tools/import-global-markets.py --input "/path/to/INDONESIA-CAPITAL-MARKE
 node verify-global-markets.cjs
 ```
 
+## Company logos
+
+Stock badges (watchlists, Markets, Broker Analysis, the quote header, search results and stock menus) show company logos from `TradingView_Indonesia_Logo_Emiten.csv`. The importer downloads each TradingView SVG once into `dist/assets/logos/`, so the app serves logos itself and makes no external requests. 836 of the 911 stocks have a logo. The others (including BACH, EMMI and MKNT, which have no logo in the CSV) keep the coloured ticker monogram, which also shows if an image fails to load. SVGs containing script or remote references are rejected. Logos are TradingView/issuer artwork, used here for prototype presentation only. Rebuild with:
+
+```sh
+python3 tools/import-stock-logos.py --input "/path/to/TradingView_Indonesia_Logo_Emiten.csv"
+node verify-stock-logos.cjs
+```
+
+## Shareholders and ownership network
+
+Research → **Pemegang saham** shows holders of 1% or more from `kepemilikan_saham_20260227.csv` (KSEI format, snapshot 27 Feb 2026): an ownership network diagram, the composition by investor type and local/foreign split, and the holder table. The rest of the 100% is public or below 1%. Investors whose names match a listed issuer are linked by ticker. Their nodes open that stock, listed companies the stock owns are drawn with arrows (for example ASII → AUTO, AALI, UNTR), and clicking a holder shows its other holdings. Scroll to zoom, drag to pan or move nodes, double-click to reset. The data is in `dist/data/shareholders.json` and loads only when the tab opens. One source row (MAYA · Mayapada Karunia) has scripless + scrip ≠ total; the stated total is used and the row is listed in the file's notes. Broker Analysis' Shareholders Composition card uses the same data. Rebuild with:
+
+```sh
+python3 tools/import-shareholders.py --input "/path/to/kepemilikan_saham_20260227.csv"
+node verify-shareholders.cjs
+```
+
+Research → **Fundamental** shows the nine source ratios, then **Key Stats** grouped as Valuasi, Profitabilitas, Pertumbuhan, Solvabilitas & likuiditas, Arus kas and Harga. Values marked FY are calculated from the latest annual report (for example margin = line ÷ total revenue, growth = latest FY vs prior FY), and rows that don't apply to a company (such as gross margin for banks) are hidden.
+
 ## Stockbit-reference modules
 
 Built from the Stockbit desktop mapping documents in `docs/references/`. Every value is deterministic demo data derived from the bundled snapshot; issuers in E-IPO, accounts in Stream/Chat and insider names are fictional. Nothing is sent anywhere.
@@ -111,6 +131,8 @@ Built from the Stockbit desktop mapping documents in `docs/references/`. Every v
 - `docs/references/`: Stockbit desktop mapping documents used as the reference.
 - `dist/market-universe.js`: generated list of all 911 priced stocks; the app's price reference.
 - `dist/global-markets.js`: generated global indices (incl. IHSG) and ETF-proxy commodities.
+- `dist/stock-logos.js` and `dist/assets/logos/`: generated ticker-to-logo map and the local TradingView SVGs.
+- `dist/shareholders.js` and `dist/data/shareholders.json`: Research shareholder tab, ownership network and the generated ≥1% holder data.
 - `dist/market-snapshot.js`: older dated Yahoo Finance snapshot for the original 40 sample stocks, now overridden by the universe.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.
 - `data/`: normalized snapshot and stock icon provenance.
