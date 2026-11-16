@@ -2,7 +2,9 @@
 
 The workspace picker now has 11 editable templates: the six existing desks plus Scalper Grid, Scalper Focus, Scalper Fast Order, Swing Multi Chart and Swing Dual Focus. The reference is [Ajaib's workspace template article](https://ajaib.co.id/belajar/fitur-update/template-layout-ajaib-terminal-swing-scalping); the layouts use MAPS styling and its simulated trading engine.
 
-The empty-workspace picker and Browse gallery share search, All/Templates/Saved filters and Standard/Scalping/Swing style filters. Template previews scale to include every panel. New workspace still asks for a name only. Selecting a template in Browse carries that choice through the naming dialog into a new workspace.
+The empty-workspace picker and Browse gallery share search, All/Templates/Saved filters and Standard/Scalping/Swing style filters. Template previews scale to include every panel. Selecting a template opens it immediately using its template name, with no naming dialog. An unchanged template can be switched freely; a clean open draft of that template is reused. Manual New workspace remains available for a named custom canvas.
+
+After edits, adding/removing widgets, or moving/resizing panels, switching to another template offers Save & continue, Keep draft & continue, or Cancel. The Save field is prefilled with the current template/workspace name and is editable. Saving records a named snapshot before continuing; keeping a draft preserves the changes locally without forcing a name. Switching away from or closing an edited template tab uses the same protection. Explicit Save on a template also allows editing its default name.
 
 | Template | Panels and behavior |
 | --- | --- |
