@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const key='maps-learning-progress-v1', tutorials=MAPSLearningData.tutorials;
-  let records={}, active=null, paused=false, preparing=false, pendingAction=false, timer, actionTimer, frame, generation=0, returnFocus;
+  let records={}, active=null, paused=false, preparing=false, pendingAction=false, pendingLogin=null, timer, actionTimer, frame, generation=0, returnFocus;
   const portal=document.createElement('div');portal.id='learning-tour';document.body.append(portal);
   try {
     const saved=JSON.parse(localStorage.getItem(key)||'{}');
@@ -16,7 +16,7 @@
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(records));}catch{toast('Learning storage unavailable; progress is kept for this visit.');}};
   const target=selector=>[...document.querySelectorAll(selector||':not(*)')].find(el=>el.getClientRects().length && getComputedStyle(el).visibility!=='hidden');
   function stop() {
-    generation++;clearTimeout(timer);clearTimeout(actionTimer);cancelAnimationFrame(frame);active=null;paused=false;pendingAction=false;portal.replaceChildren();
+    generation++;clearTimeout(timer);clearTimeout(actionTimer);cancelAnimationFrame(frame);active=null;paused=false;pendingAction=false;pendingLogin=null;portal.replaceChildren();
     restoreDialogFocus();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
   }
   function restoreDialogFocus(){if(overlay.querySelector('.modal'))document.addEventListener('keydown',trapFocus);}
@@ -43,11 +43,16 @@
     draw();clearTimeout(timer);timer=setTimeout(()=>{if(active&&!paused&&generation===token){target(s.target)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});schedule();}},350);
     portal.querySelector('.learning-tooltip')?.focus({preventScroll:true});
   }
+  function withLogin(launch) {
+    if(MAPSDemoLogin.isLoggedIn()){launch();return;}
+    if(pendingLogin)return;
+    if(state.page!=='guide')MAPSGuide.open();
+    pendingLogin=launch;portal.replaceChildren();MAPSDemoLogin.show();
+  }
   function start(id,restart=false) {
     const t=tutorials.find(t=>t.id===id);if(!t)return;
-    if(!MAPSGuide.isAvailable()){toast('Complete the demo QR login before starting a tutorial.');return;}
-    returnFocus=document.activeElement;active=id;paused=false;
-    const p=progress(id);records[id]={status:'In Progress',step:restart||p.status==='Completed'?0:p.step};save();showStep();
+    const p=progress(id),index=restart||p.status==='Completed'?0:p.step;
+    withLogin(()=>{returnFocus=document.activeElement;active=id;paused=false;records[id]={status:'In Progress',step:index};save();showStep();});
   }
   function move(delta) {
     const t=tutorial();if(!t)return;
@@ -76,6 +81,7 @@
     portal.innerHTML=`<div class="learning-dimmer ${missing?'no-target':''}"></div><div class="learning-spotlight" aria-hidden="true"></div><section class="learning-tooltip panel" role="region" tabindex="-1" aria-label="Tutorial step" aria-live="polite"><div class="learning-step-meta"><span>${esc(t.title)}</span><span>${p.step+1} / ${t.steps.length}</span></div><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p>${missing?'<p class="learning-missing" role="status">This control is unavailable in the current view or layout. You can open it yourself, or use Next / Skip Step. Saved configurations are left as they are.</p>':''}<div class="learning-tour-links"><button data-tour="learn">Learn More</button><button data-tour="exit">Exit Tutorial</button></div><div class="learning-tour-controls"><button class="btn small" data-tour="previous" ${p.step===0?'disabled':''}>Previous</button><button class="btn small" data-tour="skip">Skip Step</button><button class="btn primary small" data-tour="${p.step===t.steps.length-1?'finish':'next'}">${p.step===t.steps.length-1?'Finish':'Next'}</button></div></section>`;position();
   }
   function afterRender() {
+    if(pendingLogin&&state.page!=='guide')pendingLogin=null;
     if(!active||paused||preparing||pendingAction)return;
     if(state.page!==(step().page||tutorial().page)){pause();return;}schedule();
   }
@@ -102,7 +108,7 @@
   for(const type of ['click','input','change'])window.addEventListener(type,expected,true);
   portal.addEventListener('click',e=>{
     const action=e.target.closest('[data-tour]')?.dataset.tour;if(!action)return;
-    if(action==='exit')stop();else if(action==='resume'){paused=false;showStep();}
+    if(action==='exit')stop();else if(action==='resume')withLogin(()=>{paused=false;showStep();});
     else if(action==='previous')move(-1);
     else if(action==='skip'&&progress(active).step===tutorial().steps.length-1)stop();
     else if(action==='next'||action==='skip')move(1);
@@ -110,6 +116,8 @@
     else if(action==='learn'){const id=step().reference||tutorial().reference;pause();MAPSGuide.openReference(id);}
   });
   window.addEventListener('keydown',e=>{if(active&&!paused&&e.key==='Escape'){e.preventDefault();pause();}});
+  window.addEventListener('maps-demo-login',()=>{const launch=pendingLogin;pendingLogin=null;if(launch&&state.page==='guide')launch();});
+  window.addEventListener('maps-demo-login-dismissed',()=>{pendingLogin=null;if(active&&paused)draw();});
   window.addEventListener('maps-demo-logout',stop);
   window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);
   new MutationObserver(changes=>{if(changes.some(change=>!portal.contains(change.target)))afterRender();}).observe(document.body,{childList:true,subtree:true});

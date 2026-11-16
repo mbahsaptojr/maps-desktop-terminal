@@ -4,11 +4,36 @@ let server,browser,page;const base='http://127.0.0.1:4173',key='maps-learning-pr
  try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
  browser=await chromium.launch({headless:true,channel:'chrome'});const c=await browser.newContext({viewport:{width:1440,height:1000}});page=await c.newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);await page.locator('[data-demo-login]').waitFor();
- await page.evaluate(()=>MAPSLearningTour.start('orientation',true));assert.equal(await page.locator('.learning-tooltip').count(),0,'No tutorial bypass of demo login');
- await page.locator('.modal-header [data-action="close"]').click();await page.locator('.rail-bottom [data-action="docs"]').click();assert.equal(await page.locator('.learning-topic').count(),0,'Closing login is not signing in');await page.locator('[data-learning-signin]').click();await page.locator('[data-demo-login]').waitFor();
- await page.locator('[data-demo-login]').click();await page.locator('.rail-bottom [data-action="docs"]').click();
+ await page.locator('.modal-header [data-action="close"]').click();await page.locator('.rail-bottom [data-action="docs"]').click();assert.equal(await page.locator('.learning-topic').count(),6,'Learning browsing is public after dismissing app login');
  assert.equal(await page.locator('.learning-continue').count(),0,'No empty Continue Learning');assert.equal(await page.locator('.learning-tooltip').count(),0,'No automatic launch');
  for(const category of await page.evaluate(()=>MAPSLearningData.categories.map(c=>c.id))){await page.locator(`[data-learning-category="${category}"]`).click();assert(await page.locator('.learning-tutorial').count()>0);await page.locator('[data-learning-home]').click();}
+ const storedProgress=()=>page.evaluate(key=>localStorage.getItem(key),key),qr=()=>page.locator('[data-demo-login]');
+ for(const route of ['#learning','#guide','#learning/category/market','#learning/reference/guide-keyboard-shortcuts','#guide-explore-analyze-trade-review']){
+   await page.goto(base+'/'+route);await page.locator('.learning-page').waitFor();assert.equal(await qr().count(),0,'Public deep links do not prompt login');await page.reload();assert.equal(await qr().count(),0,'Refreshing Learning does not prompt login');assert.equal(await page.locator('[data-learning-signin]').count(),0);
+ }
+ const docs=await page.evaluate(()=>MAPSGuide.articles().map(a=>a.id));
+ for(const id of docs){await page.locator(`[data-learning-reference="${id}"]`).click();assert.equal(await page.locator('.guide-document .doc-section').getAttribute('id'),id);assert.equal(await qr().count(),0);}
+ await page.goBack();assert.equal(await qr().count(),0);await page.goForward();assert.equal(await qr().count(),0);await page.locator('[data-learning-home]').click();
+ await page.locator('#learning-search').fill('order');assert(await page.locator('.learning-search-results .learning-tutorial').count()>0);assert(await page.locator('.learning-reference-link').count()>0);assert.equal(await qr().count(),0);
+ await page.locator('#learning-search').fill('navigate maps');const untouched=await storedProgress();
+ for(const cancel of ['close','Escape']){
+   await page.locator('[data-learning-start="orientation"]').click();await qr().waitFor();assert.equal(await page.evaluate(()=>state.page),'guide');assert.equal(await storedProgress(),untouched,'Requesting login does not write progress');assert.equal(await page.locator('.learning-tooltip').count(),0);
+   await qr().evaluate(el=>el.dataset.requestMarker='first');await page.evaluate(()=>MAPSLearningTour.start('orientation',true));assert.equal(await qr().getAttribute('data-request-marker'),'first','Repeated launch keeps the same login prompt');assert.equal(await page.getByRole('dialog').count(),1);
+   if(cancel==='close')await page.locator('.modal-header [data-action="close"]').click();else await page.keyboard.press(cancel);
+   assert.equal(await qr().count(),0);assert.equal(await storedProgress(),untouched);assert.equal(await page.locator('#learning-search').inputValue(),'navigate maps');assert.equal(await page.evaluate(()=>state.page),'guide');assert.equal(await page.evaluate(()=>MAPSDemoLogin.isLoggedIn()),false);
+ }
+ // A later, unrelated sign-in must not revive a canceled tutorial request.
+ await page.evaluate(()=>MAPSDemoLogin.show());await qr().click();assert.equal(await page.locator('.learning-tooltip').count(),0);assert.equal(await storedProgress(),untouched);assert.equal(await page.evaluate(()=>state.page),'guide');
+ await page.evaluate(()=>MAPSDemoLogin.logout());assert.equal(await qr().count(),0,'Logout leaves Learning public');assert.equal(await page.locator('#learning-search').inputValue(),'navigate maps');
+ await page.locator('[data-learning-home]').click();await page.locator('[data-learning-category="getting-started"]').click();await page.locator('[data-learning-start="workflow"]').click();await qr().waitFor();assert.equal(await storedProgress(),untouched);await qr().click();
+ assert.equal(await page.locator('.learning-tooltip h2').textContent(),'Explore a workspace');assert.equal(await page.evaluate(()=>MAPSLearningTour.progress('workflow').step),0,'QR login launches the selected new tutorial');await page.locator('[data-tour="exit"]').click();
+ await page.locator('.rail-bottom [data-action="docs"]').click();await page.locator('[data-learning-category="getting-started"]').click();await page.locator('[data-learning-start="orientation"]').click();assert.equal(await qr().count(),0,'An existing session launches immediately');await page.locator('[data-tour="next"]').click();await page.locator('[data-tour="exit"]').click();await page.locator('.rail-bottom [data-action="docs"]').click();
+ const savedStep=await storedProgress();await page.evaluate(()=>MAPSDemoLogin.logout());assert.equal(await qr().count(),0);assert.equal(await storedProgress(),savedStep);await page.reload();assert.equal(await qr().count(),0);assert(await page.locator('.learning-continue').isVisible(),'Signed-out refresh retains public progress cards');assert.equal(await storedProgress(),savedStep);
+ for(const selector of ['[data-learning-start="orientation"]','[data-learning-restart="orientation"]']){
+   await page.locator(selector).click();await qr().waitFor();assert.equal(await storedProgress(),savedStep);await page.keyboard.press('Escape');assert.equal(await storedProgress(),savedStep,'Canceling Resume/Restart preserves the saved step');assert.equal(await page.locator('.learning-tooltip').count(),0);
+ }
+ await page.locator('[data-learning-start="orientation"]').click();await qr().focus();await page.keyboard.press('Space');assert.equal(await page.locator('.learning-tooltip h2').textContent(),'Find a stock');assert.equal(await page.evaluate(()=>MAPSLearningTour.progress('orientation').step),1,'Re-login resumes the selected saved step');
+ await page.locator('[data-tour="exit"]').click();await page.locator('.rail-bottom [data-action="docs"]').click();await page.locator('[data-learning-reset]').click();await page.locator('[data-learning-reset-confirm]').click();assert.equal(await storedProgress(),null);
  // One full-width scrollport and centered content container on every Learning view.
  const checkLayout=async()=>{
    const g=await page.evaluate(()=>{

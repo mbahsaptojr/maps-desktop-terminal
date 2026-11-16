@@ -19,7 +19,7 @@
     return `<svg class="demo-login-code" viewBox="0 0 40 40" aria-hidden="true" focusable="false" data-revision="${revision}" shape-rendering="crispEdges"><rect width="40" height="40" fill="#fff"/><path d="${cells}" fill="#19191a"/>${finders.map(([x,y])=>`<rect x="${x+4}" y="${y+4}" width="7" height="7" fill="#19191a"/><rect x="${x+5}" y="${y+5}" width="5" height="5" fill="#fff"/><rect x="${x+6}" y="${y+6}" width="3" height="3" fill="#19191a"/>`).join('')}</svg><span class="demo-login-logo" aria-hidden="true"><img src="assets/maps-logo.png" alt=""></span>`;
   }
   function show() {
-    if (loggedIn) return;
+    if (loggedIn || overlay.querySelector('.demo-login-modal')) return;
     stopCountdown();
     modal('Login to MAPS Desktop', `<p class="demo-login-description" id="demo-login-description">Scan this QR code using your camera to securely sign in on desktop.</p><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR(0)}</button><p class="demo-login-instruction">Open camera → Scan QR code</p><p class="demo-login-countdown" role="timer" aria-live="off">QR refreshes in 60s</p>`);
     overlay.querySelector('.modal').classList.add('demo-login-modal');
@@ -33,7 +33,7 @@
       if(!remaining){expiresAt=Date.now()+60000;remaining=60;qr.innerHTML=mockQR(++revision);}
       countdown.textContent=`QR refreshes in ${remaining}s`;
     },1000);
-    observer=new MutationObserver(()=>{if(!qr.isConnected)stopCountdown();});
+    observer=new MutationObserver(()=>{if(!qr.isConnected){stopCountdown();if(!loggedIn)window.dispatchEvent(new Event('maps-demo-login-dismissed'));}});
     observer.observe(overlay,{childList:true});
   }
   document.addEventListener('click',event=>{
@@ -45,11 +45,12 @@
   });
   window.MAPSDemoLogin={
     isLoggedIn:()=>loggedIn,
+    show,
     logout(){
       loggedIn=false;
       try { sessionStorage.removeItem(sessionKey); } catch { toast('Session storage is unavailable. Signed out for this page.'); }
-      closeModal();window.dispatchEvent(new Event('maps-demo-logout'));show();
+      closeModal();window.dispatchEvent(new Event('maps-demo-logout'));if(state.page!=='guide')show();
     }
   };
-  show();
+  if(state.page!=='guide')show();
 })();

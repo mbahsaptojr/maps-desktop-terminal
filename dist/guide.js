@@ -3,8 +3,6 @@
 (() => {
   const { categories, tutorials } = MAPSLearningData;
   let view = { kind:'home', id:'', query:'' }, entryPage = 'trading', restoring = false;
-  let signedInHere=false;
-  const isAvailable=()=>{if(window.MAPSDemoLogin)return MAPSDemoLogin.isLoggedIn();try{return signedInHere||sessionStorage.getItem('maps-demo-login-v1')==='1';}catch{return signedInHere;}};
   const content = () => MAPSWidgets.guideContent() + guideContent();
   const articles = () => [...content().matchAll(/<div class="doc-section"><h3>(.*?)<\/h3>([\s\S]*?)(?=<div class="doc-section">|$)/g)].map(([, title, body]) => ({
     title, id:title === 'Trading Workflow' ? 'guide-explore-analyze-trade-review' : 'guide-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''),
@@ -32,7 +30,6 @@
     return `<label class="learning-reference-select">Topic<select id="learning-reference-topic" aria-label="Reference topic">${docs.map(a=>`<option value="${a.id}" ${a.id===selected.id?'selected':''}>${esc(a.title)}</option>`).join('')}</select></label><div class="guide-layout"><aside class="guide-toc panel"><h2>Reference & Help</h2><nav aria-label="Reference table of contents">${docs.map(a=>`<a href="#learning/reference/${a.id}" data-learning-reference="${a.id}" ${a.id===selected.id?'aria-current="location"':''}>${esc(a.title)}</a>`).join('')}</nav></aside><article class="guide-document panel" tabindex="0" aria-label="Guide documentation"><h2>MAPS Desktop guide</h2><section class="doc-section" id="${selected.id}" aria-label="${esc(selected.title)}"><h3>${esc(selected.title)}</h3>${selected.body}</section></article></div>`;
   }
   function page() {
-    if(!isAvailable())return `<div class="guide-view learning-view">${MAPSWidgets.guideTabs()}<div class="learning-scroll"><div class="guide-page learning-page"><h1 id="guide-title" tabindex="-1">Learning Center</h1><section class="panel panel-pad"><p>Complete the demo QR sign-in to access Learning Center. Reload this page to reopen the existing login.</p><button class="btn" data-learning-signin>Reopen demo login</button></section></div></div></div>`;
     const category=categories.find(c=>c.id===view.id), isRef=view.kind==='reference';
     return `<div class="guide-view learning-view">${MAPSWidgets.guideTabs()}<div class="learning-scroll"><div class="guide-page learning-page ${view.kind==='home'?'learning-home':''} ${isRef?'learning-reference-page':''}"><header class="learning-heading"><div><h1 tabindex="-1" id="guide-title">${icon('graduation-cap')}Learning Center</h1><p class="muted">Learn the tools. Explore the documentation. Use your existing demo workspace.</p></div><button class="btn small" data-learning-reset>${icon('rotate-ccw')}Reset Learning Progress</button></header><nav class="learning-breadcrumb" aria-label="Learning navigation"><button data-learning-home ${view.kind==='home'?'aria-current="page"':''}>Learning Center</button>${view.kind==='category'&&category?`${icon('chevron-right')}<span>${esc(category.title)}</span>`:isRef?`${icon('chevron-right')}<span>Reference & Help</span>`:''}</nav><label class="learning-search">${icon('search')}<input id="learning-search" type="search" placeholder="Search tutorials and reference articles" aria-label="Search Learning Center" value="${esc(view.query)}"></label><div id="learning-content" class="learning-content">${view.query.trim()?searchResults():isRef?reference():view.kind==='category'&&category?`<h2>${esc(category.title)}</h2><p class="muted">${esc(category.description)}</p><div class="learning-tutorial-list">${tutorials.filter(t=>t.category===category.id).map(tutorialCard).join('')}</div>`:home()}</div><p class="learning-storage-note tiny muted">Learning progress is stored in this browser. Tutorial actions use your existing demo account and workspaces.</p></div></div></div>`;
   }
@@ -65,7 +62,6 @@
     window.MAPSLearningTour?.afterRender();
   }
   document.addEventListener('click', e=>{
-    if(e.target.closest('[data-learning-signin]')){location.reload();return;}
     const b=e.target.closest('[data-learning-home], [data-learning-category], [data-learning-reference], [data-learning-start], [data-learning-restart], [data-learning-reset], [data-learning-reset-confirm], [data-learning-context]');
     if(!b)return; e.preventDefault();
     if(b.hasAttribute('data-learning-home'))open();
@@ -95,9 +91,6 @@
   }
   window.addEventListener('popstate',restore);
   window.addEventListener('hashchange',()=>{if(parseRoute())restore();});
-  // Observe the existing demo sign-in; do not change its flag, timer or modal.
-  window.addEventListener('maps-demo-login',()=>{signedInHere=true;if(state.page==='guide')render();});
-  window.addEventListener('maps-demo-logout',()=>{signedInHere=false;if(state.page==='guide')render();});
-  window.MAPSGuide={page,open:()=>open(),openReference:id=>open('reference',id),afterRender,articles,isAvailable};
+  window.MAPSGuide={page,open:()=>open(),openReference:id=>open('reference',id),afterRender,articles};
   if(parseRoute()){view=parseRoute();state.page='guide';history.replaceState({...history.state,mapsGuidePage:'guide'},'',location.href);render();}
 })();
