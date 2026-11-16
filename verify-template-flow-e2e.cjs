@@ -11,7 +11,7 @@ let server,browser;
  await select('multi-chart');assert.equal(await page.locator('#workspace-name').count(),0,'Template opens without a naming dialog');assert.equal((await active()).name,'Multi-chart');assert.equal((await active()).dirty,false);assert.equal(await page.locator('[data-widget-type="chart"]').count(),4);
  const first=await active();await select('multi-book');assert.equal(await confirm().count(),0,'Unmodified templates switch immediately');assert.equal((await active()).name,'Multi-orderbook');assert.equal(await page.locator('[data-widget-type="orderbook"]').count(),6);
  await select('multi-chart');assert.equal((await active()).id,first.id,'A clean template is reused');
- await page.locator('[data-wm-action="catalog"]').click();await page.locator('[data-wm-add="running"]').click();await page.locator('[data-action="close"]').first().click();const edited=await active();assert(edited.dirty);
+ await page.locator('[data-wm-action="catalog"]').click();await page.locator('[data-wm-add="running"]').click();await page.locator('[data-wm-snap]').click();const edited=await active();assert(edited.dirty);
  await select('research');assert.equal(await page.locator('#workspace-name').inputValue(),'Multi-chart','Save defaults to the template name');assert.equal((await active()).id,first.id,'Switch waits for a decision');
  await page.locator('[data-action="close"]').first().click();assert.equal((await active()).id,first.id,'Cancel preserves the edited workspace');
  await page.locator('[data-wm-template="research"]').first().click();await page.locator('#workspace-name').fill('   ');await confirm().click();assert.equal((await active()).id,first.id);assert.equal(await page.locator('#workspace-name:focus').count(),1);

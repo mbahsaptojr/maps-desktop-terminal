@@ -60,7 +60,7 @@
     const login=state.page==='login';
     if(tutorialRequest&&!login)clearTutorialRequest();
     document.body.classList.toggle('demo-login-open',login);
-    if(login){app.innerHTML=page();icons();}else baseRender();
+    if(login){app.innerHTML=page();icons();window.MAPSTradingView?.afterRender();}else baseRender();
   };
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}

@@ -2,9 +2,8 @@
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .flat{color:var(--secondary)}
 .hub-page .content-page{padding-top:4px}
-.hub-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:14px 0 14px}
+.hub-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 14px}
 .hub-heading h1{margin:0;font-size:20px;font-weight:700}
-.hub-heading p{margin:2px 0 0;color:var(--secondary);font-size:12px}
 .hub-row{display:flex;align-items:center;gap:6px;min-width:0}
 .hub-note{color:var(--secondary);font-size:10px;margin:8px 0 0}
 .hub-trunc{display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
@@ -81,6 +80,7 @@
 .mk-body{flex:1;overflow:auto;padding:0 15px 12px}
 .mk-body>table.data:first-child,.mk-body>.mk-paused+table{margin-top:4px}
 .mk-body table.data td,.mk-body table.data th{padding:7px 6px}
+.mk-body table.data thead th,.wm-widget-body table.data thead th{z-index:2}
 .mk-actors .hub-trunc{max-width:118px}
 .mk-rt td{padding:6px 6px!important}
 .mk-rt th{padding:8px 6px!important}
@@ -137,7 +137,6 @@
 .ba-legend>button:first-child,.ba-legend>span{display:inline-flex;align-items:center;gap:6px;padding:0;font-weight:500}
 .ba-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .ba-legend.off{opacity:.45}
-.ba-formula{padding:0 15px 12px;margin:0}
 .ba-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ba-two.compact{gap:10px}
 .ba-rank .table-wrap{overflow:auto}
@@ -229,7 +228,6 @@
 .wl-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:32px 16px;color:var(--secondary)}
 .wl-empty svg{width:30px;height:30px;color:var(--orange)}
 .wl-empty strong{color:var(--text)}
-.wl-foot{margin:0;padding:6px 11px;font-size:9px;color:var(--secondary);border-top:1px solid var(--border);flex-shrink:0}
 .wl-ks{justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--grid);font-size:12px}
 .wl-ks span{color:var(--secondary)}
 .hub-widget{height:100%;display:flex;flex-direction:column;min-height:0}
@@ -314,7 +312,6 @@
 .sr-table thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 .sr-sort{display:inline-flex;align-items:center;gap:4px;padding:0;font-size:inherit;color:inherit;white-space:nowrap}
 .sr-sort svg{width:11px;height:11px;opacity:.6}
-.sr-fresh{padding:0 15px 12px}
 .sr-picker input[type=search]{width:100%;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:8px;color:var(--text);margin-bottom:10px}
 .sr-picker-grid{display:grid;grid-template-columns:200px 1fr;gap:10px;height:380px}
 .sr-picker-grid nav{overflow:auto;display:flex;flex-direction:column;gap:2px}
@@ -528,8 +525,8 @@
 .hub-fit>svg{position:absolute;inset:0;width:100%;height:100%}
 
 /* ---------- Fit-to-screen layout (desktop) ----------
-   On desktop-sized screens every new page fills the work area exactly: the page itself
-   never scrolls, and long content (tables, feeds, lists) scrolls inside its own panel.
+   Most desktop pages fit the work area and scroll inside their panels.
+   The Markets dashboard can also scroll when its two rows need more space.
    Smaller screens fall back to the normal scrolling layout. */
 @media (min-width:1100px) and (min-height:600px){
   #workspace:has(.hub-page),#workspace:has(.pf-wrap),#workspace:has(.sr-layout){overflow:hidden;display:flex;flex-direction:column}
@@ -537,11 +534,13 @@
   .hub-page>.content-page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:12px}
   .hub-heading{margin:8px 0 10px;flex-shrink:0;align-items:center}
   .hub-heading h1{font-size:17px}
-  .hub-heading p{display:inline;margin-left:10px}
   .hub-heading>div{display:flex;align-items:baseline;flex-wrap:wrap}
 
   /* Markets */
+  #workspace:has(.mk-page){overflow:auto}
+  .mk-page:has(.mk-grid:not(.hub-maxed)){flex:1 0 auto}
   .mk-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
+  .mk-grid:not(.hub-maxed){flex:1 0 auto;height:780px}
   .mk-panel{height:auto;min-height:0;margin:0}
   .mk-ihsg .mk-body{display:flex;flex-direction:column;overflow:hidden}
   .mk-index-head{padding:8px 0 4px}
@@ -717,7 +716,6 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
   .nav-item{font-size:11px;gap:4px}
   .nav-item.active{font-weight:600}
   .workspace-title h1,.workspace-bar h1,.hub-heading h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
-  .workspace-title span,.hub-heading p{font-size:12px}
   .workspace-tab>button:first-child{font-size:12px}
   /* Page-level tabs */
   .page-tabs button,.ba-main-tabs .tab,.cm-main-tabs .tab,.discovery-tabs>button,.sr-catalog>.tabs .tab{font-size:13px;font-weight:500}
@@ -730,7 +728,7 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
   table.data th,.book-table th,.watch-labels,.book-summary{font-size:10px}
   .trending-stock{font-size:11px}
   .trending-stock small{font-size:10px}
-  .wl-foot,.ch-msg small{font-size:10px}
+  .ch-msg small{font-size:10px}
 }
 @media (min-width:1100px){
   /* Page-level tabs win over the generic panel-tab size */
@@ -850,8 +848,6 @@ body.app-focus #workspace{flex:1;min-height:0}
 .news-page-heading>svg{width:20px;height:20px;margin-top:0}
 .news-heading-title h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .news-heading-title{gap:10px}
-.news-page-heading p{display:inline;font-size:12px;color:var(--secondary);margin:0 10px 0 0}
-.news-page-heading small{display:inline;color:var(--secondary)}
 .news-page-heading>div{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px}
 .news-row{padding:14px 0;gap:16px;grid-template-columns:150px minmax(0,1fr) 30px}
 .news-thumbnail{width:150px;height:84px;border-radius:8px}
@@ -1144,11 +1140,12 @@ body.ft-dock-max #ft-dock{box-shadow:-12px 0 40px rgba(0,0,0,.35)}
 .mk-panel>.panel-header[data-mk-drag]{cursor:grab}
 .mk-grip{margin-left:-6px;margin-right:2px;color:var(--secondary);cursor:grab;opacity:.55}
 .mk-panel:hover .mk-grip,.mk-grip:focus-visible{opacity:1}
-.mk-panel.mk-lifted{outline:2px dashed var(--orange);outline-offset:-2px;opacity:.55}
+.mk-panel.mk-lifted,.wm-widget.wm-reorder-lifted{outline:2px dashed var(--orange);outline-offset:-2px;opacity:.55}
 body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 .mk-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--text);color:var(--surface);font-size:11px;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .mk-ghost svg{width:13px;height:13px}
 /* Workspace: tiles slide while a panel is dragged */
 .mk-panel.mk-rt>.mk-panel-header{padding:0 8px 0 3px}
-.mk-panel>.mk-panel-header{justify-content:flex-start;height:40px;padding:0 8px 0 3px;gap:5px}.mk-panel>.mk-panel-header h2{font-size:12px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:32px;flex-shrink:1}.mk-panel>.mk-panel-header .mk-grip{margin:0;opacity:0;flex-shrink:0}.mk-panel>.mk-panel-header:hover .mk-grip,.mk-panel>.mk-panel-header:focus-within .mk-grip{opacity:1}.mk-panel.is-max>.mk-panel-header{cursor:default}.wm-widget.wm-dragging.wm-reorder-lifted{outline:2px dashed var(--orange);outline-offset:-2px;opacity:.55;box-shadow:none}
-.wm-widget.wm-dragging{z-index:5;box-shadow:0 0 0 2px var(--orange),0 14px 30px rgba(0,0,0,.35)}
+.mk-panel>.mk-panel-header{justify-content:flex-start;height:40px;padding:0 8px 0 3px;gap:5px}.mk-panel>.mk-panel-header h2{font-size:12px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:32px;flex-shrink:1}.mk-panel>.mk-panel-header .mk-grip{margin:0;opacity:0;flex-shrink:0}.mk-panel>.mk-panel-header:hover .mk-grip,.mk-panel>.mk-panel-header:focus-within .mk-grip{opacity:1}.mk-panel.is-max>.mk-panel-header{cursor:default}
+.wm-widget.wm-dragging{z-index:5}
+.wm-widget.wm-dragging:not(.wm-reorder-lifted){box-shadow:0 0 0 .5px var(--orange),0 14px 30px rgba(0,0,0,.35)}
