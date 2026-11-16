@@ -25,7 +25,7 @@
   const isOpen = o => ['Open', 'Partial'].includes(o.status);
   const st = code => stocks.find(s => s.code === code);
   const rp = v => 'Rp' + fmt(Math.round(v));
-  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast' }); return inst.get(key); };
+  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', market:'Regular', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast' }); return inst.get(key); };
   const myOrders = code => state.orders.filter(o => o.code === code && isOpen(o));
   const limit = () => state.cash - T().reserved(state);
 
@@ -64,7 +64,7 @@
   function confirmRow(s, k) {
     const { side, price } = k.sel, lot = Number(k.lot), gross = price * lot * 100, est = gross * (side === 'Buy' ? 1 + T().fee('Buy') : 1 - T().fee('Sell'));
     const sending = k.busy?.kind === 'send';
-    return `<tr class="ft-confirm ${side.toLowerCase()}"><td colspan="5"><div><span class="ft-confirm-text"><b>${side === 'Buy' ? 'Beli' : 'Jual'} ${fmt(lot)} lot</b> · ${rp(price)} · Est. ${side === 'Buy' ? 'biaya' : 'hasil'} ${rp(est)}</span><span class="ft-confirm-actions">${sending ? `<span class="ft-sending"><i class="ft-spin"></i>Mengirim…</span>` : `<button class="btn small" data-ft-cancel>Batal</button><button class="btn small ${side.toLowerCase()}" data-ft-send>${side === 'Buy' ? 'Konfirmasi Beli' : 'Konfirmasi Jual'}</button>`}</span></div></td></tr>`;
+    return `<tr class="ft-confirm ${side.toLowerCase()}"><td colspan="5"><div><span class="ft-confirm-text"><b>${side === 'Buy' ? 'Beli' : 'Jual'} ${fmt(lot)} lot</b> · ${k.sel.market||'Regular'} · ${rp(price)} · Est. ${side === 'Buy' ? 'biaya' : 'hasil'} ${rp(est)}</span><span class="ft-confirm-actions">${sending ? `<span class="ft-sending"><i class="ft-spin"></i>Mengirim…</span>` : `<button class="btn small" data-ft-cancel>Batal</button><button class="btn small ${side.toLowerCase()}" data-ft-send>${side === 'Buy' ? 'Konfirmasi Beli' : 'Konfirmasi Jual'}</button>`}</span></div></td></tr>`;
   }
   function rows(s, k) {
     const mine = myOrders(s.code), bestAsk = T().stepPrice(s.price, 1);
@@ -119,7 +119,7 @@
          <div class="ft-identity">${MAPSHub.logo(s)}<div class="ft-id"><strong>${s.code}</strong><span>${esc(s.name)}</span></div><div class="ft-px" data-ft-live-px>${fmt(s.price)} ${changeText(s)}</div></div>`;
     if (variant === 'mobile' && k.tab !== 'Fast') return `<div class="ft ft-mobile" data-ft-key="${key}" data-ft-code="${code}">${head}<div class="empty"><strong>Form ${k.tab.toLowerCase()} standar</strong><p>Tab ini memakai tiket order biasa. Fast Trade ada di tab Fast.</p><button class="btn ${k.tab === 'Beli' ? 'buy' : 'sell'}" data-ft-ticket="${k.tab === 'Beli' ? 'Buy' : 'Sell'}">Buka tiket ${k.tab.toLowerCase()}</button></div></div>`;
     const lotBad = k.err === 'lot';
-    const controls = `<div class="ft-controls"><div class="hub-seg ft-mode" role="group" aria-label="Mode transaksi">${['Reguler', 'Intraday'].map(m => `<button class="${k.mode === m ? 'active' : ''}" data-ft-mode="${m}" title="${m === 'Intraday' ? 'Ditutup di hari yang sama (label simulasi)' : 'Order reguler'}">${m}</button>`).join('')}</div>
+    const controls = `<div class="ft-controls"><label class="ft-market">Market ${orderMarketSelect('ft-market-'+key,k.market,'data-ft-market')}</label><div class="hub-seg ft-mode" role="group" aria-label="Mode transaksi">${['Reguler', 'Intraday'].map(m => `<button class="${k.mode === m ? 'active' : ''}" data-ft-mode="${m}" title="${m === 'Intraday' ? 'Ditutup di hari yang sama (label simulasi)' : 'Order reguler'}">${m}</button>`).join('')}</div>
       <div class="ft-lot ${lotBad ? 'bad' : ''}"><label for="ft-lot-${key}">Lot</label><button data-ft-lot-step="-1" aria-label="Kurangi lot">−</button><input id="ft-lot-${key}" data-ft-lot inputmode="numeric" placeholder="Min. 1" value="${esc(String(k.lot))}" aria-invalid="${lotBad}"><button data-ft-lot-step="1" aria-label="Tambah lot">+</button></div></div>`;
     const msg = lotBad ? { tone: 'err', text: 'Isi jumlah lot terlebih dahulu.' } : k.msg;
     const body = !k.loaded
@@ -197,22 +197,22 @@
     if (!lot) { k.err = 'lot'; k.sel = null; refresh(); document.getElementById('ft-lot-' + c.key)?.focus(); return; }
     k.lot = lot;
     if (side === 'Sell' && T().available(state, code) < 1) { k.sel = null; k.msg = { tone: 'err', text: `Anda tidak memiliki saham ${code} yang tersedia untuk dijual (tersedia 0 lot).` }; refresh(); return; }
-    const error = T().validate(state, stocks, { code, side, price, lot });
+    const error = T().validate(state, stocks, { code, side, price, lot, market:k.market });
     if (error) {
       const need = price * lot * 100 * (1 + T().fee('Buy'));
       k.sel = null; k.msg = { tone: 'err', text: side === 'Buy' && /buying power/i.test(error) ? `Batas transaksi tidak cukup: butuh ${rp(need)}, tersedia ${rp(Math.max(0, limit()))}.` : side === 'Sell' ? `Lot jual melebihi saham tersedia (${fmt(T().available(state, code))} lot).` : error };
       refresh(); return;
     }
-    k.sel = { side, price };
+    k.sel = { side, price, market:k.market };
     if (!settings.confirm) return send(c);
     refresh();
   }
   function send(c) {
     const { k, code } = c; if (!k.sel || disabled()) return;
-    const { side, price } = k.sel, lot = validLot(k);
+    const { side, price, market } = k.sel, lot = validLot(k);
     k.busy = { kind: 'send' }; refresh();
     later(600, () => {
-      const ord = createOrder({ code, side, price, lot, expiry: 'DAY', mode: k.mode, channel: 'Fast Trade' });
+      const ord = createOrder({ code, side, price, lot, market, expiry: 'DAY', mode: k.mode, channel: 'Fast Trade' });
       persist(); k.busy = null; k.sel = null;
       k.msg = ord.status === 'Filled' ? { tone: 'ok', text: `Order sudah match: ${side === 'Buy' ? 'beli' : 'jual'} ${fmt(lot)} lot ${code} @${fmt(price)}.` } : { tone: 'ok', text: `Order berhasil dibuat: ${side === 'Buy' ? 'beli' : 'jual'} ${fmt(lot)} lot @${fmt(price)} · menunggu match.` };
       toast(k.msg.text); refresh();
@@ -292,6 +292,7 @@
   });
   document.addEventListener('change', e => {
     const c = ctx(e.target);
+    if(c&&e.target.matches('[data-ft-market]')){c.k.market=e.target.value;c.k.sel=null;refresh();return}
     const s = e.target.closest('[data-ft-setting]'); if (!s) return;
     settings[s.dataset.ftSetting] = s.checked; save(); refresh();
   });

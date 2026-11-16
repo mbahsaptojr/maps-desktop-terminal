@@ -77,8 +77,7 @@
     });
     const visible = series.filter(s => !hidden.has(s.code));
     const legend = series.map(s => `<span class="ba-legend ${hidden.has(s.code) ? 'off' : ''}"><button data-ba-toggle-series="${s.code}" aria-pressed="${!hidden.has(s.code)}"><i style="background:${s.color}"></i>${s.code}</button><button class="ba-chip-x" data-ba-remove-series="${s.code}" aria-label="Remove ${s.code} from chart">${icon('x')}</button></span>`).join('');
-    const addable = stocks.filter(s => !symbols.includes(s.code));
-    const add = symbols.length < 8 ? `<label class="hub-select"><span class="sr-only">Add symbol</span><select data-ba-add-series aria-label="Add symbol to chart"><option value="">+ Add symbol</option>${addable.map(s => `<option>${s.code}</option>`).join('')}</select></label>` : '<span class="hub-note">Maximum 8 series</span>';
+    const add = symbols.length < 8 ? `<span class="ba-stock-picker" data-ba-series-slot>${MAPSStockPicker.trigger('','Add symbol to chart','data-ba-add-series')}</span>` : '<span class="hub-note">Maximum 8 series</span>';
     const sideTable = (list, side) => {
       const p = side === 'b' ? 'B' : 'S';
       const mid = side === 'b' ? 'topbuy' : 'topsell';
@@ -96,8 +95,16 @@
   }
 
   // ---------- Stock Activity ----------
+  const stockHistoryKey='maps-broker-stock-search-v1';
+  let stockHistory={};try{stockHistory=JSON.parse(localStorage.getItem(stockHistoryKey)||'{}')||{};if(typeof stockHistory!=='object'||Array.isArray(stockHistory))stockHistory={}}catch{}
+  if(stocks.some(s=>s.code===stockHistory.selectedStock))v.stock=stockHistory.selectedStock;
+  function openStockSearch(mode){
+    const add=mode==='series',slot=app.querySelector(add?'[data-ba-series-slot]':'[data-ba-stock-slot]'),attr=add?'data-ba-add-series':'data-ba-stock-search',label=add?'Add symbol to chart':'Search Broker stock';
+    MAPSStockPicker.open({id:'broker-'+mode,slot,label,caption:add?'Broker Activity':'Stock Activity',getCode:()=>add?'':v.stock,getRecent:()=>Array.isArray(stockHistory[mode])?stockHistory[mode]:[],setRecent:codes=>{stockHistory[mode]=codes;try{localStorage.setItem(stockHistoryKey,JSON.stringify(stockHistory))}catch{toast('Recent searches could not be saved.')}},restore:()=>MAPSStockPicker.trigger(add?'':v.stock,label,attr),filter:add?s=>!(v.series||'').split(',').includes(s.code):null,onSelect:(code,remember)=>{remember();if(add)setSeries([...(v.series||'').split(',').filter(Boolean),code]);else{v.stock=code;stockHistory.selectedStock=code;try{localStorage.setItem(stockHistoryKey,JSON.stringify(stockHistory))}catch{}v.$onChange('stock');H.rerender()}}});
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('[data-ba-stock-search]'))openStockSearch('stock');else if(e.target.closest('[data-ba-add-series]'))openStockSearch('series')});
   function stockHeader(s) {
-    return `<div class="ba-stock-head">${logo(s)}<div><div class="hub-row"><strong>${s.code}</strong><span class="tag">${esc(s.sector)}</span></div><span class="hub-note">${esc(s.name)}</span></div><div class="ba-stock-price">${H.changeCell(s)}<small>Simulated quote · broker history below is fixed</small></div><label class="hub-select"><span class="sr-only">Stock</span><select data-hub-select="ba.stock" aria-label="Select stock">${stocks.map(x => `<option ${x.code === s.code ? 'selected' : ''}>${x.code}</option>`).join('')}</select></label><button class="btn small" data-hub-stock="${s.code}">${icon('ellipsis')}Actions</button></div>`;
+    return `<div class="ba-stock-head">${logo(s)}<div><div class="hub-row"><strong>${s.code}</strong><span class="tag">${esc(s.sector)}</span></div><span class="hub-note">${esc(s.name)}</span></div><div class="ba-stock-price">${H.changeCell(s)}<small>Simulated quote · broker history below is fixed</small></div><span class="ba-stock-picker" data-ba-stock-slot>${MAPSStockPicker.trigger(s.code,'Search Broker stock','data-ba-stock-search')}</span><button class="btn small" data-hub-stock="${s.code}">${icon('ellipsis')}Actions</button></div>`;
   }
   function brokerTotals(code, days) {
     return H.brokers.map(b => ({ b, a: H.aggregate(b.code, code, days, filters()) }));
@@ -106,12 +113,10 @@
     const selected = [...new Set(v.flowBrokers.split(',').filter(code => H.broker(code)))];
     const intraday = days.length === 1, times = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','13:30','14:00','14:30','15:00','15:30','16:00'];
     const labels = intraday ? times : days.map(d => dateFmt(d, {day:'2-digit',month:'short'}));
-    const endPrice = H.closeOn(s.code, days.at(-1));
-    const price = intraday ? (() => { const prev = H.closeOn(s.code,H.tradingDays(2,days[0])[0]); return times.map((_,i) => prev+(endPrice-prev)*i/(times.length-1)); })() : days.map(d => H.closeOn(s.code,d));
     const rows = selected.map((code,i) => ({code,b:H.broker(code),color:PALETTE[(i+1)%PALETTE.length],a:H.aggregate(code,s.code,days,filters())}));
     const series = rows.map(row => { const cells=days.map(d=>H.cell(row.code,s.code,d,filters())); const values=intraday?M.intraday(metric(row.a,'b')-metric(row.a,'s'),times.length, times.map((_,i)=>rand(s.code+row.code+i,0.2,1))):M.cumulative(cells,v.basis);return {code:row.code,color:row.color,values}; });
     const all = brokerTotals(s.code,days), totals=M.totals(all.map(r=>r.a)), gross=totals.bVal+totals.sVal;
-    const charts = `<div class="ba-flow"><div class="ba-axis-label">Price</div>${H.fitChart([{values:price,color:'var(--text)',name:s.code}],{minH:115,labels,ariaLabel:'Price in selected period',format:x=>fmt(x)})}<div class="ba-axis-label">Cumulative net ${v.basis==='Volume'?'lot':'value'}</div>${series.length?H.fitChart(series,{minH:175,zero:true,labels,ariaLabel:'Cumulative broker flow',format:unit}):empty('Add a broker to compare flow')}</div>`;
+    const charts = `<div class="ba-flow"><div class="ba-axis-label">Cumulative net ${v.basis==='Volume'?'lot':'value'}</div>${series.length?H.fitChart(series,{minH:175,zero:true,labels,ariaLabel:'Cumulative broker flow',format:unit}):empty('Add a broker to compare flow')}</div>`;
     const amounts = `<div class="ba-flow-table"><div class="hub-row ba-sub"><strong>Selected-period totals</strong><span class="hub-note">${H.periodRange(v.period).label}</span></div><div class="table-wrap"><table class="data hub-table ba-flow-totals"><thead><tr><th>Broker</th><th>Buy Val</th><th>Sell Val</th><th>Net Val</th><th>Net Lot</th><th>B.Avg</th><th>S.Avg</th><th>Share</th></tr></thead><tbody>${rows.map(row=>`<tr data-flow-broker="${row.code}"><td><span class="ba-flow-code"><i style="background:${row.color}"></i><button class="link-btn" data-ba-open-broker="${row.code}" title="${esc(row.b.name)}">${row.code}</button></span></td><td>${compact(row.a.bVal)}</td><td>${compact(row.a.sVal)}</td><td class="${tone(row.a.nVal)}" data-net-value="${row.a.nVal}">${row.a.nVal>0?'+':''}${compact(row.a.nVal)}</td><td class="${tone(row.a.nLot)}" data-net-lot="${row.a.nLot}">${row.a.nLot>0?'+':''}${compact(row.a.nLot)}</td><td>${priceText(row.a.bAvg)}</td><td>${priceText(row.a.sAvg)}</td><td>${gross?fmt((row.a.bVal+row.a.sVal)/gross*100,1):'0'}%</td></tr>`).join('')}</tbody><tfoot><tr><td>All ${all.length}</td><td>${compact(totals.bVal)}</td><td>${compact(totals.sVal)}</td><td colspan="4"></td><td>100%</td></tr></tfoot></table></div></div>`;
     const chips=rows.map(row=>`<span class="ba-legend"><span><i style="background:${row.color}"></i>${row.code} <b class="${tone(metric(row.a,'b')-metric(row.a,'s'))}">${unit(metric(row.a,'b')-metric(row.a,'s'))}</b></span><button class="ba-chip-x" data-ba-flow-remove="${row.code}" aria-label="Remove ${row.code}">${icon('x')}</button></span>`).join('');
     const add=selected.length<6?`<label class="hub-select"><span class="sr-only">Add broker</span><select data-ba-flow-add aria-label="Add broker"><option value="">+ Broker</option>${H.brokers.filter(b=>!selected.includes(b.code)).map(b=>`<option value="${b.code}">${b.code} · ${esc(b.name)}</option>`).join('')}</select></label>`:'<span class="hub-note">6 brokers selected</span>';
@@ -210,7 +215,6 @@
     if (v.pickerOpen && !t.closest('.ba-picker')) { v.pickerOpen = ''; H.rerender(); }
   });
   document.addEventListener('change', e => {
-    if (e.target.matches('[data-ba-add-series]') && e.target.value) setSeries([...(v.series || '').split(',').filter(Boolean), e.target.value]);
     if (e.target.matches('[data-ba-flow-add]') && e.target.value) { const list = v.flowBrokers.split(',').filter(Boolean); if (list.length >= 6) { toast('Compare at most 6 brokers.'); return; } v.flowBrokers = [...list, e.target.value].join(','); H.rerender(); }
   });
   function refreshList() { const ul = document.getElementById('ba-broker-list'); if (ul) { ul.innerHTML = brokerList(); icons(); ul.querySelector('.hot')?.scrollIntoView({ block: 'nearest' }); document.getElementById('ba-broker-q')?.setAttribute('aria-activedescendant',brokerMatches().length?'ba-opt-'+brokerMatches()[pickIndex].code:''); } }
