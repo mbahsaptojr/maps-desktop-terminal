@@ -46,9 +46,9 @@
     ]),
     t('charts', 'workspace', 'Charts and technical analysis', 'Stock selection, periods, chart type, indicators and technical summaries.', 'trading', 'coverage', [
       s('Select the chart stock', 'Use the Price chart stock selector to choose its stock. Linked panels in the same setup follow the selection; comparison layouts retain their other stocks.', '[data-widget-type="chart"] [data-wm-search]', click('[data-widget-type="chart"] [data-wm-search]')),
-      s('Time periods', 'Change the chart period to inspect illustrative price history. Volume and the moving average remain in the panel.', '[data-wm-frame]', click('[data-wm-frame]')),
-      s('Chart presentation', 'Switch chart presentation using the chart type control. Price history is illustrative, even when a dated last-price snapshot is available.', '[data-widget-type="chart"] [data-action="chart-mode"]', click('[data-widget-type="chart"] [data-action="chart-mode"]')),
-      s('Indicators', 'Open the existing indicator controls to choose overlays. Hover a chart to inspect the plotted point and its values.', '[data-widget-type="chart"] [data-action="indicators"]', click('[data-widget-type="chart"] [data-action="indicators"]')),
+      s('Time periods', 'Choose daily, weekly or monthly candles. The free TradingView IDX widget provides end-of-day data; it does not provide real-time intraday prices.', '[data-wm-frame]', click('[data-wm-frame]')),
+      s('Chart presentation', 'Use the chart-style menu inside TradingView to change the presentation. TradingView supplies this chart data separately from MAPS simulated quotes and orders. Choose Next when you are ready.', '[data-widget-type="chart"] .wm-tv-slot'),
+      s('Indicators', 'Use Indicators inside the TradingView toolbar to add studies, and the left toolbar for drawings. These controls belong to the embedded chart. Choose Next to continue.', '[data-widget-type="chart"] .wm-tv-slot'),
       s('Technical panel', 'The Technical widget provides moving averages and indicator details for its selected stock. Use its Daily or other analysis timeframe controls independently of the chart.', '[data-widget-type="technical"]', click('[data-analysis-frame]'), { closeDialog:true }),
       s('Give charts more room', 'Maximize a chart or resize its edges to inspect it more closely. Restore returns to the existing canvas layout.', '[data-widget-type="chart"] [data-wm-max]', click('[data-widget-type="chart"] [data-wm-max]'))
     ]),

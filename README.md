@@ -198,3 +198,13 @@ The bundled Yahoo Finance quotes were retrieved through Firecrawl on 12 November
 Do not add credentials to client files or commit environment files. `.openai/hosting.json` belongs to the existing Sites publication and is not required by Vercel.
 
 News shows related-stock tags in both the list and article view. Click a ticker to filter demo articles, or search by code. General stories without a specific issuer show Market-wide. Ticker associations are illustrative metadata for fictional articles, not real issuer announcements.
+
+### Workspace TradingView charts
+
+Workspace Price chart panels use the official TradingView Advanced Chart Widget. MAPS header stock selection maps to `IDX:<ticker>` and is the only symbol selector, so the chart stays aligned with its panel. Daily, weekly and monthly candle buttons recreate only that chart; native TradingView indicators and drawing tools remain available. Dark/light theme, panel resize, maximize and multiple chart panels are supported. Other app charts retain their existing implementation.
+
+IDX widget data is **end-of-day (EOD)**, not real-time intraday data. Chart quotes come from TradingView and are separate from MAPS simulated quotes, account balances and orders. Availability is controlled by TradingView; unsupported instruments are reported by the hosted widget. The widget is an external embed, not a broker connection, and does not submit orders. Branding and the attribution link remain visible.
+
+The embed script is inserted asynchronously after rendering. Supported browsers use state-preserving `moveBefore` when the app redraws, retaining the iframe and in-widget analysis during unrelated changes, resize and maximize. Older browsers may reload the iframe on an app redraw. Symbol, interval or theme changes intentionally recreate it. Chart toolbar changes inside TradingView are not synchronized back to MAPS or saved in workspace snapshots; the MAPS header symbol/interval and workspace geometry remain persisted. A blocked embed shows Retry chart and Open on TradingView rather than simulated replacement data.
+
+References: [official embed integration](https://www.tradingview.com/widget-docs/tutorials/iframe/build-page/widget-integration/), [IDX EOD availability](https://www.tradingview.com/widget-docs/markets/asia-pacific/). Test with `node verify-tradingview-e2e.cjs` (deterministic external-script fixture) and separately smoke-check the real hosted widget.
