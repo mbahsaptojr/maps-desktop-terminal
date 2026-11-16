@@ -11,7 +11,7 @@
  function dispose(entry){clearTimeout(entry.timer);entry.observer?.disconnect();entry.host.remove()}
  function create(slot,options){
   const host=document.createElement('div');host.className='wm-tv-host tradingview-widget-container';host.dataset.symbol=options.symbol;
-  host.innerHTML='<div class="tradingview-widget-container__widget wm-tv-chart"></div><div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener noreferrer" target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div><div class="wm-tv-status" role="status"><span>Loading '+options.symbol+' chart from TradingView…</span></div>';
+  host.innerHTML='<div class="tradingview-widget-container__widget wm-tv-chart"></div><div class="wm-tv-status" role="status"><span>Loading '+options.symbol+' chart from TradingView…</span></div>';
   slot.appendChild(host);
   const entry={host,options};
   const fail=()=>{if(!host.isConnected)return;host.dataset.loadState='error';const status=host.querySelector('.wm-tv-status');status.innerHTML='<strong>TradingView could not load</strong><span>Check your connection or allow TradingView, then retry.</span><button class="btn" type="button" data-tv-retry>Retry chart</button><a target="_blank" rel="noopener noreferrer" href="https://www.tradingview.com/chart/?symbol='+encodeURIComponent(options.symbol)+'">Open on TradingView</a>';status.hidden=false;host.querySelector('[data-tv-retry]').onclick=()=>{const current=host.parentElement,key=current.dataset.tvKey;dispose(entry);charts.set(key,create(current,options))}};
