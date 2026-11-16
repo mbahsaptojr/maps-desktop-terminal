@@ -14,14 +14,10 @@
     return `<svg class="demo-login-code" viewBox="0 0 40 40" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><rect width="40" height="40" fill="#fff"/><path d="${cells}" fill="#19191a"/>${finders.map(([x,y])=>`<rect x="${x+4}" y="${y+4}" width="7" height="7" fill="#19191a"/><rect x="${x+5}" y="${y+5}" width="5" height="5" fill="#fff"/><rect x="${x+6}" y="${y+6}" width="3" height="3" fill="#19191a"/>`).join('')}</svg><span class="demo-login-logo" aria-hidden="true"><img src="assets/maps-logo.png" alt=""></span>`;
   }
   function globe() {
-    const planes=Array.from({length:8},(_,i)=>{
-      const nodes=Array.from({length:24},(_,n)=>{const a=n*Math.PI/12;return {x:300+260*Math.cos(a),y:300+260*Math.sin(a)};});
-      return `<svg class="login-globe-plane" viewBox="0 0 600 600" style="--meridian:${i*22.5}deg"><circle cx="300" cy="300" r="260"/>${nodes.map((p,n)=>{const q=nodes[(n+3)%24];return `<path d="M${p.x} ${p.y}L${q.x} ${q.y}"/><circle class="login-globe-node" cx="${p.x}" cy="${p.y}" r="3.3"/>`;}).join('')}</svg>`;
-    }).join('');
-    return `<div class="login-globe" aria-hidden="true"><div class="login-globe-network">${planes}</div></div>`;
+    return '<div class="login-globe" aria-hidden="true"><canvas id="maps-connected-globe"></canvas></div>';
   }
   function page() {
-    return `<main class="demo-login-page" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding"><div class="login-brand-copy"><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="63"><p class="login-service">Mirae Asset Portfolio Service</p></div><h2 class="login-tagline">Your World<br>of Wealth</h2>${globe()}<div class="login-navy-strip" aria-hidden="true"></div></section><section class="login-panel">${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}<div class="login-panel-content"><span class="login-demo-badge"><i aria-hidden="true"></i>Simulated demo</span><h1 id="login-page-title" tabindex="-1">Welcome to<br>MAPS Desktop</h1><p class="login-intro">Your markets. Your portfolio.<br>All in one workspace.</p><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-demo-login>Login with User ID ${icon('arrow-right')}</button><p class="login-demo-note">Product demonstration only.<br>No credentials or real authentication.</p></div></section></main>`;
+    return `<main class="demo-login-page" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel">${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}<div class="login-panel-content"><span class="login-demo-badge"><i aria-hidden="true"></i>Simulated demo</span><h1 id="login-page-title" tabindex="-1">Welcome to<br>MAPS Desktop</h1><p class="login-intro">Your markets. Your portfolio.<br>All in one workspace.</p><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-demo-login>Login with User ID ${icon('arrow-right')}</button><p class="login-demo-note">Product demonstration only.<br>No credentials or real authentication.</p></div></section></main>`;
   }
   function clearTutorialRequest() {
     tutorialRequest=null;window.dispatchEvent(new Event('maps-demo-login-dismissed'));
@@ -58,9 +54,10 @@
       state.page='login';history.replaceState({mapsGuidePage:'login'},'','#login');
     }
     const login=state.page==='login';
+    window.MAPSLoginGlobe?.destroy();
     if(tutorialRequest&&!login)clearTutorialRequest();
     document.body.classList.toggle('demo-login-open',login);
-    if(login){app.innerHTML=page();icons();window.MAPSTradingView?.afterRender();}else baseRender();
+    if(login){app.innerHTML=page();icons();window.MAPSLoginGlobe?.mount();window.MAPSTradingView?.afterRender();}else baseRender();
   };
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}

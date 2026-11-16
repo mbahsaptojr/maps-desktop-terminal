@@ -208,3 +208,7 @@ IDX widget data is **end-of-day (EOD)**, not real-time intraday data. Chart quot
 The embed script is inserted asynchronously after rendering. Supported browsers use state-preserving `moveBefore` when the app redraws, retaining the iframe and in-widget analysis during unrelated changes, resize and maximize. Older browsers may reload the iframe on an app redraw. Symbol, interval or theme changes intentionally recreate it. Chart toolbar changes inside TradingView are not synchronized back to MAPS or saved in workspace snapshots; the MAPS header symbol/interval and workspace geometry remain persisted. A blocked embed shows Retry chart and Open on TradingView rather than simulated replacement data.
 
 References: [official embed integration](https://www.tradingview.com/widget-docs/tutorials/iframe/build-page/widget-integration/), [IDX EOD availability](https://www.tradingview.com/widget-docs/markets/asia-pacific/). Test with `node verify-tradingview-e2e.cjs` (deterministic external-script fixture) and separately smoke-check the real hosted widget.
+
+### Login branding reference
+
+The left login panel follows [MERP Alternative 1](https://merp-masi-login.masi-8874.chatgpt.site/?lang=en). `dist/login-globe.js` ports that site's original seeded particle/orbit renderer, with mount/unmount cleanup for MAPS navigation. MAPS branding, Spoqa, the 70/30 desktop split and the entire right login panel are retained. Reduced motion renders a static globe; hidden documents pause animation. Visual evidence and scope are recorded in `design-qa.md`.
