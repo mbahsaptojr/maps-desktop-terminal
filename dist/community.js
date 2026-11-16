@@ -115,7 +115,7 @@
     } else {
       main = `<div class="cm-cats"><div class="hub-chips">${['Ideas', 'Reports', 'Predictions', 'Polling', 'Insider', 'Chart'].map(c => `<button class="chip ${c === sv.cat ? 'active' : ''}" data-hub-set="st.cat" data-value="${c}">${c}</button>`).join('')}</div><label class="hub-select"><span class="sr-only">Feed source</span><select data-st-audience aria-label="Feed source">${['Trending', 'Followed', 'All', 'People', 'Watchlist'].map(a => `<option ${a === sv.audience ? 'selected' : ''}>${a}${a === 'Watchlist' && audienceLists.length ? ` (${audienceLists.length})` : ''}</option>`).join('')}</select></label></div>` + (list.map(card).join('') || H.empty('No posts match', sv.audience === 'Watchlist' ? 'No posts mention stocks in the selected watchlists.' : 'Try another category or source.', 'messages-square'));
     }
-    return `<div class="hub-page cm-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Stream</h1><p>Community ideas, reports, predictions and research in one place.</p></div>${H.demoTag('DEMO COMMUNITY')}</header><div class="cm-stream">${composer()}
+    return `<div class="hub-page cm-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Stream</h1></div>${H.demoTag('DEMO COMMUNITY')}</header><div class="cm-stream">${composer()}
       <div class="tabs hub-tabs cm-main-tabs">${['Stream', 'News', 'Research'].map(t => `<button class="tab ${t === sv.main ? 'active' : ''}" data-hub-set="st.main" data-value="${t}">${t}</button>`).join('')}<div class="grow"></div><button class="icon-btn small ${sv.searchOpen ? 'is-on' : ''}" data-st-search aria-label="Search Stream">${icon('search')}</button></div>
       ${sv.searchOpen ? `<label class="pf-search cm-search">${icon('search')}<input id="st-q" type="search" placeholder="Search Stream" value="${esc(sv.q)}" aria-label="Search Stream"></label>` : ''}<div class="cm-feed" data-keep-scroll="cm-feed-${sv.main}">${main}</div></div></div></div>`;
   }
@@ -169,7 +169,7 @@
   function chat() {
     // Auto-share: post a card for each new simulated order to chats that opted in.
     if (state.orders.length > lastOrderCount) { const fresh = state.orders.slice(0, state.orders.length - lastOrderCount); convos.filter(c => c.autoShare).forEach(c => fresh.forEach(o => c.msgs.push({ from: 'me', order: { side: o.side, code: o.code, lot: o.lot, price: o.price, status: o.status }, t: Date.now(), st: 'sent' }))); lastOrderCount = state.orders.length; }
-    return `<div class="hub-page ch-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Chat</h1><p>Talk with other investors without leaving your trading workspace.</p></div>${H.demoTag('DEMO · LOCAL ONLY')}</header><div class="ch-layout"><aside class="panel ch-side">${chatList()}</aside><section class="panel ch-room">${room()}</section></div></div></div>`;
+    return `<div class="hub-page ch-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Chat</h1></div>${H.demoTag('DEMO · LOCAL ONLY')}</header><div class="ch-layout"><aside class="panel ch-side">${chatList()}</aside><section class="panel ch-room">${room()}</section></div></div></div>`;
   }
   function scrollChat() { const b = document.getElementById('ch-body'); if (b) b.scrollTop = b.scrollHeight; }
   function send(text, extra = {}) {

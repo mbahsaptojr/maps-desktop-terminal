@@ -122,7 +122,7 @@
       const badge = H.hash('susp' + s.code) % 23 === 0 && l.id === 'portfolio' ? '<span class="tag wl-badge">SUSPEND</span>' : '';
       return `<button class="stock-row wl-row ${state.stock === s.code ? 'active' : ''} ${complete ? 'complete' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}${s.code}${badge}</strong><small>${esc(s.name)}</small>${complete ? `<small>Vol ${esc(s.volume)} · Val ${esc(s.value)}</small>` : ''}</span></span>${complete ? H.sparkline(H.closes(s.code).slice(-20), { w: 54, h: 20 }) : ''}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
     }).join('') : `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${l.id === 'portfolio' ? 'Holdings appear here after your first buy.' : 'Add your favorite stocks and monitor them here.'}</span>${g ? `<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>` : ''}</div>`;
-    return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div><p class="wl-foot">${rows.length} stocks · ${sortLabel} · right-click a stock for more</p></section>`;
+    return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
 
   // Modal used by the shared stock menu and by Screener “Add to Watchlist”.

@@ -38,7 +38,6 @@
 .ma-subtotal>span:first-child{margin-right:auto;font-weight:500}
 .ma-subtotal>strong{font-weight:500}
 .ma-subtotal small{font-weight:400;color:inherit;font-size:10px}
-.ma-table-note{padding:10px 16px;font-size:10px;color:var(--secondary);border-top:1px solid var(--border)}
 .ma-chart-caption{padding:0 18px;color:var(--secondary);font-size:10px}
 .ma-allocation .allocation{padding:18px}
 .ma-allocation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
