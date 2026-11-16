@@ -8,7 +8,7 @@ The new-tab picker and Browse gallery share search, All/Templates/Saved filters 
 
 Workspace search sits in the header action row, immediately left of Create workspace on a new tab or New workspace in Browse. It remains beside the action on narrow screens without overflowing. Library tabs and trading-style filters stay below the header.
 
-After edits, adding/removing widgets, or moving/resizing panels, switching to another template offers Save & continue, Keep draft & continue, or Cancel. The Save field is prefilled with the current template/workspace name and is editable. Saving records a named snapshot before continuing; keeping a draft preserves the changes locally without forcing a name. Switching away from or closing an edited template tab uses the same protection. Explicit Save on a template also allows editing its default name.
+After edits, adding/removing widgets, or moving/resizing panels, switching to another template offers Cancel, Exit without saving, or Save workspace. The Save field is prefilled with the current template/workspace name and is editable. Saving records a named snapshot before continuing; Exit without saving discards edits and restores the last clean workspace state. Switching away from or closing an edited template tab uses the same protection. Explicit Save on a template also allows editing its default name.
 
 | Template | Panels and behavior |
 | --- | --- |
