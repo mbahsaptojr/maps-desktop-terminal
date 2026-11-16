@@ -45,7 +45,6 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .workspace-tab-name{overflow:hidden;text-overflow:ellipsis}
 .workspace-tab svg{width:17px;height:17px}
 .workspace-tab-badge{font-size:10px;line-height:1;padding:6px 8px;border-radius:5px;background:var(--subtle);color:var(--secondary);flex-shrink:0}
-.workspace-tab.active .workspace-tab-badge{background:var(--canvas);color:var(--orange);font-weight:700}
 .tab-close{height:28px;width:28px;display:grid;place-items:center;border-radius:5px;color:var(--secondary);flex-shrink:0}
 .tab-close svg{width:14px;height:14px}
 .unsaved-mark{width:5px;height:5px;background:var(--orange);border-radius:50%;flex-shrink:0}
