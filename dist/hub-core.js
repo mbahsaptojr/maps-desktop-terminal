@@ -165,8 +165,9 @@
     return `<svg class="hub-spark ${t}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}"/></svg>`;
   }
   // Multi-series line chart with optional zero line and x labels.
-  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v) } = {}) {
+  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null } = {}) {
     const all = series.flatMap(s => s.values);
+    if(Array.isArray(domain)) all.push(...domain);
     if (zero) all.push(0);
     const sc = scale(all, h - 18, 10);
     const ticks = [sc.max, (sc.max + sc.min) / 2, sc.min];
@@ -177,7 +178,7 @@
       const fill = area ? `<path d="${d} L${w} ${h - 18} L0 ${h - 18} Z" class="hub-area" style="fill:${s.color}"/>` : '';
       return `${fill}<path d="${d}" class="hub-line" style="stroke:${s.color}"/>`;
     }).join('');
-    const n = labels.length, xl = n ? [0, Math.floor(n / 2), n - 1].map(i => `<text x="${n > 1 ? i / (n - 1) * w : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
+    const n = labels.length, xl = n ? [...new Set([0, Math.floor(n / 2), n - 1])].map(i => `<text x="${n > 1 ? i / (n - 1) * w : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
     return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}">${grid}${zeroLine}${paths}${xl}</svg>`;
   }
   // A chart that sizes itself to its container (so pages can fit the screen without
@@ -208,7 +209,7 @@
     const n = Math.max(...spec.series.map(s => s.values.length)); if (n < 2) return;
     const r = el.getBoundingClientRect(), w = r.width, h = r.height;
     const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / w)) * (n - 1)), x = i / (n - 1) * w;
-    const all = spec.series.flatMap(s => s.values); if (spec.opts.zero) all.push(0);
+    const all = spec.series.flatMap(s => s.values); if(Array.isArray(spec.opts.domain)) all.push(...spec.opts.domain); if (spec.opts.zero) all.push(0);
     const sc = scale(all, h - 18, 10), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
     hideTip(el);
     const line = document.createElement('div'); line.className = 'hub-tip-line'; line.style.left = x + 'px'; el.appendChild(line);
@@ -289,6 +290,7 @@
   const maxed = {};
   const isMax = (scope, id) => maxed[scope] === id;
   const anyMax = scope => !!maxed[scope];
+  const clearMax = scope => { maxed[scope] = null; };
   function maxButton(scope, id, label = 'panel') {
     const on = isMax(scope, id);
     return `<button class="icon-btn small hub-max-btn" data-hub-max="${scope}:${id}" aria-pressed="${on}" aria-label="${on ? 'Restore' : 'Maximize'} ${esc(label)}" title="${on ? 'Restore (Esc)' : 'Maximize'}">${icon(on ? 'minimize-2' : 'maximize-2')}</button>`;
@@ -391,6 +393,6 @@
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
     INVESTORS, MARKETS, closes, closeOn, cell, aggregate, active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
-    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax, fullscreenButton
+    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax, clearMax, fullscreenButton
   };
 })();

@@ -1,0 +1,142 @@
+/* Broker Analysis reads as a document, rather than squeezing every panel into one viewport. */
+#workspace:has(.ba-page){display:block;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--strong) var(--canvas)}
+.ba-page{display:block;flex:none;height:auto;min-height:100%;color-scheme:dark}
+body[data-theme=light] .ba-page{color-scheme:light}
+.ba-page>.content-page{display:block;flex:none;min-height:0;padding:18px 24px 32px;max-width:1920px;margin:0 auto}
+.ba-page .hub-heading{margin:0 0 20px;align-items:center}
+.ba-page .hub-heading>div{display:block}
+.ba-page .hub-heading h1{font-size:22px}
+.ba-page .hub-heading p{display:block;margin:6px 0 0;font-size:12px;line-height:1.6}
+.ba-page .hub-note{font-size:11px;line-height:1.65;margin-top:10px}
+.ba-page .ba-main-tabs{margin-bottom:16px}
+.ba-page .ba-filters{padding:12px 0;margin-bottom:16px;gap:14px;border-bottom:1px solid var(--border)}
+.ba-page .ba-period{flex-wrap:wrap;gap:10px}
+.ba-page .ba-filter-options{flex-wrap:wrap;gap:10px}
+.ba-page .hub-select select{height:34px;font-size:12px;max-width:100%}
+.ba-page .hub-seg button{padding:6px 10px;font-size:12px;white-space:nowrap}
+.ba-page .ba-range{font-size:12px}
+.ba-page .ba-stock-head{padding:14px 16px;margin-bottom:18px;gap:14px}
+.ba-page .ba-stock-price{font-size:17px;text-align:right}
+.ba-stock-price>small{display:block;font-size:10px;font-weight:400;color:var(--secondary);margin-top:4px}
+.ba-page .ba-grid{display:grid;flex:none;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:none;gap:18px;align-items:start}
+.ba-page .ba-card{grid-column:span 6;min-width:0;min-height:0;overflow:hidden;align-self:start}
+.ba-page .ba-card.ba-wide{grid-column:span 8}
+.ba-page .ba-card[data-ba-panel=broker-summary]{grid-column:span 4}
+.ba-page .ba-card[data-ba-panel=ownership]{grid-column:1/-1}
+.ba-page .panel-header{height:auto;min-height:48px;padding:10px 16px;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.ba-page .panel-header .hub-row{margin-left:auto;flex-wrap:wrap}
+.ba-page .panel-header .panel-title{font-size:14px;white-space:normal;line-height:1.5}
+.ba-page .ba-card-body{display:block;flex:none;min-height:0;overflow:visible;padding:16px}
+.ba-page .ba-flow-wrap{display:block;flex:none}
+.ba-page .ba-flow-main{display:block}
+.ba-page .ba-flow{display:block;min-height:0;flex:none}
+.ba-page .ba-flow .hub-fit:first-of-type{flex:none}
+.ba-page .ba-axis-label{font-size:11px;margin:6px 0 10px}
+.ba-page .ba-axis-label:not(:first-child){margin-top:16px}
+.ba-page .ba-flow-table{overflow:visible;min-width:0;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.ba-page .ba-flow-table .ba-sub{justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.ba-page .ba-flow-table .ba-sub .hub-note{margin:0}
+.ba-page .table-wrap{max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--strong) transparent}
+.ba-page table.data th,.ba-page table.data td{font-size:12px;padding:11px 9px;font-variant-numeric:tabular-nums}
+.ba-page table.data th{font-size:11px;font-weight:500;white-space:nowrap}
+.ba-page table.data th:first-child,.ba-page table.data td:first-child{text-align:left}
+.ba-page .ba-flow-totals{min-width:600px}
+.ba-page .ba-two.compact{gap:18px;margin-top:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ba-page .ba-summary-table td,.ba-page .ba-summary-table th{padding:11px 5px;font-size:11px}
+.ba-page .ba-sub{font-size:12px;font-weight:600;margin:0 0 12px}
+.ba-page .ba-gauge{padding:8px 2px 4px}
+.ba-page .ba-gauge-labels{font-size:10px;margin:8px 0 12px}
+.ba-page .ba-gauge>strong{font-size:16px;line-height:1.5}
+.ba-method{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);font-size:11px;color:var(--secondary);line-height:1.7}
+.ba-method summary{cursor:pointer;color:var(--body)}
+.ba-method p{margin-top:8px}
+.ba-context{font-size:11px;line-height:1.6;color:var(--secondary);margin:0 0 14px}
+.ba-distribution{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
+.ba-distribution ol{list-style:none;margin:0;padding:0}
+.ba-distribution li{display:grid;grid-template-columns:28px minmax(32px,1fr) 78px;gap:10px;align-items:center;min-height:49px;font-size:12px;border-bottom:1px solid var(--grid)}
+.ba-distribution li strong{font-size:12px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.ba-distribution-track{height:10px;border-radius:3px;background:var(--subtle);overflow:hidden}
+.ba-distribution-track>span{display:block;height:100%;min-width:1px;border-radius:3px}
+.ba-type-legend{display:flex;flex-wrap:wrap;gap:18px;margin:20px 0 4px;font-size:11px;color:var(--secondary)}
+.ba-type-legend>span{display:flex;align-items:center;gap:6px}
+.ba-type-legend i{width:8px;height:8px;display:inline-block;border-radius:50%}
+.ba-daily-toolbar,.ba-calendar-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.ba-daily-toolbar .ba-context,.ba-calendar-heading .hub-note{margin:0}
+.ba-calendar-heading strong{font-size:13px}
+.ba-page .ba-cal{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.ba-page .ba-cal-cell{min-height:68px;padding:7px 8px;font-size:11px;min-width:0;background:var(--surface);border:1px solid var(--border);gap:4px}
+.ba-page .ba-cal-cell.blank{border-color:transparent;background:transparent}
+.ba-page .ba-cal-cell.outside{color:var(--secondary);opacity:.65;background:var(--subtle)}
+.ba-page .ba-cal-cell.has.up{background:var(--up-bg);border-color:transparent}
+.ba-page .ba-cal-cell.has.down{background:var(--down-bg);border-color:transparent}
+.ba-page .ba-cal-cell b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ba-page .ba-cal-cell small{font-size:10px;color:var(--secondary);overflow-wrap:anywhere}
+.ba-page .ba-cal-dow span{font-size:11px;padding:0 0 8px}
+.ba-page .ba-cal-sum{margin:18px 0 0;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;padding:8px 0}
+.ba-page .ba-cal-sum dd{font-size:15px;padding-top:6px}
+.ba-page .ba-cal-sum dt{font-size:10px;white-space:normal}
+.ba-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;font-size:11px;color:var(--secondary)}
+.ba-page .ba-own-tabs{flex-shrink:0;padding:0 16px;gap:24px;overflow-x:auto}
+.ba-source-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--secondary);line-height:1.7;margin:0 0 18px}
+.ba-source-note .tag{font-size:9px;white-space:nowrap}
+.ba-page .ba-holders{margin:0 0 18px;gap:0}
+.ba-page .ba-holders li{grid-template-columns:minmax(150px,1fr) minmax(80px,300px) 68px;gap:20px;min-height:65px;border-bottom:1px solid var(--border);padding:12px 0}
+.ba-holder-identity strong{font-size:12px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.ba-page .ba-holder-identity small{display:block;margin:4px 0 0;font-size:11px}
+.ba-page .ba-holders b{font-size:13px;font-variant-numeric:tabular-nums}
+.ba-holding-values{display:flex;gap:40px;margin-bottom:20px}
+.ba-holding-values>div{display:flex;flex-direction:column;gap:8px}
+.ba-holding-values span{font-size:12px;color:var(--secondary)}
+.ba-holding-values strong{font-size:24px;font-weight:500}
+.ba-page .ba-holder-counts{max-width:none}
+.ba-page .ba-holder-counts td{padding:16px 12px;font-size:13px}
+.ba-page .ba-picker{margin:0 0 18px;flex-wrap:wrap}
+.ba-page .ba-search{height:38px;width:300px;max-width:100%}
+.ba-page .ba-pop{top:calc(100% + 8px);width:min(520px,calc(100vw - 135px));max-width:100%;z-index:60;padding:12px}
+.ba-page .ba-pop-head{flex-wrap:wrap;gap:10px;margin-bottom:4px}
+.ba-page .ba-pop-head .hub-seg{margin-left:auto}
+.ba-page .ba-pop-head .hub-seg button{font-size:11px;padding:6px 8px}
+.ba-page .ba-pop-list{max-height:min(380px,55vh);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--strong) transparent}
+.ba-page .ba-pop-list li button{display:grid;grid-template-columns:16px 30px minmax(0,1fr) 64px;gap:12px;min-height:54px;padding:10px 8px;align-items:center}
+.ba-page .ba-pop-list li .ba-radio{display:block;flex:0 0 16px;width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;aspect-ratio:1;border-radius:50%;box-sizing:border-box}
+.ba-page .ba-pop-list .ba-broker-name{font-size:12px;line-height:1.5;white-space:normal}
+.ba-page .ba-pop-list .tag{justify-self:end;font-size:10px}
+.ba-page .ba-chart-panel{flex:none;min-height:0;margin-bottom:18px}
+.ba-page .ba-chart{display:block;flex:none;min-height:0;padding:18px 16px 0}
+.ba-page .ba-chart>.hub-fit{height:280px}
+.ba-page .content-page>.ba-two{display:grid;flex:none;grid-template-rows:auto;align-items:start;gap:18px}
+.ba-page .ba-rank .table-wrap{flex:none;max-height:none}
+.ba-page .ba-grid.hub-maxed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+.ba-page .ba-grid.hub-maxed>.is-max{min-height:60vh}
+.ba-page .is-max .ba-flow .hub-fit{height:220px}
+.ba-page button:focus-visible,.ba-page select:focus-visible,.ba-page input:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media(max-width:1280px){.ba-page .ba-card.ba-wide{grid-column:1/-1}.ba-page .ba-card[data-ba-panel=broker-summary]{grid-column:span 6}.ba-page .ba-card[data-ba-panel=broker-daily-activity]{grid-column:1/-1}.ba-page .ba-card[data-ba-panel=ownership]{grid-column:1/-1}.ba-page .ba-flow-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.ba-page .ba-flow-table{margin:0;border:0;padding:0}.ba-page .ba-flow-totals{min-width:550px}}
+@media(max-width:900px){.ba-page>.content-page{padding:16px 14px 24px}.ba-page .ba-grid{display:flex;flex-direction:column;gap:16px}.ba-page .ba-card{width:100%}.ba-page .ba-flow-wrap{display:block}.ba-page .ba-flow-table{margin-top:16px}.ba-page .ba-pop{width:min(520px,calc(100vw - 95px));max-width:none}.ba-page .hub-heading{align-items:flex-start}.ba-page .hub-heading h1{font-size:20px}.ba-page .hub-heading>div{min-width:0}.ba-page .hub-heading>.tag{font-size:9px;flex-shrink:0}.ba-page .ba-stock-head>div:nth-child(2){min-width:120px}.ba-page .ba-stock-price{margin-left:auto}.ba-page .ba-stock-price>small{max-width:180px;line-height:1.5}.ba-page .ba-holders li{gap:10px;grid-template-columns:minmax(100px,1fr) minmax(45px,120px) 60px}}
+@media(max-width:560px){.ba-page .hub-heading{flex-wrap:wrap}.ba-page .ba-filters,.ba-page .ba-filter-options{align-items:flex-start}.ba-page .ba-range{display:block;width:100%;font-size:11px}.ba-page .ba-cal{gap:3px}.ba-page .ba-cal-cell{padding:5px 3px;min-height:63px;font-size:10px}.ba-page .ba-cal-cell b{font-size:10px}.ba-page .ba-cal-cell small{font-size:9px}.ba-page .ba-card-body{padding:12px}.ba-page .ba-cal-sum dd{font-size:12px}.ba-page .ba-distribution{gap:18px;grid-template-columns:1fr}.ba-page .ba-distribution li{grid-template-columns:28px minmax(32px,1fr) 78px}.ba-page .ba-two.compact{gap:10px}.ba-page .ba-summary-table td,.ba-page .ba-summary-table th{padding:10px 3px;font-size:10px}.ba-page .ba-stock-price{width:100%;text-align:left;margin:0}.ba-page .ba-stock-price>small{max-width:none}.ba-page .ba-pop-list li button{gap:8px;grid-template-columns:16px 28px minmax(0,1fr) 54px}.ba-page .ba-pop-head .hub-seg{margin-left:0}.ba-page .ba-own-tabs{gap:18px}.ba-page .ba-holders li{grid-template-columns:minmax(100px,1fr) 58px}.ba-page .ba-holders .ba-bar{display:none}}
+
+@media(max-width:760px){body:has(.ba-page) .prototype-watermark{display:none}}
+
+/* Keep the adjacent cards in aligned columns, instead of leaving holes under short cards. */
+@media(min-width:1281px){
+ .ba-page .ba-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:"flow summary" "flow distribution" "daily ownership";grid-template-rows:auto auto auto;gap:16px;align-items:start}
+ .ba-page .ba-card.ba-wide{grid-area:flow;align-self:stretch}
+ .ba-page .ba-card[data-ba-panel=broker-summary]{grid-area:summary}
+ .ba-page .ba-card[data-ba-panel=broker-distribution]{grid-area:distribution}
+ .ba-page .ba-card[data-ba-panel=broker-daily-activity]{grid-area:daily}
+ .ba-page .ba-card[data-ba-panel=ownership]{grid-area:ownership}
+ .ba-page .ba-card.ba-wide .ba-card-body{display:flex;flex:1;flex-direction:column}
+ .ba-page .ba-card.ba-wide .ba-flow-wrap,.ba-page .ba-card.ba-wide .ba-flow-main{display:flex;flex:1;flex-direction:column}
+ .ba-page .ba-card.ba-wide .ba-flow{display:flex;flex:1;flex-direction:column;min-height:335px}
+ .ba-page .ba-card.ba-wide .ba-flow .hub-fit{flex:1}
+ .ba-page .ba-distribution{gap:18px}
+ .ba-page .ba-distribution li{grid-template-columns:25px minmax(22px,1fr) 68px;gap:8px;min-height:40px}
+ .ba-page .ba-distribution li strong{font-size:11px}
+ .ba-page .ba-grid.hub-maxed{display:block}
+ .ba-page .ba-grid.hub-maxed>.is-max{width:100%;min-height:0}
+ .ba-page .ba-grid.hub-maxed>.is-max .ba-flow{min-height:440px}
+}
+@media(min-width:901px) and (max-width:1280px){
+ .ba-page .ba-card[data-ba-panel=broker-daily-activity],.ba-page .ba-card[data-ba-panel=ownership]{grid-column:span 6}
+ .ba-page .ba-flow-wrap{display:block}
+ .ba-page .ba-flow-table{margin-top:16px}
+}

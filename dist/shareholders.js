@@ -246,5 +246,5 @@
   }, { passive: false });
   document.addEventListener('dblclick', e => { if (!e.target.closest('[data-sh-svg]') || e.target.closest('[data-sh-node]')) return; reset(); render(); });
 
-  window.MAPSShareholders = { panel, ensure, composition: code => data ? composition(code) : null, owns: code => data ? owns(code) : [], loaded: () => !!data, colors: COLORS, relations: id => data ? relations(id) : [] };
+  window.MAPSShareholders = { panel, ensure, composition: code => data ? composition(code) : null, owns: code => data ? owns(code) : [], loaded: () => !!data, status: () => ({loading:!!pending,error,date:data?.date||null}), colors: COLORS, relations: id => data ? relations(id) : [] };
 })();

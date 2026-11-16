@@ -16,6 +16,17 @@ const original={id:'a',type:'chart',x:0,y:0,w:6,h:6},neighbor={id:'b',type:'char
 const constrained=ctx.resolveGeometry(layout,original,requested,'resize',original);assert.equal(constrained.w,6);assert.equal(JSON.stringify(neighbor),before);
 const o={x:3,y:4,w:5,h:8},d={minW:3,minH:4};const west=ctx.resizeBox(o,'w',-2,0,d);assert.equal(west.x,1);assert.equal(west.x+west.w,8);const north=ctx.resizeBox(o,'n',0,-2,d);assert.equal(north.y,2);assert.equal(north.y+north.h,12);const east=ctx.resizeBox(o,'e',20,0,d);assert.equal(east.x+east.w,12);const small=ctx.resizeBox(o,'nw',20,20,d);assert.equal(small.w,3);assert.equal(small.h,4);const south=ctx.resizeBox(o,'s',0,3,d);assert.equal(south.h,11);
 console.log('Passed 50 scenarios / 600 additions: fixed neighbors on add, Markets-style insertion in both directions, preserved mixed panel sizes and stocks, collision-free placement, drop bounds, blocked resize, edge anchoring and independent height.');
+{
+ const widgets=[{id:'chart',type:'chart',code:'BMRI',x:0,y:0,w:6,h:9},{id:'book',type:'orderbook',code:'BMRI',x:6,y:0,w:3,h:6},{id:'fund',type:'financials',code:'BMRI',x:8,y:9,w:4,h:8}],layout={widgets},before=JSON.stringify(layout);
+ for(let x=0;x<=8;x++)for(let y=9;y<30;y++){
+  const drop=ctx.workspaceDrop(layout,'fund',x,y);assert(drop.valid);assert.equal(drop.kind,'move');assert.equal(drop.rect.x,x);assert.equal(drop.rect.y,y);
+  assert.equal(JSON.stringify(drop.widgets.filter(w=>w.id!=='fund')),JSON.stringify(widgets.filter(w=>w.id!=='fund')),'Empty-space move leaves all neighbors fixed');
+ }
+ const blocked=ctx.workspaceDrop(layout,'chart',9,0);assert.equal(blocked.valid,false);assert.equal(blocked.kind,'blocked');assert.equal(JSON.stringify(blocked.widgets),JSON.stringify(widgets),'A gap too narrow does not relocate the panel elsewhere');
+ const inserted=ctx.workspaceDrop(layout,'chart',6,0,'book');assert.equal(inserted.kind,'insert');assert.equal(inserted.valid,true);
+ const empty=ctx.workspaceDrop(layout,'fund',0,9);assert.equal(empty.rect.x,0,'Leaving an occupied target restores the original layout before placing in the gap');assert.equal(JSON.stringify(layout),before,'Every hover is calculated without mutating the original layout');
+ console.log('Passed 189 empty-grid positions, stationary neighbors, blocked small gaps and immutable insertion previews.');
+}
 vm.runInContext(s.slice(s.indexOf('function migrateStatementLayout('),s.indexOf('let store;try{')),ctx);
 const legacy={widgets:[{id:'c',type:'chart',x:0,y:0,w:8,h:9},{id:'f',type:'financials',x:8,y:0,w:4,h:8},{id:'s',type:'statements',x:8,y:8,w:4,h:8},{id:'n',type:'notes',x:0,y:9,w:8,h:7,notes:'Keep this private research text.'}]};
 const top=JSON.stringify(legacy.widgets.slice(0,2));ctx.migrateStatementLayout(legacy);
