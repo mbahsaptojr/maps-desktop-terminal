@@ -18,6 +18,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
   const sessions=JSON.parse(sessionStorage.getItem('maps-workspace-sessions')||'{}');sessions[research.id]={stock:'BBCA'};sessions[custom.id]={stock:'BMRI'};sessionStorage.setItem('maps-workspace-sessions',JSON.stringify(sessions));
  });
  await page.reload();await report().locator('.fund-report-table').waitFor();
+ assert.equal(await widget('legacy-chart').locator('.wm-symbol-trigger span').textContent(),'BMRI','Legacy single-stock setup migrates to the upstream BMRI default');await choose('legacy-report','BBCA');await report().locator('.fund-statement-heading h3').getByText('Laporan Keuangan · BBCA',{exact:true}).waitFor();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('maps-workspaces-v2'))),layout=saved.layouts.find(l=>l.id==='legacy-research');
  assert.equal(layout.widgets.length,3);assert.equal(layout.archivedNotes[0].notes,'Draft research text: do not delete.');assert.equal(saved.snapshots['legacy-research'].archivedNotes[0].notes,'Previously saved research text.');
  assert(saved.layouts.every(l=>!l.widgets.some(w=>w.type==='notes')));assert(Object.values(saved.snapshots).every(l=>!l.widgets.some(w=>w.type==='notes')));
@@ -46,9 +47,9 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
  // Scroll inside the table; its headers stay visible and the rest of the widget stays in place.
  const scroll=await report().locator('.fund-report-table').evaluate(el=>({height:el.clientHeight,scrollHeight:el.scrollHeight}));assert(scroll.height>=90);assert(scroll.scrollHeight>scroll.height);
  await report().locator('.fund-report-table').evaluate(el=>el.scrollTop=el.scrollHeight);assert(await report().locator('thead th').first().isVisible());
- // Each widget follows its own selected symbol, independent of Chart, Fundamental and Research.
+ // The financial report follows its linked setup; filters remain per widget.
  await choose('legacy-report','BMRI');await report().locator('.fund-statement-heading h3').getByText('Laporan Keuangan · BMRI',{exact:true}).waitFor();
- assert.equal(await widget('legacy-chart').locator('.wm-symbol-trigger span').textContent(),'BBCA');assert.equal(await widget('legacy-fundamental').locator('.wm-symbol-trigger span').textContent(),'BBCA');
+ assert.equal(await widget('legacy-chart').locator('.wm-symbol-trigger span').textContent(),'BMRI');assert.equal(await widget('legacy-fundamental').locator('.wm-symbol-trigger span').textContent(),'BMRI');
  const bmri=read('BMRI');assert.equal(await report().locator('thead th').nth(1).textContent(),bmri.reports['income-annual'].periods[0]);
  await report().locator('[data-report-kind="cashflow"]').click();await report().locator('[data-report-frequency="quarterly"]').click();await act('save').click();
  await page.reload();await report().locator('.fund-report-table').waitFor();assert.equal(await report().locator('.wm-symbol-trigger span').textContent(),'BMRI');assert.equal(await report().locator('[data-report-kind="cashflow"]').getAttribute('class'),'active');assert.equal(await report().locator('[data-report-frequency="quarterly"]').getAttribute('class'),'active');
@@ -76,5 +77,5 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
  while(await page.locator('[data-wm-close]').count()){await page.locator('[data-wm-close]').first().click();const keep=page.locator('[data-wm-action="skip-workspace-save"]');if(await keep.count())await keep.click()}
  await page.locator('[data-action="layout-launcher"]').click();await page.locator('[data-wm-launch-tab="widgets"]').click();await page.locator('[data-wm-add="statements"]').click();await page.getByRole('button',{name:'Close dialog',exact:true}).click();
  const untitled=page.locator('[data-widget-type="statements"]');await untitled.getByRole('button',{name:'Resize Laporan keuangan from right',exact:true}).press('ArrowLeft');await act('save').click();await page.reload();assert((await page.locator('[data-widget-type="statements"]').getAttribute('style')).includes('span 11'),'New catalog workspace preserves custom report geometry on its first reload');
- assert.deepEqual(errors,[]);console.log('Passed Notes removal/retention across saved layouts, snapshots and catalog; full-width migration; all six statement datasets; units/search/raw dialogs; independent widget stocks/filters; Save/reload/restore/resize/maximize; workspace switching, new template, both themes and responsive scrolling; zero runtime errors.');
+ assert.deepEqual(errors,[]);console.log('Passed Notes removal/retention across saved layouts, snapshots and catalog; full-width migration; all six statement datasets; units/search/raw dialogs; linked setup stocks and independent widget filters; Save/reload/restore/resize/maximize; workspace switching, new template, both themes and responsive scrolling; zero runtime errors.');
 })().catch(async error=>{console.error(error);if(page){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/workspace-reports-failure.png',fullPage:true}).catch(()=>{})}process.exitCode=1}).finally(async()=>{await browser?.close();server?.kill()});
