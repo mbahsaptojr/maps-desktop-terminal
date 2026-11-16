@@ -1,5 +1,5 @@
 'use strict';
-// Pure account operations shared by the ticket, matrix and demo-fill control.
+// Pure account operations shared by order tickets and the demo-fill control.
 ((root)=>{
  const open=o=>['Open','Partial'].includes(o.status);
  const fee=side=>side==='Buy'?.0015:.0025;
