@@ -41,7 +41,8 @@
 .learning-step-meta{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--secondary)}.learning-step-meta span:first-child{max-width:80%}
 .learning-tooltip .learning-missing{padding:10px;border-radius:8px;background:rgba(245,130,32,.12);color:var(--text);font-size:12px}
 .learning-tour-links{display:flex;justify-content:space-between;gap:12px;margin:12px 0}.learning-tour-links button{border:0;background:transparent;color:#ed790e;cursor:pointer;padding:3px 0;font-size:12px}
-.learning-tour-controls{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:14px}
+.learning-tour-controls{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:14px}
+.learning-tour-navigation{display:flex;align-items:center;gap:8px;margin-left:auto}
 .learning-resume{position:fixed;bottom:44px;right:16px;display:flex;align-items:center;gap:12px;padding:14px;max-width:calc(100vw - 32px);box-shadow:0 6px 28px #0003;pointer-events:auto;color:var(--text);background:var(--surface)}
 .learning-resume small{display:block;color:var(--secondary);font-size:11px;line-height:1.5;margin-top:4px}.learning-resume strong{font-size:13px}
 @container learning-content (max-width:960px){.learning-topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.learning-tutorial{align-items:flex-start}.learning-card-actions{flex-direction:column}}

@@ -43,16 +43,16 @@
     draw();clearTimeout(timer);timer=setTimeout(()=>{if(active&&!paused&&generation===token){target(s.target)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});schedule();}},350);
     portal.querySelector('.learning-tooltip')?.focus({preventScroll:true});
   }
-  function withLogin(launch) {
+  function withLogin(launch,intent) {
     if(MAPSDemoLogin.isLoggedIn()){launch();return;}
     if(pendingLogin)return;
     if(state.page!=='guide')MAPSGuide.open();
-    pendingLogin=launch;portal.replaceChildren();MAPSDemoLogin.show();
+    pendingLogin=launch;portal.replaceChildren();MAPSDemoLogin.show({tutorial:intent});
   }
-  function start(id,restart=false) {
+  function start(id,restart=false,savedStep) {
     const t=tutorials.find(t=>t.id===id);if(!t)return;
-    const p=progress(id),index=restart||p.status==='Completed'?0:p.step;
-    withLogin(()=>{returnFocus=document.activeElement;active=id;paused=false;records[id]={status:'In Progress',step:index};save();showStep();});
+    const p=progress(id),index=Number.isInteger(savedStep)?Math.max(0,Math.min(t.steps.length-1,savedStep)):restart||p.status==='Completed'?0:p.step;
+    withLogin(()=>{returnFocus=document.activeElement;active=id;paused=false;records[id]={status:'In Progress',step:index};save();showStep();},{id,step:index});
   }
   function move(delta) {
     const t=tutorial();if(!t)return;
@@ -78,10 +78,10 @@
     const t=tutorial(),p=progress(active),s=step();
     if(paused) {portal.innerHTML=`<aside class="learning-resume panel" aria-label="Paused tutorial"><div><strong>Tutorial paused</strong><small>${esc(t.title)} · Step ${p.step+1} of ${t.steps.length}</small></div><button class="btn primary small" data-tour="resume">Resume</button><button class="btn small" data-tour="exit">Exit</button></aside>`;return;}
     const missing=!target(s.target);
-    portal.innerHTML=`<div class="learning-dimmer ${missing?'no-target':''}"></div><div class="learning-spotlight" aria-hidden="true"></div><section class="learning-tooltip panel" role="region" tabindex="-1" aria-label="Tutorial step" aria-live="polite"><div class="learning-step-meta"><span>${esc(t.title)}</span><span>${p.step+1} / ${t.steps.length}</span></div><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p>${missing?'<p class="learning-missing" role="status">This control is unavailable in the current view or layout. You can open it yourself, or use Next / Skip Step. Saved configurations are left as they are.</p>':''}<div class="learning-tour-links"><button data-tour="learn">Learn More</button><button data-tour="exit">Exit Tutorial</button></div><div class="learning-tour-controls"><button class="btn small" data-tour="previous" ${p.step===0?'disabled':''}>Previous</button><button class="btn small" data-tour="skip">Skip Step</button><button class="btn primary small" data-tour="${p.step===t.steps.length-1?'finish':'next'}">${p.step===t.steps.length-1?'Finish':'Next'}</button></div></section>`;position();
+    portal.innerHTML=`<div class="learning-dimmer ${missing?'no-target':''}"></div><div class="learning-spotlight" aria-hidden="true"></div><section class="learning-tooltip panel" role="region" tabindex="-1" aria-label="Tutorial step" aria-live="polite"><div class="learning-step-meta"><span>${esc(t.title)}</span><span>${p.step+1} / ${t.steps.length}</span></div><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p>${missing?'<p class="learning-missing" role="status">This control is unavailable in the current view or layout. You can open it yourself, or use Next / Skip Step. Saved configurations are left as they are.</p>':''}<div class="learning-tour-links"><button data-tour="learn">Learn More</button><button data-tour="exit">Exit Tutorial</button></div><div class="learning-tour-controls"><button class="btn small" data-tour="skip">Skip Step</button><div class="learning-tour-navigation"><button class="btn small" data-tour="previous" ${p.step===0?'disabled':''}>Previous</button><button class="btn primary small" data-tour="${p.step===t.steps.length-1?'finish':'next'}">${p.step===t.steps.length-1?'Finish':'Next'}</button></div></div></section>`;position();
   }
   function afterRender() {
-    if(pendingLogin&&state.page!=='guide')pendingLogin=null;
+    if(pendingLogin&&!['guide','login'].includes(state.page))pendingLogin=null;
     if(!active||paused||preparing||pendingAction)return;
     if(state.page!==(step().page||tutorial().page)){pause();return;}schedule();
   }
@@ -108,7 +108,7 @@
   for(const type of ['click','input','change'])window.addEventListener(type,expected,true);
   portal.addEventListener('click',e=>{
     const action=e.target.closest('[data-tour]')?.dataset.tour;if(!action)return;
-    if(action==='exit')stop();else if(action==='resume')withLogin(()=>{paused=false;showStep();});
+    if(action==='exit')stop();else if(action==='resume')withLogin(()=>{paused=false;showStep();},{id:active,step:progress(active).step});
     else if(action==='previous')move(-1);
     else if(action==='skip'&&progress(active).step===tutorial().steps.length-1)stop();
     else if(action==='next'||action==='skip')move(1);
@@ -116,7 +116,9 @@
     else if(action==='learn'){const id=step().reference||tutorial().reference;pause();MAPSGuide.openReference(id);}
   });
   window.addEventListener('keydown',e=>{if(active&&!paused&&e.key==='Escape'){e.preventDefault();pause();}});
-  window.addEventListener('maps-demo-login',()=>{const launch=pendingLogin;pendingLogin=null;if(launch&&state.page==='guide')launch();});
+  const restoredIntent=location.hash==='#login'&&history.state?.mapsTutorialLogin;
+  if(restoredIntent&&tutorials.some(t=>t.id===restoredIntent.id)&&Number.isInteger(restoredIntent.step))pendingLogin=()=>start(restoredIntent.id,false,restoredIntent.step);
+  window.addEventListener('maps-demo-login',event=>{const launch=pendingLogin;pendingLogin=null;if(launch&&state.page==='guide'){event.preventDefault();launch();}});
   window.addEventListener('maps-demo-login-dismissed',()=>{pendingLogin=null;if(active&&paused)draw();});
   window.addEventListener('maps-demo-logout',stop);
   window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,true);

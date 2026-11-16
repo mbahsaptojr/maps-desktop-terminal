@@ -91,6 +91,6 @@
   }
   window.addEventListener('popstate',restore);
   window.addEventListener('hashchange',()=>{if(parseRoute())restore();});
-  window.MAPSGuide={page,open:()=>open(),openReference:id=>open('reference',id),afterRender,articles};
+  window.MAPSGuide={page,open:()=>open(),openReference:id=>open('reference',id),afterRender,articles,snapshot:()=>({...view}),restoreView:snapshot=>{view={...snapshot};state.page='guide';render();}};
   if(parseRoute()){view=parseRoute();state.page='guide';history.replaceState({...history.state,mapsGuidePage:'guide'},'',location.href);render();}
 })();
