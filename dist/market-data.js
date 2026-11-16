@@ -29,5 +29,32 @@ function validate(snapshot,expectedCodes=[]){
  return {schemaVersion:1,source:REQUIRED_SOURCE,fetchedVia:'Firecrawl',retrievedAt,quotes};
 }
 function activate(stocks,snapshot){const base={mode:'demo',source:'Demonstration dataset',retrievedAt:null,quoteCount:0,error:null,prepared:true};if(snapshot===null||snapshot===undefined)return base;try{const valid=validate(snapshot,stocks.map(s=>s.code)),map=new Map(valid.quotes.map(q=>[q.code,q]));for(const s of stocks)Object.assign(s,map.get(s.code));return {...base,mode:'snapshot',source:REQUIRED_SOURCE,retrievedAt:valid.retrievedAt,quoteCount:stocks.length}}catch(error){return {...base,error:error.message}}}
-root.MAPSMarketData={validate,activate,compact};
+// The universe file (tools/import-market-universe.py) is the price reference and the list of
+// every available stock. It updates the curated sample stocks in place (keeping their sector
+// labels) and appends every other listed company. Open/high/low are not in the source, so they
+// are estimated from the previous close and the last price and flagged ohlcEstimated.
+function applyUniverse(stocks,universe,previous){
+ if(!universe||universe.schemaVersion!==1||!Array.isArray(universe.rows)||!Array.isArray(universe.fields))return previous;
+ const idx=Object.fromEntries(universe.fields.map((f,i)=>[f,i])),byCode=new Map(stocks.map(s=>[s.code,s]));
+ const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+ let added=0,updated=0;
+ for(const row of universe.rows){
+  const code=row[idx.code],price=num(row[idx.price]);if(typeof code!=='string'||!price||price<=0)continue;
+  const change=num(row[idx.change])??0,prev=Math.max(1,Math.round(price/(1+change)));
+  const volume=num(row[idx.volume]),cap=num(row[idx.marketCap]),value=volume===null?null:volume*price;
+  const roe=num(row[idx.roe]),dy=num(row[idx.dividendYield]);
+  const fields={price,prev,open:prev,high:Math.max(price,prev),low:Math.min(price,prev),ohlcEstimated:true,
+   volumeRaw:volume,volume:compact(volume),valueRaw:value,value:compact(value),valueBasis:value===null?'unavailable':'estimated',
+   cap:compact(cap),marketCapRaw:cap,pe:num(row[idx.pe]),pb:num(row[idx.pb]),roe:roe===null?null:Math.round(roe*1000)/10,
+   dividendYield:dy===null?null:dy*100,industry:row[idx.industry]||null,epsTTM:num(row[idx.epsTTM]),
+   revenueTTM:num(row[idx.revenueTTM]),netIncomeTTM:num(row[idx.netIncomeTTM]),debtToEquity:num(row[idx.debtToEquity]),
+   quoteAsOf:universe.retrievedAt,quoteRetrievedAt:universe.retrievedAt,quoteSource:'StockAnalysis.com',
+   sourceUrl:'https://stockanalysis.com/quote/idx/'+code+'/',delayMinutes:null,yahooSymbol:code+'.JK'};
+  const existing=byCode.get(code);
+  if(existing){Object.assign(existing,fields);updated++}
+  else{stocks.push({code,name:String(row[idx.name]||code).replace(/^PT\s+/,'').replace(/\s+Tbk\.?$/i,''),sector:row[idx.sector]||'Other',...fields});added++}
+ }
+ return {mode:'universe',source:'StockAnalysis.com',retrievedAt:universe.retrievedAt,quoteCount:updated+added,updated,added,sourceFile:universe.sourceFile,error:null,prepared:true};
+}
+root.MAPSMarketData={validate,activate,applyUniverse,compact};
 })(typeof window==='undefined'?globalThis:window);

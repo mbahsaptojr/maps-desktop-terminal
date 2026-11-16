@@ -1,0 +1,396 @@
+'use strict';
+/*
+ * Shared foundation for the Stockbit-reference modules (Markets, Broker Analysis,
+ * Stream, Chat, E-IPO). Everything here is deterministic demo data derived from the
+ * bundled `stocks` snapshot, so the same symbol/broker/date always yields the same
+ * numbers across panels. Nothing here is a live feed or a recommendation.
+ */
+(() => {
+  // ---------- deterministic randomness ----------
+  function hash(text) {
+    let h = 2166136261;
+    for (const ch of String(text)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    let a = typeof seed === 'number' ? seed >>> 0 : hash(seed);
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = (seed, min = 0, max = 1) => min + rng(seed)() * (max - min);
+
+  // ---------- formatting ----------
+  function compact(v, d = 1) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+    const n = Number(v), a = Math.abs(n);
+    const [div, suffix] = a >= 1e12 ? [1e12, 'T'] : a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [1, ''];
+    return (n / div).toLocaleString('en-US', { minimumFractionDigits: suffix ? d : 0, maximumFractionDigits: suffix ? d : 0 }) + suffix;
+  }
+  const signed = (v, d = 2) => (v > 0 ? '+' : '') + fmt(v, d);
+  const signedPct = (v, d = 2) => (v > 0 ? '+' : '') + fmt(v, d) + '%';
+  const tone = v => v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+  // Formatters are expensive to construct; reuse them (these run thousands of times per render).
+  const fmtCache = new Map();
+  const formatter = (locale, opts) => { const k = locale + JSON.stringify(opts); let f = fmtCache.get(k); if (!f) { f = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jakarta', ...opts }); fmtCache.set(k, f); } return f; };
+  const dateFmt = (d, opts = { day: '2-digit', month: 'short', year: 'numeric' }) => formatter('en-GB', opts).format(d);
+  const isoCache = new Map();
+  const isoDay = d => { const t = +d; let v = isoCache.get(t); if (v === undefined) { v = formatter('en-CA', {}).format(d); if (isoCache.size > 5000) isoCache.clear(); isoCache.set(t, v); } return v; };
+
+  // ---------- trading calendar ----------
+  function tradingDays(count, end = new Date()) {
+    const out = [];
+    const d = new Date(end);
+    d.setHours(12, 0, 0, 0);
+    while (out.length < count) {
+      const wd = d.getDay();
+      if (wd !== 0 && wd !== 6) out.unshift(new Date(d));
+      d.setDate(d.getDate() - 1);
+    }
+    return out;
+  }
+  const PERIODS = {
+    '1D': 1, 'Latest': 1, 'Prev Day': 1, '1W': 5, 'Last 7D': 5, '1M': 21, 'Last 1M': 21, 'This Month': null,
+    'Prev Month': null, '3M': 63, 'Last 3M': 63, 'Last 6M': 126, 'YTD': null, 'Year to Date': null, '1Y': 250, 'Last 1Y': 250
+  };
+  // Returns {days:[Date...], label:'start – end'} for a preset. Ranges are normalised trading days.
+  function periodRange(preset, end = new Date()) {
+    const all = tradingDays(260, end);
+    let days;
+    if (preset === 'Prev Day') days = all.slice(-2, -1);
+    else if (preset === 'This Month') days = all.filter(d => d.getMonth() === end.getMonth() && d.getFullYear() === end.getFullYear());
+    else if (preset === 'Prev Month') { const m = new Date(end.getFullYear(), end.getMonth() - 1, 1); days = all.filter(d => d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear()); }
+    else if (preset === 'YTD' || preset === 'Year to Date') days = all.filter(d => d.getFullYear() === end.getFullYear());
+    else days = all.slice(-(PERIODS[preset] || 1));
+    if (!days.length) days = all.slice(-1);
+    const label = days.length === 1 ? dateFmt(days[0]) : dateFmt(days[0]) + ' – ' + dateFmt(days[days.length - 1]);
+    return { days, label };
+  }
+
+  // ---------- reference data ----------
+  const brokers = [
+    ['YP', 'Mirae Asset Sekuritas Indonesia', 'Local'], ['PD', 'Indo Premier Sekuritas', 'Local'], ['XL', 'Stockbit Sekuritas Digital', 'Local'],
+    ['CC', 'Mandiri Sekuritas', 'BUMN'], ['NI', 'BNI Sekuritas', 'BUMN'], ['OD', 'BRI Danareksa Sekuritas', 'BUMN'], ['DX', 'Bahana Sekuritas', 'BUMN'],
+    ['AK', 'UBS Sekuritas Indonesia', 'Foreign'], ['BK', 'J.P. Morgan Sekuritas Indonesia', 'Foreign'], ['KZ', 'CLSA Sekuritas Indonesia', 'Foreign'],
+    ['RX', 'Macquarie Sekuritas Indonesia', 'Foreign'], ['ZP', 'Maybank Sekuritas Indonesia', 'Foreign'], ['KK', 'Phillip Sekuritas Indonesia', 'Foreign'],
+    ['LG', 'Trimegah Sekuritas Indonesia', 'Local'], ['SQ', 'BCA Sekuritas', 'Local'], ['EP', 'MNC Sekuritas', 'Local'], ['GR', 'Panin Sekuritas', 'Local'],
+    ['AZ', 'Sucor Sekuritas', 'Local'], ['MG', 'Semesta Indovest Sekuritas', 'Local'], ['CP', 'KB Valbury Sekuritas', 'Foreign']
+  ].map(([code, name, type]) => ({ code, name, type }));
+  const broker = code => brokers.find(b => b.code === code);
+  const stockBy = code => stocks.find(s => s.code === code);
+  const INVESTORS = ['All Investor', 'Foreign', 'Domestic'];
+  const MARKETS = ['All Market', 'Regular', 'Tunai', 'Nego'];
+  const MARKET_SHARE = { 'All Market': 1, Regular: 0.9, Tunai: 0.015, Nego: 0.085 };
+
+  // Daily close series that ends on the snapshot price (random walk backwards).
+  const closeCache = new Map();
+  function closes(code, count = 260) {
+    const key = code + ':' + count;
+    if (closeCache.has(key)) return closeCache.get(key);
+    const s = stockBy(code); const r = rng('close:' + code);
+    const out = new Array(count); out[count - 1] = s.price; out[count - 2] = s.prev;
+    for (let i = count - 3; i >= 0; i--) out[i] = Math.max(1, Math.round(out[i + 1] * (1 + (r() - 0.5) * 0.04)));
+    closeCache.set(key, out); return out;
+  }
+  // Close for a calendar day, aligned to the same 260-trading-day calendar.
+  let dayIndex = null;
+  function closeOn(code, day) {
+    if (!dayIndex) { dayIndex = new Map(); tradingDays(260).forEach((d, i) => dayIndex.set(isoDay(d), i)); }
+    const i = dayIndex.get(isoDay(day));
+    return Number.isInteger(i) ? closes(code)[i] : stockBy(code).price;
+  }
+
+  // The broker × stock × day cube. Every broker panel reads from here so values stay
+  // consistent between charts, rankings, summaries and the daily calendar.
+  function cell(brokerCode, code, day, filters = {}) {
+    const s = stockBy(code), b = broker(brokerCode);
+    if (!s || !b) return null;
+    const dayKey = isoDay(day);
+    const r = rng(['cube', brokerCode, code, dayKey].join(':'));
+    const affinity = rand('aff:' + brokerCode + code, 0.05, 1) ** 2;
+    const liquidity = s.valueRaw ? Math.min(6e11, s.valueRaw) : 2e9 + rand('liq:' + code, 0, 4.5e10);
+    const base = (2e8 + liquidity * 0.9) * affinity * 0.12;
+    const bias = rand('bias:' + brokerCode + code, -0.35, 0.35);
+    let bVal = base * (0.5 + r()) * (1 + bias), sVal = base * (0.5 + r()) * (1 - bias);
+    const foreignShare = b.type === 'Foreign' ? 0.92 : b.type === 'BUMN' ? 0.18 : 0.07;
+    const inv = filters.investor === 'Foreign' ? foreignShare : filters.investor === 'Domestic' ? 1 - foreignShare : 1;
+    const mk = MARKET_SHARE[filters.market || 'All Market'] ?? 1;
+    bVal *= inv * mk; sVal *= inv * mk;
+    const dayClose = closeOn(code, day);
+    const bAvg = Math.round(dayClose * (1 + (r() - 0.5) * 0.01)), sAvg = Math.round(dayClose * (1 + (r() - 0.5) * 0.01));
+    const bLot = Math.round(bVal / bAvg / 100), sLot = Math.round(sVal / sAvg / 100);
+    return { bVal, sVal, bLot, sLot, bAvg, sAvg, bFreq: Math.max(1, Math.round(bLot / (20 + r() * 80))), sFreq: Math.max(1, Math.round(sLot / (20 + r() * 80))), close: dayClose };
+  }
+  // Aggregates are deterministic, so they are memoised; the cache resets when it grows large.
+  const aggCache = new Map();
+  function aggregate(brokerCode, code, days, filters) {
+    const key = brokerCode + '|' + code + '|' + (days.length ? isoDay(days[0]) + '>' + isoDay(days[days.length - 1]) : '') + '|' + days.length + '|' + (filters?.investor || '') + '|' + (filters?.market || '');
+    const hit = aggCache.get(key); if (hit) return hit;
+    if (aggCache.size > 60000) aggCache.clear();
+    const t = { bVal: 0, sVal: 0, bLot: 0, sLot: 0, bFreq: 0, sFreq: 0 };
+    for (const d of days) { const c = cell(brokerCode, code, d, filters); if (!c) continue; for (const k in t) t[k] += c[k]; }
+    t.bAvg = t.bLot ? Math.round(t.bVal / t.bLot / 100) : null;
+    t.sAvg = t.sLot ? Math.round(t.sVal / t.sLot / 100) : null;
+    t.nVal = t.bVal - t.sVal; t.nLot = t.bLot - t.sLot;
+    aggCache.set(key, t);
+    return t;
+  }
+  // The most actively traded stocks (by price × volume). Broker-flow views rank within this set
+  // so they stay fast with the full 911-stock universe; thinly traded names rarely move broker rankings.
+  let activeCache = null;
+  function active(n = 150) {
+    if (!activeCache || activeCache.len !== stocks.length) activeCache = { len: stocks.length, list: [...stocks].sort((a, b) => (b.valueRaw || 0) - (a.valueRaw || 0) || a.code.localeCompare(b.code)) };
+    return activeCache.list.slice(0, n);
+  }
+
+  // ---------- SVG charts ----------
+  function scale(values, h, pad = 6) {
+    const finite = values.filter(Number.isFinite);
+    let min = Math.min(...finite), max = Math.max(...finite);
+    if (min === max) { min -= 1; max += 1; }
+    return { min, max, y: v => pad + (h - pad * 2) * (1 - (v - min) / (max - min)) };
+  }
+  function linePath(values, w, h, sc) {
+    const step = values.length > 1 ? w / (values.length - 1) : 0;
+    return values.map((v, i) => (i ? 'L' : 'M') + (i * step).toFixed(1) + ' ' + sc.y(v).toFixed(1)).join(' ');
+  }
+  function sparkline(values, { w = 80, h = 24, cls: c } = {}) {
+    if (!values.length) return '';
+    const sc = scale(values, h, 2), d = linePath(values, w, h, sc);
+    const t = c || tone(values[values.length - 1] - values[0]);
+    return `<svg class="hub-spark ${t}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+  }
+  // Multi-series line chart with optional zero line and x labels.
+  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v) } = {}) {
+    const all = series.flatMap(s => s.values);
+    if (zero) all.push(0);
+    const sc = scale(all, h - 18, 10);
+    const ticks = [sc.max, (sc.max + sc.min) / 2, sc.min];
+    const grid = ticks.map(t => `<line x1="0" x2="${w}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/><text x="${w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="end">${format(t)}</text>`).join('');
+    const zeroLine = zero ? `<line x1="0" x2="${w}" y1="${sc.y(0)}" y2="${sc.y(0)}" class="hub-zero"/>` : '';
+    const paths = series.map(s => {
+      const d = linePath(s.values, w, h - 18, sc);
+      const fill = area ? `<path d="${d} L${w} ${h - 18} L0 ${h - 18} Z" class="hub-area" style="fill:${s.color}"/>` : '';
+      return `${fill}<path d="${d}" class="hub-line" style="stroke:${s.color}"/>`;
+    }).join('');
+    const n = labels.length, xl = n ? [0, Math.floor(n / 2), n - 1].map(i => `<text x="${n > 1 ? i / (n - 1) * w : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
+    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}">${grid}${zeroLine}${paths}${xl}</svg>`;
+  }
+  // A chart that sizes itself to its container (so pages can fit the screen without
+  // distorting text). The placeholder is filled after render and on resize.
+  const fitSpecs = new Map(); let fitSeq = 0;
+  function fitChart(series, opts = {}) {
+    const id = 'fit' + (++fitSeq);
+    fitSpecs.set(id, { series, opts });
+    if (fitSpecs.size > 400) fitSpecs.delete(fitSpecs.keys().next().value);
+    return `<div class="hub-fit" data-fit="${id}" style="--min-h:${opts.minH || 90}px"></div>`;
+  }
+  function fillCharts(all = false) {
+    document.querySelectorAll('.hub-fit').forEach(el => {
+      const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
+      const w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
+      if (!w || !h || (!all && el.dataset.size === w + 'x' + h)) return;
+      el.dataset.size = w + 'x' + h;
+      el.innerHTML = lineChart(spec.series, { ...spec.opts, w, h }).replace('preserveAspectRatio="none"', 'preserveAspectRatio="none" width="' + w + '" height="' + h + '"');
+    });
+  }
+  // Hover read-out for self-sizing charts: a guide line, a dot per series and a tooltip with the
+  // label (date/time) and each series' value, using the chart's own number format.
+  function hideTip(el) { (el || document).querySelectorAll('.hub-tip,.hub-tip-line,.hub-tip-dot').forEach(x => x.remove()); }
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest?.('.hub-fit');
+    if (!el) { if (document.querySelector('.hub-tip')) hideTip(); return; }
+    const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
+    const n = Math.max(...spec.series.map(s => s.values.length)); if (n < 2) return;
+    const r = el.getBoundingClientRect(), w = r.width, h = r.height;
+    const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / w)) * (n - 1)), x = i / (n - 1) * w;
+    const all = spec.series.flatMap(s => s.values); if (spec.opts.zero) all.push(0);
+    const sc = scale(all, h - 18, 10), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
+    hideTip(el);
+    const line = document.createElement('div'); line.className = 'hub-tip-line'; line.style.left = x + 'px'; el.appendChild(line);
+    spec.series.forEach(s => { if (!Number.isFinite(s.values[i])) return; const d = document.createElement('div'); d.className = 'hub-tip-dot'; d.style.cssText = `left:${x}px;top:${sc.y(s.values[i])}px;background:${s.color}`; el.appendChild(d); });
+    const tip = document.createElement('div'); tip.className = 'hub-tip'; tip.setAttribute('role', 'status');
+    const label = (spec.opts.tipLabels || spec.opts.labels)?.[i];
+    tip.innerHTML = (label ? `<div class="hub-tip-label">${esc(label)}</div>` : '') + spec.series.map(s => Number.isFinite(s.values[i]) ? `<div><i style="background:${s.color}"></i>${esc(s.code || s.name || spec.opts.seriesName || '')}<b>${esc(f(s.values[i]))}</b></div>` : '').join('');
+    el.appendChild(tip);
+    const tw = tip.offsetWidth; tip.style.left = (x + 12 + tw > w ? Math.max(0, x - tw - 12) : x + 12) + 'px'; tip.style.top = '4px';
+  });
+  document.addEventListener('pointerleave', e => { if (e.target?.classList?.contains('hub-fit')) hideTip(e.target); }, true);
+  new MutationObserver(() => requestAnimationFrame(() => fillCharts())).observe(document.getElementById('app'), { childList: true, subtree: true });
+  new ResizeObserver(() => fillCharts()).observe(document.documentElement);
+  window.addEventListener('resize', () => requestAnimationFrame(() => fillCharts()));
+  const PALETTE = ['#f58220', '#4789e5', '#2fb380', '#c86bfa', '#e0b341', '#e05c60', '#3cc6d6', '#9aa5b1'];
+
+  // ---------- small UI helpers ----------
+  const seg = (name, options, active, extra = '') => `<div class="hub-seg" role="group" ${extra}>${options.map(o => `<button data-hub-set="${name}" data-value="${esc(o)}" aria-pressed="${o === active}" class="${o === active ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>`;
+  const select = (name, options, active, label) => `<label class="hub-select"><span class="sr-only">${esc(label || name)}</span><select data-hub-select="${name}" aria-label="${esc(label || name)}">${options.map(o => `<option ${o === active ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const logo = s => { const img = window.MAPSLogos?.img(s.code) || ''; return `<span class="hub-logo${img ? ' has-logo' : ''}" aria-hidden="true" style="--hue:${hash(s.code) % 360}">${esc(s.code.slice(0, 2))}${img}</span>`; };
+  const symbolCell = (s, extra = '') => `<button class="hub-symbol" data-hub-stock="${s.code}" title="Open ${s.code} actions">${logo(s)}<span><strong>${s.code}</strong>${extra}</span></button>`;
+  const changeCell = s => `<span class="${tone(pct(s))}">${fmt(s.price)} <small>${signedPct(pct(s))}</small></span>`;
+  const demoTag = (text = 'DEMO DATA') => `<span class="tag demo">${text}</span>`;
+  const empty = (title, text = '', iconName = 'inbox') => `<div class="hub-empty">${icon(iconName)}<strong>${esc(title)}</strong>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
+
+  // ---------- module state with change → render ----------
+  // Each page keeps its own view state object; `set` updates it and re-renders, keeping scroll.
+  const views = {};
+  function view(name, initial) { if (!views[name]) views[name] = { ...initial }; return views[name]; }
+  function rerender() {
+    const main = document.getElementById('workspace'), top = main?.scrollTop || 0;
+    const scrolls = [...document.querySelectorAll('[data-keep-scroll]')].map(el => [el.dataset.keepScroll, el.scrollTop, el.scrollLeft]);
+    render();
+    const m = document.getElementById('workspace'); if (m) m.scrollTop = top;
+    scrolls.forEach(([k, t, l]) => { const el = document.querySelector(`[data-keep-scroll="${k}"]`); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
+  }
+
+  // Generic setters: data-hub-set="viewName.prop" + data-value, and <select data-hub-select="viewName.prop">.
+  // Optional hooks: views[name].$onChange(prop, value) can veto/adjust before re-render.
+  function assign(path, value) {
+    const [name, prop] = path.split('.');
+    const v = views[name]; if (!v) return;
+    v[prop] = value;
+    if (typeof v.$onChange === 'function') v.$onChange(prop, value);
+    rerender();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-hub-set]');
+    if (b) { e.preventDefault(); assign(b.dataset.hubSet, b.dataset.value); }
+  });
+  document.addEventListener('change', e => {
+    const s = e.target.closest('[data-hub-select]');
+    if (s) assign(s.dataset.hubSelect, s.value);
+  });
+
+  // ---------- full screen (whole page / workspace tab) ----------
+  // Hides the sidebar, top bar and ticker and asks the browser for full screen. If the browser
+  // refuses (e.g. inside an embedded preview), the in-app focus mode still applies. Esc exits.
+  const focusOn = () => document.body.classList.contains('app-focus');
+  function fullscreenButton() {
+    const on = focusOn();
+    return `<button class="icon-btn hub-fs-btn ${on ? 'is-on' : ''}" data-hub-fullscreen aria-pressed="${on}" aria-label="${on ? 'Exit full screen' : 'Full screen'}" title="${on ? 'Exit full screen (Esc)' : 'Full screen — hide menus and use the whole screen'}">${icon(on ? 'minimize' : 'maximize')}</button>`;
+  }
+  function setFocus(on) {
+    document.body.classList.toggle('app-focus', on);
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => { /* in-app focus mode only */ });
+    if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    rerender();
+    document.querySelector('[data-hub-fullscreen]')?.focus();
+    if (on) toast('Full screen. Press Esc or the button again to exit.');
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-hub-fullscreen]')) { e.preventDefault(); setFocus(!focusOn()); } });
+  // Leaving browser full screen with Esc also leaves focus mode.
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && focusOn()) { document.body.classList.remove('app-focus'); rerender(); } });
+
+  // ---------- maximize a panel within its page ----------
+  // scope (e.g. 'mk', 'ba') -> id of the maximized panel. Escape restores.
+  const maxed = {};
+  const isMax = (scope, id) => maxed[scope] === id;
+  const anyMax = scope => !!maxed[scope];
+  function maxButton(scope, id, label = 'panel') {
+    const on = isMax(scope, id);
+    return `<button class="icon-btn small hub-max-btn" data-hub-max="${scope}:${id}" aria-pressed="${on}" aria-label="${on ? 'Restore' : 'Maximize'} ${esc(label)}" title="${on ? 'Restore (Esc)' : 'Maximize'}">${icon(on ? 'minimize-2' : 'maximize-2')}</button>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-hub-max]'); if (!b) return;
+    e.preventDefault();
+    const [scope, id] = b.dataset.hubMax.split(':');
+    maxed[scope] = maxed[scope] === id ? null : id;
+    rerender();
+    document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || document.querySelector('#overlay .modal') || document.querySelector('.hub-menu')) return;
+    const scope = Object.keys(maxed).find(k => maxed[k] && document.querySelector(`[data-hub-max^="${k}:"]`));
+    if (scope) { const id = maxed[scope]; maxed[scope] = null; rerender(); document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus(); return; }
+    // A maximized panel is restored first; the next Esc leaves in-app full screen.
+    if (focusOn() && !document.fullscreenElement) setFocus(false);
+  });
+
+  // Live character counter for the workspace "Rename Layout" dialog.
+  document.addEventListener('input', e => {
+    if (e.target.id === 'rename-close') { const c = document.getElementById('rename-count'); if (c) c.textContent = e.target.value.length + '/48'; }
+  });
+
+  // ---------- shared stock context menu ----------
+  // One reusable menu so every module routes to the same destinations with the symbol carried along.
+  const menuItems = [
+    ['Buy', 'arrow-down-left', 'buy'], ['Sell', 'arrow-up-right', 'sell'], ['Fast Trade', 'zap', 'fast'], null,
+    ['Open in workspace', 'panels-top-left', 'workspace'], ['Fundamental & reports', 'file-spreadsheet', 'research'],
+    ['Broker Summary', 'users', 'broker'], ['Stock Activity', 'chart-network', 'stock-activity'], ['Stream', 'messages-square', 'stream'], null,
+    ['Add to Watchlist', 'star', 'watch'], ['Set Price Alert', 'bell', 'alert']
+  ];
+  let menuEl = null, menuExtras = [];
+  function closeMenu() { menuEl?.remove(); menuEl = null; menuExtras = []; }
+  // `extras` = [{label, icon, run}] shown above the shared items (e.g. Pin/Remove in a watchlist).
+  function openMenu(code, anchor, extras = []) {
+    closeMenu();
+    const s = stockBy(code); if (!s) return;
+    menuExtras = extras;
+    menuEl = document.createElement('div');
+    menuEl.className = 'hub-menu'; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', code + ' actions');
+    menuEl.innerHTML = `<div class="hub-menu-head">${logo(s)}<div><strong>${s.code}</strong><span>${esc(s.name)}</span></div></div>`
+      + extras.map((x, i) => `<button role="menuitem" data-hub-extra="${i}">${icon(x.icon)}${esc(x.label)}</button>`).join('') + (extras.length ? '<hr>' : '')
+      + menuItems.map(item => item ? `<button role="menuitem" data-hub-menu="${item[2]}" data-code="${code}">${icon(item[1])}${item[0]}</button>` : '<hr>').join('');
+    document.body.appendChild(menuEl); icons();
+    const r = anchor.getBoundingClientRect(), mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
+    menuEl.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left)) + 'px';
+    menuEl.style.top = Math.max(8, r.bottom + mh + 8 > innerHeight ? r.top - mh - 4 : r.bottom + 4) + 'px';
+    menuEl.querySelector('button')?.focus();
+  }
+  const menuHandlers = {
+    buy: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Buy') : selectStock(code, true),
+    sell: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Sell') : selectStock(code, true),
+    fast: code => window.MAPSFastTrade?.open(code),
+    workspace: code => selectStock(code, true),
+    research: code => { if (window.MAPSFundamentals?.openResearch) MAPSFundamentals.openResearch(code); else { state.page = 'research'; render(); } },
+    broker: code => window.MAPSBroker?.openStock(code),
+    'stock-activity': code => window.MAPSBroker?.openStock(code),
+    stream: code => window.MAPSCommunity?.openCashtag(code),
+    watch: code => window.MAPSWatchlists ? MAPSWatchlists.promptAdd(code) : toast(code + ' added to watchlist'),
+    alert: code => {
+      const s = stockBy(code);
+      modal('Set price alert · ' + code, `<p>A local alert note for ${code}. This prototype does not monitor live prices.</p><div class="form-field"><label for="hub-alert-price">Target price · IDR</label><input id="hub-alert-price" type="number" min="1" value="${s.price}"></div>`,
+        btn('Cancel', 'close', '') + `<button class="btn primary" data-hub-alert-save="${code}">Save local alert</button>`);
+    }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-hub-alert-save]'); if (!b) return;
+    const p = Number(document.getElementById('hub-alert-price')?.value);
+    if (!Number.isFinite(p) || p <= 0) { toast('Enter a positive price.'); return; }
+    state.alerts.push({ code: b.dataset.hubAlertSave, price: p }); closeModal();
+    toast('Local alert saved for ' + b.dataset.hubAlertSave + ' at ' + fmt(p) + '. No live monitoring.');
+  });
+  document.addEventListener('click', e => {
+    const extra = e.target.closest('[data-hub-extra]');
+    if (extra) { const run = menuExtras[Number(extra.dataset.hubExtra)]?.run; closeMenu(); run?.(); return; }
+    const item = e.target.closest('[data-hub-menu]');
+    if (item) { const { hubMenu, code } = item.dataset; closeMenu(); if (item.closest('#overlay')) closeModal(); menuHandlers[hubMenu]?.(code); return; }
+    const trigger = e.target.closest('[data-hub-stock]');
+    if (trigger) { e.preventDefault(); e.stopPropagation(); openMenu(trigger.dataset.hubStock, trigger); return; }
+    if (menuEl && !e.target.closest('.hub-menu')) closeMenu();
+  }, true);
+  document.addEventListener('contextmenu', e => {
+    const row = e.target.closest('[data-hub-row]');
+    if (!row) return;
+    e.preventDefault(); openMenu(row.dataset.hubRow, { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) });
+  });
+  document.addEventListener('keydown', e => {
+    if (!menuEl) return;
+    if (e.key === 'Escape') { closeMenu(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...menuEl.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); e.preventDefault();
+    }
+  });
+  window.addEventListener('resize', closeMenu);
+  document.addEventListener('scroll', closeMenu, true);
+
+  window.MAPSHub = {
+    hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
+    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
+    demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax, fullscreenButton
+  };
+})();

@@ -20,7 +20,7 @@ Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still ne
 - Workspace tabs have independent selected stocks and ticket drafts. Watchlist/global search updates only the active tab. Multi-chart and Multi-orderbook panels start empty and independent, so each panel can show a different stock. Session storage restores those choices on refresh; a fresh session starts with empty stock panels.
 - New workspace asks for its name only, then opens an empty workspace page where its type is chosen. Every type starts with no stocks selected. Add/remove, drag, resize, maximize, rename, duplicate, save and restore remain available. Classic cannot be deleted and can reset its layout. Layouts and notes stay in local storage.
 - Order list columns use Order (Buy/Sell) and Lot. Display statuses are Open, Rejected, Done, Withdrawn and Ammend. Internal partial fills display Open and remain actionable. Only Open/partial orders expose direct Amend and Withdraw buttons; terminal orders have no row actions. Internal settlement states are retained for calculation compatibility.
-- My Portfolio replaces Holdings; Performance and View performance are removed. Its Buy/Sell actions open a local trade dialog without navigating to Workspace or changing a workspace ticket draft. Review/Back/confirmation, fees, balance checks and reactive account updates use the same trading engine.
+- My Portfolio replaces Holdings. Portfolio also has History (All/Realized with month subtotals, fee entries and a realized-type filter) and Performance (Total Equity, return vs IHSG, Daily/Monthly equity return, Stocks/Sub-Sector allocation and Trade Summary), added from the Stockbit Portfolio reference. Its Buy/Sell actions open a local trade dialog without navigating to Workspace or changing a workspace ticket draft. Review/Back/confirmation, fees, balance checks and reactive account updates use the same trading engine.
 - Executable demo limits become Done; other limits remain Open. One lot is 100 shares. Buy fee is 0.15%; sell fee is 0.25%. Reservations include buy fees. New buy fills update weighted cost including fees; sells update cash and realized P&L after fees. Seed holdings retain their supplied cost basis.
 - Technical is a Classic Workspace panel, not a Screener tab. It follows the supplied Technical Final reference: timeframe pills, Buy/Sell summary card, SMA/EMA periods 5–200, indicator rows and details with Buy/Sell dialogs. Equal MA values have no signal label. ADX shows strength and ATR volatility.
 - EZ Finder uses the reference's eight preset categories plus Custom. Category → preset/configuration → Screening Results → stock detail → Stock Order. Custom supports AND/OR; named analyses can be saved, reopened and removed. Stock detail shows last price/volume, a watchlist action for EZ Finder, and Continue to Stock Order.
@@ -37,7 +37,7 @@ References supplied for this revision:
 
 ## Uploaded fundamentals and financial statements
 
-Research Desk now replaces the old sample article view with uploaded company data: Fundamental, Profil, Laporan keuangan, Corporate Action and Snapshot pasar. Search covers the union of 962 provider symbols; it is independent of the workspace's 40-stock demo trading universe. Research selection never changes the current ticket or another workspace tab. The Research desk workspace template also includes Fundamental and a statement entry widget.
+Research Desk now replaces the old sample article view with uploaded company data: Fundamental, Profil, Laporan keuangan, Corporate Action and Snapshot pasar. Search covers the union of 962 provider symbols. The trading universe uses the same workbook (911 priced stocks), so trading and Research show the same reference price. Research selection never changes the current ticket or another workspace tab. The Research desk workspace template also includes Fundamental and a statement entry widget.
 
 - `fundamental-stocks data.xlsx`: 911 StockAnalysis fundamental snapshots. Ratios, TTM amounts, source URLs and retrieval dates are retained. ROE/yield/price-change fields contain fractional ratios despite percent-labelled headers; UI percentages multiply them by 100. TTM period-end dates were not supplied. The screener's IDR amounts may include the provider's currency conversion.
 - `INDONESIA-CAPITAL-MARKET.xlsx`: 921 cached Google Finance market snapshots, supplemental sectors where supplied, and its Corporate Action sheet. These are export-time values, not a live feed. Corporate Action contains no populated schedules, so the UI shows an empty state instead of copying prototype events. Unrelated global-index/commodity sheets are not reclassified as company fundamentals.
@@ -58,6 +58,74 @@ The importer checks per-file statement counts, duplicate keys and numeric/null c
 
 This feature branch is for GitHub review only. Its automatic Vercel deployment is disabled in `vercel.json`; no deployment is part of this change. Main-branch hosting settings remain as they were.
 
+## Stock universe and prices
+
+Every price, change, volume, market cap and valuation ratio comes from `fundamental-stocks data.xlsx` (StockAnalysis.com, retrieved 12 Nov 2026 around 23:00 WIB). All 911 priced companies can be searched, watched and traded in the simulation. Previous close is derived from the reported change; open/high/low are not in the workbook and are estimated (flagged `ohlcEstimated`); trading value is price × volume. Simulated broker-flow views rank within the 150 most traded stocks so they stay fast. The workbook itself is not committed; rebuild the generated file with:
+
+```sh
+python3 tools/import-market-universe.py --input "/path/to/fundamental-stocks data.xlsx"
+node verify-market-universe.cjs
+```
+
+## Global indices and commodities
+
+The Markets IHSG panel, Global panel (Index and Commodities tabs) and the IHSG row in Market Overview use the `Indeks Global` and `Komoditas` sheets of `INDONESIA-CAPITAL-MARKET.xlsx` (GOOGLEFINANCE, updated 13 Nov 2026 around 20:05 WIB). Stock sheets in that workbook are deliberately not used. IHSG open, high, low, close, previous close and 52-week range are imported; its intraday path and earlier days are illustrative. Commodities are ETF proxies quoted in USD per ETF unit (for example GLD for gold, USO for WTI), not spot prices. Currencies, CPO, coal, nickel and the other local indices are not in the workbook and stay illustrative. Rebuild with:
+
+```sh
+python3 tools/import-global-markets.py --input "/path/to/INDONESIA-CAPITAL-MARKET.xlsx"
+node verify-global-markets.cjs
+```
+
+## Company logos
+
+Stock badges (watchlists, Markets, Broker Analysis, the quote header, search results and stock menus) show company logos from `TradingView_Indonesia_Logo_Emiten.csv`. The importer downloads each TradingView SVG once into `dist/assets/logos/`, so the app serves logos itself and makes no external requests. 836 of the 911 stocks have a logo. The others (including BACH, EMMI and MKNT, which have no logo in the CSV) keep the coloured ticker monogram, which also shows if an image fails to load. SVGs containing script or remote references are rejected. Logos are TradingView/issuer artwork, used here for prototype presentation only. Rebuild with:
+
+```sh
+python3 tools/import-stock-logos.py --input "/path/to/TradingView_Indonesia_Logo_Emiten.csv"
+node verify-stock-logos.cjs
+```
+
+## Shareholders and ownership network
+
+Research → **Pemegang saham** shows holders of 1% or more from `kepemilikan_saham_20260227.csv` (KSEI format, snapshot 27 Feb 2026): an ownership network diagram, the composition by investor type and local/foreign split, and the holder table. The rest of the 100% is public or below 1%. Investors whose names match a listed issuer are linked by ticker. Their nodes open that stock, listed companies the stock owns are drawn with arrows (for example ASII → AUTO, AALI, UNTR), and clicking a holder shows its other holdings. Scroll to zoom, drag to pan or move nodes, double-click to reset. The data is in `dist/data/shareholders.json` and loads only when the tab opens. One source row (MAYA · Mayapada Karunia) has scripless + scrip ≠ total; the stated total is used and the row is listed in the file's notes. Broker Analysis' Shareholders Composition card uses the same data. Rebuild with:
+
+```sh
+python3 tools/import-shareholders.py --input "/path/to/kepemilikan_saham_20260227.csv"
+node verify-shareholders.cjs
+```
+
+Research → **Fundamental** shows the nine source ratios, then **Key Stats** grouped as Valuasi, Profitabilitas, Pertumbuhan, Solvabilitas & likuiditas, Arus kas and Harga. Values marked FY are calculated from the latest annual report (for example margin = line ÷ total revenue, growth = latest FY vs prior FY), and rows that don't apply to a company (such as gross margin for banks) are hidden.
+
+## Rearranging panels
+
+- **Workspace:** drag a panel by its header (or the grip) and the others make room in reading order while you drag. Dropping onto a panel below lets it rise into the space you left, dropping onto a panel above pushes it down, and a sideways drop in the same row swaps columns. Gaps then close upward. Arrow keys on the grip move a panel one cell with the same rules, and undo restores the previous layout. Resizing still keeps neighbours fixed.
+- **Markets:** drag a panel header (or its ⠿ grip, which also accepts arrow keys) onto another panel's slot. It is inserted there, the panels in between shift one place in order, and the second slot is always the wide one. The order is saved with the splitter sizes, and **Reset layout** restores the default.
+
+## Fast Trade
+
+Set the lot once, then buy or sell straight from a price ladder (`dist/fast-trade.js`). It opens from the ⚡ topbar button or **Fast Trade** in any stock's menu as a panel beside the workspace, is available as the **Fast Trade** workspace widget, and has a **mobile preview** (settings ⚙ → Pratinjau mobile) showing the same flow in a phone frame.
+
+- Ladder columns: Beli · Lot bid · Harga · Lot offer · Jual. Price levels stay put while prices tick; **Ke Last Price** re-centres. The last price row is outlined and marked ▸.
+- Flow: lot → click the Beli/Jual side of a level → inline confirmation (price, lot, estimated cost or proceeds) → sending → order marker on that level. Confirmation is on by default and can be turned off in settings.
+- Markers show remaining lots and the order count (`5 ×2`), with an amber ring for a partial match. Click a marker for details (initial, matched and remaining lots), **Ubah order** (price and total lot) or **Withdraw**. On desktop a marker can be dragged to another price to amend it, and on mobile an order can be swiped left to withdraw. "+" next to a marker adds another order at that price.
+- The dock can be resized by dragging its left edge (or arrow keys on the handle; double-click restores 392 px), and the ⤢ button expands it over the workspace (Esc restores). The width is remembered. When the panel is 640 px or wider, active orders and the running trade sit beside the ladder.
+- **Withdraw All Buy / Sell** asks for confirmation with stock, side, order count and lots.
+- States: missing lot, no shares to sell, insufficient trading limit (needed vs available), market closed (orders queued), loading skeleton, and two simulated conditions in settings: connection lost and market not accepting orders.
+- Orders go to the same simulated account as the order ticket, so they appear in Order center and Portfolio. Colours follow the app: Buy red, Sell blue (`--ft-buy` / `--ft-sell` in `hub.css`). Market depth volumes are simulated.
+
+## Stockbit-reference modules
+
+Built from the Stockbit desktop mapping documents in `docs/references/`. Every value is deterministic demo data derived from the bundled snapshot; issuers in E-IPO, accounts in Stream/Chat and insider names are fictional. Nothing is sent anywhere.
+
+- **Markets** — seven independent panels: live Running Trade (source picker, pause with held-trade count, filter with separate display and highlight thresholds), IHSG intraday with date navigation and market segments, Trending/Movers/Papan Khusus, Calendar, Global (units shown), Market Overview (sectors with members, indices) and Top Broker/Top Stock/Insider Activity.
+- **Broker Analysis** — Broker Activity (broker picker with Local/BUMN/Foreign filter, multi-series cumulative net chart, Top Buy/Top Sell with Net/Gross) and Stock Activity (Broker Flow, Broker Summary gauge with its formula, Broker Distribution, Broker Daily Activity calendar and Daily/Weekly/Monthly table, shareholder composition, holding composition, number of shareholders, Stock Insider). All panels share one broker × stock × day cube and one filter model (period presets, Value/Volume, investor, market).
+- **Watchlist** — groups (add, rename, delete with confirmation, favorite), virtual All Watchlist and Portfolio groups, per-group sort and pins, Simple/Complete display, stock search, right-click menu with Keystats, and a shared stock action menu used across modules.
+- **Workspace** — Markets and broker panels are available as widgets; non-unique widgets can be duplicated; closing an untitled draft asks for a layout name (Skip/Save).
+- **Screener → Rule Screener** — preset categories, Favorite/Saved, Create/Edit with Stock Universe (Index/Sectors/Watchlist references), Basic Ratio and Ratio VS Ratio rules (AND), a 15-group metric registry, stale-result warning, sortable results, Add Metrics and Add to Watchlist selection mode.
+- **Stream** — Stream/News/Research, six categories, feed source filter including multi-watchlist, composer with comment policy, poll and target-price builders, reactions, votes, comments, predictions and AI-summary reports.
+- **Chat** — conversations, requests, chat privacy, message lifecycle ticks, attachments, Clear/Delete/Block with confirmation and opt-in Auto-Share My Order.
+- **E-IPO** — Ongoing/Upcoming/Past phases derived from milestone dates, timeline, prospectus entries, a simulated order that reserves demo cash, and underwriter ranking with per-listing returns and averages.
+
 ## Source map
 
 - `dist/app.js`: application shell, market data presentation and simulated account workflows.
@@ -70,7 +138,20 @@ This feature branch is for GitHub review only. Its automatic Vercel deployment i
 - `dist/discovery.js`: EZ Finder, Candle and Graphic workflows.
 - `dist/styles.css`: HQ Design System styling, Spoqa typography and responsive layout.
 - `dist/market-data.js`: quote validation and activation.
-- `dist/market-snapshot.js`: bundled, dated Yahoo Finance snapshot.
+- `dist/hub-core.js`: shared demo-data cube, SVG charts, view state and the shared stock action menu.
+- `dist/markets.js`, `dist/broker-analysis.js`: Markets dashboard and Broker Analysis (also registered as widgets).
+- `dist/watchlists.js`: watchlist groups, sorting, pins and Keystats.
+- `dist/portfolio-performance.js`: Portfolio History, Performance and order detail.
+- `dist/screener-rules.js`: Rule Screener metric registry, presets and builder.
+- `dist/community.js`, `dist/eipo.js`: Stream, Chat and E-IPO.
+- `dist/hub.css`: styles for the modules above.
+- `docs/references/`: Stockbit desktop mapping documents used as the reference.
+- `dist/market-universe.js`: generated list of all 911 priced stocks; the app's price reference.
+- `dist/global-markets.js`: generated global indices (incl. IHSG) and ETF-proxy commodities.
+- `dist/stock-logos.js` and `dist/assets/logos/`: generated ticker-to-logo map and the local TradingView SVGs.
+- `dist/fast-trade.js`: Fast Trade price ladder (dock, workspace widget and mobile preview).
+- `dist/shareholders.js` and `dist/data/shareholders.json`: Research shareholder tab, ownership network and the generated ≥1% holder data.
+- `dist/market-snapshot.js`: older dated Yahoo Finance snapshot for the original 40 sample stocks, now overridden by the universe.
 - `dist/assets/`: bundled fonts, Lucide, MAPS logo and approved stock artwork.
 - `data/`: normalized snapshot and stock icon provenance.
 - `tools/`: validated Yahoo snapshot importer and schema.

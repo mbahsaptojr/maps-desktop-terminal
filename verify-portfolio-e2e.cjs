@@ -28,7 +28,7 @@ const base='http://127.0.0.1:4173';
  assert.equal(await page.locator('#ma-scenario').inputValue(),'All Assets');
  assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets','Stocks','Bonds','Mutual Funds']);
  assert.equal(await page.locator('[data-ma-section]').count(),3);
- assert.deepEqual(await section('stocks').locator('thead th').allTextContents(),['Stock↕','Last↕','Avg. price↕','Balance lot↕','Market value↕','Unrealized P&L↕','Return↕','Action']);
+ assert.deepEqual(await section('stocks').locator('thead th').allTextContents(),['Stock↕','Last↕','Avg. price↕','Balance lot↕','Market value↕','Invested↕','Unrealized P&L↕','Return↕','Action']);
  const beforeAccount=await page.evaluate(()=>JSON.stringify({holdings:state.holdings,orders:state.orders,cash:state.cash}));
  for(const scenario of ['All Assets','Stocks Only','Bonds & Mutual Funds Only','Empty Portfolio']){
   await page.locator('#ma-scenario').selectOption(scenario);

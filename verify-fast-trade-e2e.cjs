@@ -1,0 +1,53 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{spawn}=require('node:child_process');
+let server,browser;const base='http://127.0.0.1:4173';
+(async()=>{
+ try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
+ browser=await chromium.launch({headless:true,channel:'chrome'});const page=await(await browser.newContext({viewport:{width:1440,height:860}})).newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();
+ const dock=page.locator('#ft-dock');
+ await page.locator('[data-action="fast-trade"]').click();await dock.locator('.ft-row.last').waitFor();
+ assert.equal(await dock.locator('[data-ft-code]').getAttribute('data-ft-code'),'BBCA');
+ const prices=await page.evaluate(()=>{const s=stocks.find(x=>x.code==='BBCA'),T=MAPSDemoTrading,b=T.stepPrice(T.stepPrice(s.price,-1),-1);return {last:s.price,bid:b,lower:T.stepPrice(b,-1)}});
+ assert.equal(Number(await dock.locator('.ft-row.last').getAttribute('data-ft-row')),prices.last,'Ladder is centred on the last price');
+ // Resize from the left edge (remembered) and expand / restore with Esc
+ const w0=await dock.evaluate(d=>d.offsetWidth);const hb=await dock.locator('[data-ft-resize]').boundingBox();
+ await page.mouse.move(hb.x+4,hb.y+200);await page.mouse.down();await page.mouse.move(hb.x-250,hb.y+200,{steps:5});await page.mouse.up();
+ const w1=await dock.evaluate(d=>d.offsetWidth);assert(w1>w0+200,`Dock widened (${w0} → ${w1})`);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('maps-fast-trade-v1')).dockW),w1);
+ assert.equal(await dock.locator('.ft-active').evaluate(e=>getComputedStyle(e).display),'flex','Wide panel shows active orders beside the ladder');
+ await dock.locator('[data-ft-expand]').click();assert(await dock.evaluate(d=>d.offsetWidth)>1200,'Expanded panel fills the workspace');
+ await dock.locator('[data-ft-lot]').press('Escape');assert.equal(await dock.evaluate(d=>d.offsetWidth),w1,'Esc restores the chosen width');
+ await dock.locator('[data-ft-resize]').dblclick();assert.equal(await dock.evaluate(d=>d.offsetWidth),392,'Double-click restores the default width');
+ // Lot is required
+ await dock.locator(`[data-ft-act="Buy"][data-ft-price="${prices.bid}"]`).click({force:true});
+ assert.match(await dock.locator('.ft-msg').textContent(),/Isi jumlah lot/);assert.equal(await dock.locator('.ft-lot.bad').count(),1);
+ // Lot -> price -> confirm -> marker
+ await dock.locator('[data-ft-lot]').fill('5');
+ await dock.locator(`[data-ft-act="Buy"][data-ft-price="${prices.bid}"]`).click({force:true});
+ assert.match(await dock.locator('.ft-confirm').textContent(),/Beli 5 lot/);
+ const before=await page.evaluate(()=>state.orders.length);
+ await dock.locator('[data-ft-send]').click();
+ const marker=dock.locator(`.ft-marker[data-ft-marker="Buy"][data-ft-price="${prices.bid}"]`);await marker.waitFor();
+ assert.equal((await marker.textContent()).trim(),'5');assert.equal(await page.evaluate(()=>state.orders.length),before+1);
+ assert.match(await dock.locator('.ft-msg').textContent(),/Order berhasil dibuat/);
+ const id=await page.evaluate(()=>state.orders[0].id);
+ // Amend: one tick lower, 8 lots
+ await marker.click();await dock.locator('.ft-sheet').waitFor();await dock.locator(`[data-ft-amend="${id}"]`).click();
+ await dock.locator('[data-ft-amend-step="-1"]').click();await dock.locator('#ft-amend-lot').fill('8');await dock.locator('[data-ft-amend-send]').click();
+ await dock.locator(`.ft-marker[data-ft-marker="Buy"][data-ft-price="${prices.lower}"]`).waitFor();
+ assert.deepEqual(await page.evaluate(id=>{const o=state.orders.find(o=>o.id===id);return [o.price,o.lot,o.status]},id),[prices.lower,8,'Open']);
+ // Withdraw all buy with confirmation
+ await dock.locator('[data-ft-withdraw-all="Buy"]').click();assert.match(await page.locator('#overlay .modal').textContent(),/BBCA · sisi Beli · 2 order/);
+ await page.locator('[data-ft-withdraw-confirm]').click();
+ await page.waitForFunction(()=>!state.orders.some(o=>o.code==='BBCA'&&o.side==='Buy'&&['Open','Partial'].includes(o.status)));
+ assert.equal(await page.evaluate(id=>state.orders.find(o=>o.id===id).status,id),'Withdrawn');
+ // Selling without holdings explains why
+ await page.evaluate(()=>MAPSFastTrade.open('GOTO'));await dock.locator('[data-ft-code="GOTO"] .ft-row.last').waitFor();await dock.locator('[data-ft-lot]').fill('1');
+ const g=await page.evaluate(()=>stocks.find(x=>x.code==='GOTO').price);await dock.locator(`[data-ft-act="Sell"][data-ft-price="${g}"]`).click({force:true});
+ assert.match(await dock.locator('.ft-msg').textContent(),/tidak memiliki saham GOTO/);
+ // Mobile preview renders the same flow
+ await dock.locator('[data-ft-settings]').click();await dock.locator('[data-ft-mobile]').click();await page.locator('#ft-mobile .ft-ladder').waitFor();
+ assert.deepEqual(await page.locator('#ft-mobile [data-ft-tab]').allTextContents(),['Beli','Jual','Fast']);
+ assert.deepEqual(errors,[]);
+ console.log('Passed Fast Trade: dock from topbar, resize/expand/Esc restore, centred ladder, lot validation, confirm → order marker, amend price/lot, Withdraw All with confirmation, no-holdings Sell message and mobile preview; zero runtime errors.');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server?.kill()});
