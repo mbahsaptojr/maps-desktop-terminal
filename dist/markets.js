@@ -165,7 +165,7 @@
     } else {
       sub = `<div class="hub-chips">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
       const rows = specialMembers(v.special);
-      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`)}<span class="tag">${v.special === 'Notasi Khusus' ? ['E', 'X', 'L', 'M'][H.hash(s.code) % 4] : v.special.toUpperCase()}</span>${H.changeCell(s)}</li>`).join('')}</ul>` : empty('No stocks in this board');
+      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`,v.special==='Notasi Khusus'?`<span class="tag stock-notation" aria-label="Special notation ${['E','X','L','M'][H.hash(s.code)%4]}">${['E','X','L','M'][H.hash(s.code)%4]}</span>`:'')}${v.special!=='Notasi Khusus'?`<span class="tag">${v.special.toUpperCase()}</span>`:''}${H.changeCell(s)}</li>`).join('')}</ul>` : empty('No stocks in this board');
     }
     return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus'], v.discover), sub + body);
   }

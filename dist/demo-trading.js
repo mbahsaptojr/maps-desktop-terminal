@@ -1,6 +1,7 @@
 'use strict';
 // Pure account operations shared by order tickets and the demo-fill control.
 ((root)=>{
+ const markets=['Tunai','Regular','Nego'],marketCodes={Tunai:'TN',Regular:'RG',Nego:'NG'};
  const open=o=>['Open','Partial'].includes(o.status);
  const fee=side=>side==='Buy'?.0015:.0025;
  const tick=price=>price<200?1:price<500?2:price<2000?5:price<5000?10:25;
@@ -9,6 +10,7 @@
  const available=(account,code)=>(account.holdings.find(h=>h.code===code)?.lot||0)-account.orders.filter(o=>open(o)&&o.side==='Sell'&&o.code===code).reduce((sum,o)=>sum+o.lot-o.filled,0);
  function validate(account,quotes,order,editingId){
   if(!order||!quotes.some(s=>s.code===order.code))return 'Please select a valid stock.';
+  if(order.market!=null&&!markets.includes(order.market))return 'Choose Tunai, Regular or Nego.';
   if(!['Buy','Sell'].includes(order.side))return 'Choose Buy or Sell.';
   if(!Number.isInteger(order.price)||order.price<=0)return 'Enter a whole IDR price greater than zero.';
   if(order.price%tick(order.price))return 'Use a price increment of Rp'+tick(order.price)+' at this price.';
@@ -47,9 +49,9 @@
   }
   order.filled+=lot;order.status='Filled';
   account.executions??=[];
-  account.executions.unshift({id:'EX-'+order.id,orderId:order.id,code:order.code,side:order.side,price,lot,fee:cost,time:new Date().toISOString()});
+  account.executions.unshift({id:'EX-'+order.id,orderId:order.id,code:order.code,side:order.side,market:order.market||'Regular',price,lot,fee:cost,time:new Date().toISOString()});
   return true;
  }
  function executable(quotes,order){const price=quotes.find(s=>s.code===order.code)?.price;return order.side==='Buy'?order.price>=price:order.price<=price}
- root.MAPSDemoTrading={fee,tick,stepPrice,reserved,available,validate,fill,executable};
+ root.MAPSDemoTrading={markets,marketCodes,fee,tick,stepPrice,reserved,available,validate,fill,executable};
 })(typeof window==='undefined'?globalThis:window);

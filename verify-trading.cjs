@@ -13,3 +13,9 @@ a=account();o=order('Buy',5000,10,'amend');a.orders.push(o);assert.equal(T.valid
 assert.deepEqual([199,200,499,500,1999,2000,4999,5000].map(T.tick),[1,2,2,5,5,10,10,25]);
 assert.equal(T.stepPrice(5000,-1),4990);assert.equal(T.stepPrice(500,-1),498);assert.equal(T.stepPrice(199,1),200);assert.equal(T.stepPrice(1995,1),2000);assert.equal(T.stepPrice(1,-1),1);
 console.log('Passed trading settlement, fees, reservations, weighted cost, realized P&L, duplicate fill, pending/cancel/amend, oversell and validation checks.');
+for(const market of ['Tunai','Regular','Nego']){
+ const cash=account(),buy={...order('Buy',5000,1,'market-'+market),market};assert.equal(T.validate(cash,quotes,buy),'');cash.orders.push(buy);assert(T.fill(cash,quotes,buy));assert.equal(cash.executions[0].market,market);
+ const sell={...order('Sell',5000,1,'sell-'+market),market};assert.equal(T.validate(cash,quotes,sell),'');cash.orders.push(sell);assert(T.fill(cash,quotes,sell));assert.equal(cash.executions[0].market,market);assert.equal(buy.market,market);
+}
+assert.match(T.validate(account(),quotes,{...order('Buy',5000,1),market:'Unknown'}),/Tunai, Regular or Nego/);
+console.log('Passed all three market selections through validation and Buy/Sell executions, legacy Regular defaults and invalid-market rejection.');

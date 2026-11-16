@@ -18,7 +18,7 @@ After edits, adding/removing widgets, or moving/resizing panels, switching to an
 | Swing Multi Chart | Four chart/orderbook pairs, with independent stock selection, with market tape below. |
 | Swing Dual Focus | Two large chart/orderbook pairs, with independent stock selection, with Buy/Sell access on each book. |
 
-Single-stock desks use setup **A**, starting with **BMRI** in every stock-dependent panel. Changing a stock in any panel, global search or watchlist updates that whole setup. There is no unlink action within a single-stock desk. Account-wide lists (watchlist, orders and market tape) retain their own scope.
+Single-stock desks use setup **A**, starting with **AADI** in every stock-dependent panel. Changing a stock in any panel, global search or watchlist updates that whole setup. There is no unlink action within a single-stock desk. Account-wide lists (watchlist, orders and market tape) retain their own scope.
 
 Group letters are internal and are not displayed. Multi-chart and Multi-orderbook use independent panels. Swing Multi Chart uses four chart/orderbook pairs A–D; Swing Dual Focus uses two pairs A/B. Changing one group leaves the other groups and workspace tabs unchanged. Defaults use a deterministic sample blue-chip pool rather than random stocks per widget.
 
@@ -26,6 +26,6 @@ Orderbook Buy/Sell opens an isolated stock-specific form. Price clicks fill a ma
 
 Market running trade is explicitly illustrative and has no live connection. It supports stock/action filtering, symbol selection and price-to-order actions. It does not claim real-time execution or market data.
 
-Selected stocks, layout geometry, filters and snapshots stay in this browser across reloads and fresh sessions. Unsent ticket drafts survive same-session reloads. Old independent single-stock layouts migrate once to linked A/BMRI without moving or deleting widgets. Later selected stocks are retained. Restore uses the saved snapshot symbols; Reset creates fresh sample defaults.
+Selected stocks, layout geometry, filters and snapshots stay in this browser across reloads and fresh sessions. Unsent ticket drafts survive same-session reloads. Old independent single-stock layouts migrate once to linked A/AADI without moving or deleting widgets. Later selected stocks are retained. Restore uses the saved snapshot symbols; Reset creates fresh sample defaults.
 
 Validation: `node --run test` and `node --run test:e2e` (installed Chrome and Playwright required). `verify-stock-selectors-e2e.cjs` covers all 11 populated templates, setup synchronization, comparison-group isolation, migration, saved/legacy/fresh-session preservation, ticket guards and symbol-correct order routing. `verify-strategy-e2e.cjs` covers gallery filters, strategy geometry, save/restore/duplication, simulated fills, market tape and themes.

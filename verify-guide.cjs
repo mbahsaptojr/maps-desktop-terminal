@@ -4,7 +4,7 @@ const literal=(source,name)=>{const fn=source.split(/\r?\n/).find(line=>line.sta
 const html=literal(widgets,'workspaceGuideContent')+literal(app,'guideContent');
 const workflow='<h3>Trading Workflow</h3><p>Explore → Analyze → Trade → Review</p>';
 assert(html.includes(workflow),'Workflow heading and introductory text match the request');
-assert(html.includes('Single-stock desks start with BMRI.'));
+assert(html.includes('Single-stock desks start with AADI.'));
 assert(html.includes('updates every stock panel in that setup'));
 assert(html.includes('Unsent order drafts require confirmation'));
 assert(!html.includes('same setup letter')&&!html.includes('Use the link icon'));
