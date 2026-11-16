@@ -5,6 +5,7 @@ let server,browser;const base='http://127.0.0.1:4173';
  browser=await chromium.launch({headless:true,channel:'chrome'});const page=await(await browser.newContext({viewport:{width:1440,height:860}})).newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);await page.evaluate(()=>localStorage.clear());await page.reload();
  const dock=page.locator('#ft-dock');
+ await page.locator('[data-widget-type="ticket"] [data-wm-search]').click();await page.locator('input[role="combobox"]').fill('BBCA');await page.locator('[data-panel-stock="BBCA"]').click();
  await page.locator('[data-action="fast-trade"]').click();await dock.locator('.ft-row.last').waitFor();
  assert.equal(await dock.locator('[data-ft-code]').getAttribute('data-ft-code'),'BBCA');
  const prices=await page.evaluate(()=>{const s=stocks.find(x=>x.code==='BBCA'),T=MAPSDemoTrading,b=T.stepPrice(T.stepPrice(s.price,-1),-1);return {last:s.price,bid:b,lower:T.stepPrice(b,-1)}});

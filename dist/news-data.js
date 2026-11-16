@@ -123,10 +123,12 @@
       'The learning materials compare headline statements with the supporting documents published alongside them. Participants work through examples of publication dates, terminology, and changes between reporting periods.'
     ]]
   ];
+  // Illustrative associations for demo filtering, not claims about the real issuers.
+  const related = {'001':['BBCA','BBRI','BMRI'],'002':['BBRI'],'004':['PGEO'],'007':['AMRT','MAPI'],'008':['ICBP','INDF'],'009':['TLKM','DCII'],'012':['ICBP','UNVR'],'013':['ADRO','ANTM'],'014':['ASII','ANTM'],'016':['BBCA','TLKM','ASII'],'017':['TLKM','ISAT'],'018':['INDF','ICBP'],'019':['DMAS','SSIA'],'021':['BBCA','TLKM','UNTR'],'022':['ASSA','SMDR'],'023':['JSMR','ADHI'],'024':['GIAA'],'027':['HEAL','MIKA','SILO'],'028':['ASII','UNTR'],'029':['IPOL','AKPI']};
   window.MAPS_NEWS_ARTICLES = rows.map(([id,category,date,title,summary,body]) => ({
     id:'maps-demo-news-'+id, title, summary, body, category, date,
     source:'MAPS '+category+' Desk (Sample)',
     image:id==='030'?null:'assets/news/'+category.toLowerCase()+'.svg',
-    sourceUrl:null
+    sourceUrl:null, relatedStocks:related[id]||[]
   }));
 })();

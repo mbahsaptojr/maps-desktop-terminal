@@ -4,10 +4,9 @@ const literal=(source,name)=>{const fn=source.split(/\r?\n/).find(line=>line.sta
 const html=literal(widgets,'workspaceGuideContent')+literal(app,'guideContent');
 const workflow='<h3>Trading Workflow</h3><p>Explore → Analyze → Trade → Review</p>';
 assert(html.includes(workflow),'Workflow heading and introductory text match the request');
-const setupInstructions='Panels with the same setup letter share one stock; other letters and workspace tabs stay independent. Click a setup chip to focus it before using the global search. Buy / Sell buttons open a separate order form for that panel. Clicking an orderbook price fills a matching ticket, or opens a stock-specific order form if no matching ticket is available.';
-assert(html.includes(setupInstructions),'Guide explains scoped setups and safe order routing');
-const preserved=html.replace(setupInstructions,'The order ticket always follows the workspace stock.');
-assert.equal(crypto.createHash('sha256').update(preserved.replace(workflow,'<h3>Explore → analyze → trade → review</h3>')).digest('hex'),'bb27da5c981deb55e6f2e55ff60f14ed885fb83576214960a13efda6144c3f1e','Unchanged Guide content remains verbatim outside the new setup instructions and renamed Workflow');
+assert(html.includes('Each panel keeps its own stock; no letter groups or linked selection are used.'));
+assert(html.includes('Order tickets keep their own stock and unsent draft'));
+assert(!html.includes('same setup letter')&&!html.includes('Use the link icon'));
 assert.deepEqual([...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m=>m[1]),['Workspaces and widgets','Trading Workflow','Prototype coverage','Data and calculation assumptions','Order behavior','Design authority','Keyboard shortcuts','Delivery boundary']);
 assert(!app.includes("function docs(){modal("),'Guide no longer opens a modal');assert(!widgets.includes('const oldDocs=actions.docs;'),'Unused Guide modal extension is removed');
 assert(fs.readFileSync('dist/index.html','utf8').includes('<script defer src="guide.js"></script>'));

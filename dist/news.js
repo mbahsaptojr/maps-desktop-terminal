@@ -9,7 +9,7 @@
   function selectArticles(options = view, saved = bookmarks) {
     const ids = new Set(saved), query = (options.query||'').trim().toLocaleLowerCase();
     const rows = articles.filter(article => (!options.category||options.category==='All'||article.category===options.category)
-      && (!options.savedOnly||ids.has(article.id)) && (article.title+' '+article.summary).toLocaleLowerCase().includes(query))
+      && (!options.savedOnly||ids.has(article.id)) && (article.title+' '+article.summary+' '+(article.relatedStocks||[]).join(' ')).toLocaleLowerCase().includes(query))
       .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.id.localeCompare(b.id));
     const pages=Math.max(1,Math.ceil(rows.length/10)), page=Math.max(1,Math.min(pages,Number(options.page)||1));
     return { rows:rows.slice((page-1)*10,page*10), total:rows.length, pages, page };
@@ -22,16 +22,17 @@
   }
   const badge = article => `<span class="news-category" data-category="${article.category}">${article.category}</span>`;
   const metadata = article => `<div class="news-meta"><time datetime="${article.date}">${icon('clock-3')}${dateLabel(article.date)}</time><span>${esc(article.source)}</span></div>`;
+  const stockTags = article => `<div class="news-stock-tags" aria-label="Related stocks">${article.relatedStocks?.length?article.relatedStocks.map(code=>`<button data-news-stock="${code}" title="Filter demo news related to ${code}" aria-label="News related to ${code}">${code}</button>`).join(''):'<span class="news-market-tag">Market-wide</span>'}</div>`;
   const thumbnail = article => article.image ? `<img class="news-thumbnail" src="${article.image}" alt="" width="224" height="124" loading="lazy">` : `<div class="news-thumbnail news-image-empty" aria-label="No article image">${icon('newspaper')}</div>`;
   function feed() {
     const result=selectArticles();view.page=result.page;
-    const rows=result.rows.map(article=>`<article class="news-row" data-news-open="${article.id}">${thumbnail(article)}<div class="news-row-copy">${badge(article)}<h2><button class="news-headline" data-news-open="${article.id}" id="news-title-${article.id}">${esc(article.title)}</button></h2><p>${esc(article.summary)}</p>${metadata(article)}</div>${bookmarkButton(article)}</article>`).join('');
+    const rows=result.rows.map(article=>`<article class="news-row" data-news-open="${article.id}">${thumbnail(article)}<div class="news-row-copy">${badge(article)}<h2><button class="news-headline" data-news-open="${article.id}" id="news-title-${article.id}">${esc(article.title)}</button></h2><p>${esc(article.summary)}</p>${stockTags(article)}${metadata(article)}</div>${bookmarkButton(article)}</article>`).join('');
     const empty=`<div class="empty news-empty">${icon(view.savedOnly?'bookmark':'newspaper')}<strong>${view.savedOnly?'No saved articles match this view':'No news matches this view'}</strong><p>${view.savedOnly?'Save articles using the bookmark icon, or adjust your search and category.':'Try another keyword or category.'}</p><button class="btn" data-news-reset>Reset filters</button></div>`;
     return `<section class="panel news-feed" aria-label="News articles">${rows||empty}</section><div class="news-list-footer"><span role="status" aria-live="polite">${result.total?`${(result.page-1)*10+1}–${Math.min(result.page*10,result.total)} of ${result.total} articles`:'0 articles'} · Newest first</span><nav class="news-pagination" aria-label="News pagination"><button class="btn" data-news-page="${result.page-1}" ${result.page===1?'disabled':''}>Previous</button>${Array.from({length:result.pages},(_,i)=>`<button class="btn ${result.page===i+1?'is-current':''}" data-news-page="${i+1}" aria-label="News page ${i+1}" ${result.page===i+1?'aria-current="page"':''}>${i+1}</button>`).join('')}<button class="btn" data-news-page="${result.page+1}" ${result.page===result.pages?'disabled':''}>Next</button></nav></div>`;
   }
   function detail(article) {
     const url=validSourceUrl(article.sourceUrl), body=Array.isArray(article.body)&&article.body.length?article.body:[article.summary];
-    return `<div class="news-detail-tools"><button class="btn" data-news-back>${icon('arrow-left')}Back to News</button></div><article class="panel news-detail"><div class="news-detail-heading"><div><span class="tag demo">DEMO ARTICLE · FICTIONAL CONTENT</span>${badge(article)}</div>${bookmarkButton(article)}</div><h2 tabindex="-1" id="news-article-title">${esc(article.title)}</h2>${metadata(article)}${article.image?`<figure><img src="${article.image}" alt="Illustrative ${article.category.toLowerCase()} artwork" width="840" height="480"><figcaption>Illustration · sample content</figcaption></figure>`:''}<p class="news-detail-summary">${esc(article.summary)}</p><div class="news-article-body">${body.map(paragraph=>`<p>${esc(paragraph)}</p>`).join('')}</div>${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Read Original Article ${icon('external-link')}</a>`:''}</article>`;
+    return `<div class="news-detail-tools"><button class="btn" data-news-back>${icon('arrow-left')}Back to News</button></div><article class="panel news-detail"><div class="news-detail-heading"><div><span class="tag demo">DEMO ARTICLE · FICTIONAL CONTENT</span>${badge(article)}</div>${bookmarkButton(article)}</div><h2 tabindex="-1" id="news-article-title">${esc(article.title)}</h2>${metadata(article)}${stockTags(article)}${article.image?`<figure><img src="${article.image}" alt="Illustrative ${article.category.toLowerCase()} artwork" width="840" height="480"><figcaption>Illustration · sample content</figcaption></figure>`:''}<p class="news-detail-summary">${esc(article.summary)}</p><div class="news-article-body">${body.map(paragraph=>`<p>${esc(paragraph)}</p>`).join('')}</div>${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Read Original Article ${icon('external-link')}</a>`:''}</article>`;
   }
   function page() {
     const article=articles.find(article=>article.id===view.articleId);
@@ -55,6 +56,7 @@
   },true);
   document.addEventListener('click',e=>{
     const button=e.target.closest('button');
+    if(button?.dataset.newsStock){Object.assign(view,{query:button.dataset.newsStock,category:'All',page:1,articleId:null});render();document.getElementById('news-results')?.focus({preventScroll:true});return;}
     if(button?.dataset.newsBookmark){e.preventDefault();toggleBookmark(button.dataset.newsBookmark);return;}
     if(button?.hasAttribute('data-news-back')){view.articleId=null;render();document.getElementById('workspace').scrollTop=listScroll;document.getElementById('news-title-'+lastArticle)?.focus({preventScroll:true});return;}
     if(button?.dataset.newsCategory){view.category=button.dataset.newsCategory;view.page=1;refreshList();return;}

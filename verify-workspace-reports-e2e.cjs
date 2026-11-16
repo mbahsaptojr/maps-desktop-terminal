@@ -47,7 +47,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
  const scroll=await report().locator('.fund-report-table').evaluate(el=>({height:el.clientHeight,scrollHeight:el.scrollHeight}));assert(scroll.height>=90);assert(scroll.scrollHeight>scroll.height);
  await report().locator('.fund-report-table').evaluate(el=>el.scrollTop=el.scrollHeight);assert(await report().locator('thead th').first().isVisible());
  // Each widget follows its own selected symbol, independent of Chart, Fundamental and Research.
- await report().locator('[data-wm-link]').click();await choose('legacy-report','BMRI');await report().locator('.fund-statement-heading h3').getByText('Laporan Keuangan · BMRI',{exact:true}).waitFor();
+ await choose('legacy-report','BMRI');await report().locator('.fund-statement-heading h3').getByText('Laporan Keuangan · BMRI',{exact:true}).waitFor();
  assert.equal(await widget('legacy-chart').locator('.wm-symbol-trigger span').textContent(),'BBCA');assert.equal(await widget('legacy-fundamental').locator('.wm-symbol-trigger span').textContent(),'BBCA');
  const bmri=read('BMRI');assert.equal(await report().locator('thead th').nth(1).textContent(),bmri.reports['income-annual'].periods[0]);
  await report().locator('[data-report-kind="cashflow"]').click();await report().locator('[data-report-frequency="quarterly"]').click();await act('save').click();
@@ -67,7 +67,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
  await page.getByRole('button',{name:'Workspace options',exact:true}).click();await page.locator('[data-wm-restore]').click();await report().locator('.fund-report-table').waitFor();assert.equal(await page.locator('[data-widget-type="notes"]').count(),0);
  // A newly created Research template has just Chart, Fundamental and the full-width report.
  await act('new').click();await page.locator('#workspace-name').fill('Fresh Research');await act('create-empty').click();await page.locator('[data-wm-template="research"]').first().click();
- assert.equal(await page.locator('[data-widget-id]').count(),3);assert.equal(await page.locator('.wm-stock-empty').count(),3);assert((await page.locator('[data-widget-type="statements"]').getAttribute('style')).includes('grid-column:1/span 12'));
+ assert.equal(await page.locator('[data-widget-id]').count(),3);assert.equal(await page.locator('.wm-stock-empty').count(),0);assert((await page.locator('[data-widget-type="statements"]').getAttribute('style')).includes('grid-column:1/span 12'));
  await tab('Riset').click();await report().locator('[data-report-kind="income"]').click();await report().locator('[data-report-frequency="annual"]').click();
  for(const width of [900,390]){await page.setViewportSize({width,height:950});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No page-level horizontal overflow');assert(await report().locator('.fund-report-table').evaluate(el=>el.clientHeight>=90));assert(await report().locator('[data-statement-search]').isVisible());}
  await snap('workspace-expanded-statements-mobile');await page.setViewportSize({width:1736,height:1100});await page.locator('[data-action="theme"]').click();await snap('workspace-expanded-statements-dark');
