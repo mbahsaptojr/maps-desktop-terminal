@@ -134,11 +134,9 @@
       return `<div class="mk-seg"><strong>${n}</strong><dl><div><dt>Lot</dt><dd>${compact(base / 1250 * share)}</dd></div><div><dt>Value</dt><dd>${compact(base * share)}</dd></div><div><dt>Freq</dt><dd>${compact(rand('seg-f:' + offset, 1.1e6, 1.5e6) * share)}</dd></div></dl></div>`;
     }).join('');
     const nav = `<div class="hub-row mk-date"><button class="icon-btn" data-mk-ihsg="-1" aria-label="Previous trading day" ${offset <= -20 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>${dateFmt(day)}</span><button class="icon-btn" data-mk-ihsg="1" aria-label="Next trading day" ${offset >= 0 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
-    const note = bar?.real ? `<p class="hub-note">Open, high, low, close, previous close and 52-week range: Google Finance (${wibTime(IHSG.updatedAt)}). The intraday path and segment volumes are illustrative.</p>`
-      : bar ? '<p class="hub-note">Earlier days are illustrative, chained back from the imported previous close.</p>' : '';
     return panel('ihsg', 'IHSG', '', `<div class="mk-index-head"><div><strong class="mk-index-value">${fmt(last, 2)}</strong> <span class="${tone(chg)}">${H.signed(chg, 2)} (${signedPct(chg / prevClose * 100)})</span></div>${nav}</div>
       ${H.fitChart([{ values: series, color: chg >= 0 ? 'var(--up)' : 'var(--down)', name: 'IHSG' }], { labels, tipFormat: x => fmt(x, 2), area: true, ariaLabel: 'IHSG intraday', format: x => fmt(x, 0), minH: 80 })}
-      <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>${note}`, bar?.real ? sourceTag() : demoTag());
+      <dl class="mk-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl><div class="mk-segs">${segs}</div>`, bar?.real ? sourceTag() : demoTag());
   }
 
   // Papan Khusus membership is demo metadata with an effective date, not an official list.
@@ -167,7 +165,7 @@
     } else {
       sub = `<div class="hub-chips">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
       const rows = specialMembers(v.special);
-      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`)}<span class="tag">${v.special === 'Notasi Khusus' ? ['E', 'X', 'L', 'M'][H.hash(s.code) % 4] : v.special.toUpperCase()}</span>${H.changeCell(s)}</li>`).join('')}</ul><p class="hub-note">Effective ${dateFmt(H.tradingDays(5)[0])} · demo classification, not an IDX list.</p>` : empty('No stocks in this board');
+      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`)}<span class="tag">${v.special === 'Notasi Khusus' ? ['E', 'X', 'L', 'M'][H.hash(s.code) % 4] : v.special.toUpperCase()}</span>${H.changeCell(s)}</li>`).join('')}</ul>` : empty('No stocks in this board');
     }
     return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus'], v.discover), sub + body);
   }
@@ -215,10 +213,7 @@
       lastGroup = r.group;
       return `${head}<li ${r.title ? `title="${esc(r.title)}"` : ''}><span class="hub-glyph" aria-hidden="true">${icon(r.icon)}</span><span class="grow"><strong>${esc(r.name)}</strong><small>${esc(r.sub)}</small>${pos === null ? '' : `<span class="mk-52w" title="52-week range ${fmt(r.low52, dp)} – ${fmt(r.high52, dp)}" aria-label="${Math.round(pos)}% of 52-week range"><i style="left:${pos}%"></i></span>`}</span><span class="hub-num"><strong>${fmt(val, dp)}</strong><small class="${tone(ch)}">${H.signed(ch, dp)} (${signedPct(pctCh)})</small></span></li>`;
     }).join('');
-    const note = v.global === 'Index' && GM ? `Google Finance · updated ${wibTime(GM.retrievedAt)} · may be delayed ~20 min. Bar = position in the 52-week range.`
-      : v.global === 'Commodities' && GM ? 'ETF proxies quoted in USD per ETF unit (not spot prices per ounce or barrel); the % change tracks the commodity. CPO, coal and nickel are not in the source.'
-      : 'Illustrative values — currencies are not in the imported workbook.';
-    return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), `<ul class="hub-list mk-global-list">${items}</ul><p class="hub-note">${note}</p>`, backed ? sourceTag() : demoTag());
+    return panel('global', 'Global', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), `<ul class="hub-list mk-global-list">${items}</ul>`, backed ? sourceTag() : demoTag());
   }
 
   function overview() {
@@ -227,10 +222,10 @@
       const by = {};
       stocks.forEach(s => (by[s.sector] = by[s.sector] || []).push(s));
       const sectors = Object.entries(by).map(([name, list]) => ({ name, list: list.sort((a, b) => pct(b) - pct(a)), chg: (() => { const w = list.reduce((t, s) => t + (s.marketCapRaw || 0), 0); return w ? list.reduce((t, s) => t + pct(s) * (s.marketCapRaw || 0), 0) / w : list.reduce((t, s) => t + pct(s), 0) / list.length; })() })).sort((a, b) => b.chg - a.chg);
-      body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list.slice(0, 24) : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '<p class="hub-note">Sector change is market-cap weighted across all listed members. Opening a sector shows its 24 biggest movers.</p>';
+      body = sectors.map(sec => `<div class="mk-sector"><button class="mk-sector-head" data-hub-set="mk.openSector" data-value="${v.openSector === sec.name ? '' : sec.name}" aria-expanded="${v.openSector === sec.name}">${icon(v.openSector === sec.name ? 'chevron-down' : 'chevron-right')}<strong>${sec.name}</strong><small>${sec.list.length} stocks</small><span class="${tone(sec.chg)}">${signedPct(sec.chg)}</span></button><div class="mk-sector-members">${(v.openSector === sec.name ? sec.list.slice(0, 24) : sec.list.slice(0, 3)).map(s => `<button class="chip" data-hub-stock="${s.code}"><b>${s.code}</b> <span class="${tone(pct(s))}">${signedPct(pct(s))}</span></button>`).join('')}</div></div>`).join('') + '';
     } else {
       const idx = [['IHSG', IHSG ? IHSG.value : 7203], ['LQ45', 905], ['IDX30', 468], ['IDX80', 132], ['KOMPAS100', 1150], ['JII', 528], ['ISSI', 214], ['SRI-KEHATI', 392], ['IDXHIDIV20', 451], ['IDXBUMN20', 362]];
-      body = `<ul class="hub-list">${idx.map(([n, val]) => { let c; if (n === 'IHSG' && IHSG) { val = live('ihsg', IHSG.value); c = (val / IHSG.prevClose - 1) * 100; } else { c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); } return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul><p class="hub-note">${IHSG ? 'IHSG: Google Finance (' + wibTime(IHSG.updatedAt) + '). Other local indices are illustrative.' : 'Illustrative values.'}</p>`;
+      body = `<ul class="hub-list">${idx.map(([n, val]) => { let c; if (n === 'IHSG' && IHSG) { val = live('ihsg', IHSG.value); c = (val / IHSG.prevClose - 1) * 100; } else { c = rand('idx' + n, -1.5, 1.5) + (window.MAPSLive ? MAPSLive.drift('idx' + n) : 0); val = val * (1 + (c - rand('idx' + n, -1.5, 1.5)) / 100); } return `<li><span class="grow"><strong>${n}</strong></span><span class="hub-num"><strong>${fmt(val, 2)}</strong><small class="${tone(c)}">${H.signed(val * c / 100, 2)} (${signedPct(c)})</small></span></li>`; }).join('')}</ul>`;
     }
     return panel('overview', 'Market Overview', tabRow('overview', ['Sectors', 'Index'], v.overview), body);
   }
@@ -333,7 +328,7 @@
   function page() {
     seedTrades();
     const maxed = H.anyMax('mk');
-    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1><p>Drag the gaps between panels to resize · maximize any panel.</p></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
+    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
       <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)}">${ordered()}${maxed ? '' : splitters()}</div></div></div>`;
   }
 
