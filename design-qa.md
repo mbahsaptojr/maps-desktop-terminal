@@ -1,3 +1,7 @@
+## Watchlist header refinement — 17 November 2026
+
+Passed direct browser verification: header issuer search uses the shared panel picker, exact search/Enter selection, persisted recent search and Escape restore. Watchlist is filled for membership in any custom list and switches from false to true immediately after adding an issuer. Duplicate action strip and activity Buy/Sell buttons are absent; orderbook price actions remain. Header Buy/Sell measure 144 px each (295 px combined with gap) against the 340 px right panel. No document horizontal overflow at the reviewed desktop viewport. Screenshot: `../maps-watchlist-header-local.png`.
+
 # Watchlist and issuer detail — design QA
 
 Date: 17 November 2026
