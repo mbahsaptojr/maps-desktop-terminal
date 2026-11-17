@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const sessionKey='maps-demo-login-v1', isLoginRoute=()=>location.hash==='#login';
+  const demoAccount={userId:'demo',password:'maps123'}; // Public prototype fixture, never real credentials.
+  let method='qr';
   let loggedIn=false, tutorialRequest=isLoginRoute()?history.state?.mapsTutorialLogin:null;
   let returnUrl=history.state?.mapsLoginReturn||'#learning', returnView=history.state?.mapsLoginView;
   try {loggedIn=sessionStorage.getItem(sessionKey)==='1';} catch {/* Keep the existing in-memory demo fallback. */}
@@ -22,15 +24,37 @@
       `<button type="button" data-login-theme="${theme}" aria-pressed="${state.theme===theme}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`
     ).join('')}</div>`;
   }
+  function userIdForm() {
+    return `<div class="login-id-heading"><span class="login-id-icon" aria-hidden="true">${icon('user-round')}</span><h2>Sign in with User ID</h2><p>Enter your User ID and password to continue.</p></div><form id="demo-user-login" class="login-id-form" autocomplete="off" novalidate><div class="login-id-field"><label for="login-user-id">User ID</label><div class="login-input-wrap">${icon('user-round')}<input id="login-user-id" name="userId" type="text" placeholder="Enter User ID" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="login-id-error"></div></div><div class="login-id-field"><label for="login-password">Password</label><div class="login-input-wrap">${icon('lock-keyhole')}<input id="login-password" name="password" type="password" placeholder="Enter password" autocomplete="off" required aria-describedby="login-id-error"><button type="button" class="login-password-toggle" data-login-password aria-label="Show password" aria-pressed="false">${icon('eye')}</button></div></div><p id="login-id-error" class="login-id-error" role="alert" hidden></p><button type="submit" class="btn login-user-id login-submit">Login ${icon('arrow-right')}</button></form><div class="login-demo-account"><div><strong>Demo account</strong><p>User ID <code>demo</code><span aria-hidden="true"> · </span>Password <code>maps123</code></p></div><button type="button" data-login-fill>Use demo account</button></div><button type="button" class="login-back-qr" data-login-method="qr">${icon('arrow-left')}Back to QR login</button>`;
+  }
   function page() {
-    return `<main class="demo-login-page" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel"><div class="login-panel-tools">${themeSwitch()}${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}</div><div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-demo-login>Login with User ID ${icon('arrow-right')}</button><p class="login-demo-note">Product demonstration only.<br>No credentials or real authentication.</p></div></section></main>`;
+    return `<main class="demo-login-page ${method==='user-id'?'login-user-id-open':''}" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel"><div class="login-panel-tools">${themeSwitch()}${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}</div><div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-method-stage"><div id="login-qr-view" class="login-method-view" ${method==='qr'?'':'hidden inert'}><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-login-method="user-id" aria-controls="login-id-view" aria-expanded="false">Login with User ID ${icon('arrow-right')}</button></div><div id="login-id-view" class="login-method-view" ${method==='user-id'?'':'hidden inert'}>${userIdForm()}</div></div><p class="login-demo-note">Product demonstration only.<br>Use the demo account to explore MAPS.</p></div></section></main>`;
+  }
+  function clearLoginError(){const error=document.getElementById('login-id-error');if(error){error.hidden=true;error.textContent=''}for(const id of ['login-user-id','login-password'])document.getElementById(id)?.removeAttribute('aria-invalid')}
+  function switchMethod(next){
+    if(state.page!=='login'||!['qr','user-id'].includes(next)||method===next)return;
+    const root=document.querySelector('.demo-login-page'),stage=root.querySelector('.login-method-stage'),before=stage.getBoundingClientRect().height;
+    stage.getAnimations().forEach(animation=>animation.cancel());method=next;clearLoginError();
+    root.classList.toggle('login-user-id-open',next==='user-id');
+    root.querySelector('[data-login-method="user-id"]').setAttribute('aria-expanded',String(next==='user-id'));
+    for(const [id,mode] of [['login-qr-view','qr'],['login-id-view','user-id']]){const view=document.getElementById(id);view.hidden=mode!==next;view.inert=mode!==next}
+    const view=document.getElementById(next==='qr'?'login-qr-view':'login-id-view');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){stage.animate([{height:before+'px'},{height:stage.getBoundingClientRect().height+'px'}],{duration:300,easing:'cubic-bezier(.2,.7,.2,1)'});view.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,easing:'ease-out'})}
+    if(next==='qr'){const form=document.getElementById('demo-user-login');form.reset();document.getElementById('login-password').type='password';const toggle=root.querySelector('[data-login-password]');toggle.setAttribute('aria-label','Show password');toggle.setAttribute('aria-pressed','false');toggle.innerHTML=icon('eye');icons();root.querySelector('[data-login-method="user-id"]').focus({preventScroll:true})}
+    else document.getElementById('login-user-id').focus({preventScroll:true});
+  }
+  function submitUserId(){
+    const userId=document.getElementById('login-user-id'),password=document.getElementById('login-password'),error=document.getElementById('login-id-error');clearLoginError();
+    const missing=!userId.value.trim()||!password.value;
+    if(missing||userId.value.trim()!==demoAccount.userId||password.value!==demoAccount.password){error.textContent=missing?'Enter your User ID and password.':'User ID or password is incorrect. Please use the demo account below.';error.hidden=false;for(const field of [userId,password])if(!missing||!field.value.trim())field.setAttribute('aria-invalid','true');(!userId.value.trim()?userId:password).focus({preventScroll:true});return}
+    password.value='';signIn();
   }
   function clearTutorialRequest() {
     tutorialRequest=null;window.dispatchEvent(new Event('maps-demo-login-dismissed'));
   }
   function show(options={}) {
     if(loggedIn||state.page==='login')return;
-    tutorialRequest=options.tutorial||null;
+    method='qr';tutorialRequest=options.tutorial||null;
     returnUrl=location.pathname+location.search+location.hash;returnView=state.page==='guide'?MAPSGuide.snapshot():null;
     closeModal();history.replaceState({mapsGuidePage:'login',mapsTutorialLogin:tutorialRequest,mapsLoginReturn:returnUrl,mapsLoginView:returnView},'','#login');
     state.page='login';render();document.getElementById('login-page-title')?.focus({preventScroll:true});
@@ -75,22 +99,28 @@
       themeButton.parentElement.querySelectorAll('[data-login-theme]').forEach(button=>{
         button.setAttribute('aria-pressed',String(button===themeButton));
       });
-    }else if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}
+    }else if(e.target.closest('[data-login-method]')&&state.page==='login'){e.preventDefault();switchMethod(e.target.closest('[data-login-method]').dataset.loginMethod);}
+    else if(e.target.closest('[data-login-password]')&&state.page==='login'){const input=document.getElementById('login-password'),button=e.target.closest('[data-login-password]'),show=input.type==='password';input.type=show?'text':'password';button.setAttribute('aria-label',show?'Hide password':'Show password');button.setAttribute('aria-pressed',String(show));button.innerHTML=icon(show?'eye-off':'eye');icons();}
+    else if(e.target.closest('[data-login-fill]')&&state.page==='login'){document.getElementById('login-user-id').value=demoAccount.userId;document.getElementById('login-password').value=demoAccount.password;clearLoginError();document.querySelector('#demo-user-login [type=submit]').focus({preventScroll:true});}
+    else if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}
     else if(e.target.closest('[data-demo-login-cancel]'))cancel();
   });
+  document.addEventListener('submit',e=>{if(e.target.id!=='demo-user-login')return;e.preventDefault();if(state.page==='login'&&method==='user-id')submitUserId()});
+  document.addEventListener('input',e=>{if(e.target.closest('#demo-user-login'))clearLoginError()});
   window.addEventListener('keydown',e=>{
     if(state.page!=='login')return;
-    if(e.key==='Escape'&&tutorialRequest){e.preventDefault();cancel();}
+    if(e.key==='Escape'&&method==='user-id'){e.preventDefault();switchMethod('qr');}
+    else if(e.key==='Escape'&&tutorialRequest){e.preventDefault();cancel();}
     else if((e.ctrlKey||e.metaKey)&&['k','s','z'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   function route() {
     if(!isLoginRoute())return;
-    if(loggedIn){openClassic();return;}
+    if(loggedIn){openLanding();return;}
     state.page='login';render();
   }
   window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
   window.MAPSDemoLogin={isLoggedIn:()=>loggedIn,show,logout(){
-    loggedIn=false;try{sessionStorage.removeItem(sessionKey);}catch{toast('Session storage is unavailable. Signed out for this page.');}
+    loggedIn=false;method='qr';try{sessionStorage.removeItem(sessionKey);}catch{toast('Session storage is unavailable. Signed out for this page.');}
     closeModal();window.dispatchEvent(new Event('maps-demo-logout'));show();
   }};
   if(isLoginRoute())route();else if(!loggedIn&&state.page!=='guide')show();else render();

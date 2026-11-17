@@ -217,3 +217,9 @@ The left login panel follows [MERP Alternative 1](https://merp-masi-login.masi-8
 ## Watchlist and issuer details
 
 Watchlist appears above Workspace. Stock links open the issuer detail route with twelve tabs and contextual market panels while preserving workspace drafts. See [Watchlist/stock detail](docs/watchlist-stock-detail.md). Run `npm run test:stock-detail` for the dedicated browser suite; the latest manual verification and automated-run limitations are recorded in `design-qa.md`.
+
+### User ID demo login
+
+On the login page, **Login with User ID** expands the existing right panel and reveals a local form without changing the URL or remounting the branding globe. The public prototype account is User ID **demo**, password **maps123**. The form validates locally; credentials are not sent or stored. Use demo account fills the form; Login submits it. Show/Hide password, Back to QR login, Escape, theme switching and reduced motion are supported. QR sign-in and existing Watchlist/deep-link/tutorial continuations remain available.
+
+Run `node verify-user-id-login-e2e.cjs` for the inline transition, validation, credential handling, responsive themes, session and deep-link checks.
