@@ -127,9 +127,9 @@
 
   // Modal used by the shared stock menu and by Screener “Add to Watchlist”.
   function promptAdd(codes) {
-    const list = Array.isArray(codes) ? codes : [codes];
-    modal(`Add ${list.length === 1 ? list[0] : list.length + ' stocks'} to watchlist`, `<form id="wl-prompt" class="hub-form"><fieldset class="hub-radios"><legend>Choose one or more watchlists</legend>${data.groups.map(g => { const all = list.every(c => g.codes.includes(c)); return `<label><input type="checkbox" name="g" value="${g.id}" ${all ? 'checked disabled' : ''}> ${esc(g.name)} <small>${all ? 'already added' : g.codes.length + ' stocks'}</small></label>`; }).join('')}</fieldset><div class="hub-field"><span>Or create a new watchlist</span><input type="text" name="newName" placeholder="Watchlist Name" maxlength="${MAX_NAME}"></div></form>`,
-      btn('Cancel', 'close', '') + `<button class="btn primary" data-wl-prompt-save="${list.join(',')}">Add</button>`);
+    const list = Array.isArray(codes) ? codes : [codes], manage = list.length === 1;
+    modal(manage ? `Manage ${list[0]} watchlists` : `Add ${list.length} stocks to watchlist`, `<form id="wl-prompt" class="hub-form" data-manage="${manage}"><fieldset class="hub-radios"><legend>Choose one or more watchlists</legend>${data.groups.map(g => { const all = list.every(c => g.codes.includes(c)); return `<label><input type="checkbox" name="g" value="${g.id}" ${all ? (manage ? 'checked' : 'checked disabled') : ''}> ${esc(g.name)} <small>${all ? 'in watchlist' : g.codes.length + ' stocks'}</small></label>`; }).join('')}</fieldset><div class="hub-field"><span>Or create a new watchlist</span><input type="text" name="newName" placeholder="Watchlist Name" maxlength="${MAX_NAME}"></div></form>`,
+      btn('Cancel', 'close', '') + `<button class="btn primary" data-wl-prompt-save="${list.join(',')}">${manage?'Save changes':'Add'}</button>`);
   }
 
   // ---------- events ----------
@@ -159,9 +159,10 @@
       const form = overlay.querySelector('#wl-prompt'), fd = new FormData(form), codes = ps.dataset.wlPromptSave.split(',');
       const ids = fd.getAll('g'), newName = String(fd.get('newName') || '').trim();
       if (newName) { const g = create(newName); if (!g) return; ids.push(g.id); }
-      if (!ids.length) { toast('Choose a watchlist or enter a new name.'); return; }
-      let added = 0, dup = 0; ids.forEach(id => codes.forEach(c => add(id, c) ? added++ : dup++));
-      closeModal(); rerender(); toast(`Added ${added} stock${added === 1 ? '' : 's'}${dup ? ` · ${dup} already listed` : ''}.`); return;
+      if (!ids.length && form.dataset.manage !== 'true') { toast('Choose a watchlist or enter a new name.'); return; }
+      let added = 0, dup = 0, removed = 0; ids.forEach(id => codes.forEach(c => add(id, c) ? added++ : dup++));
+      if(form.dataset.manage === 'true') data.groups.filter(g=>!ids.includes(g.id)).forEach(g=>codes.forEach(c=>{if(g.codes.includes(c)){remove(g.id,c);removed++}}));
+      closeModal(); rerender(); toast(form.dataset.manage === 'true' ? (removed && !ids.length ? `${codes[0]} removed from all watchlists.` : 'Watchlists updated.') : `Added ${added} stock${added === 1 ? '' : 's'}${dup ? ` · ${dup} already listed` : ''}.`); return;
     }
     if (ui.menu && !t.closest('.wl-pop') && !t.closest('.modal')) { ui.menu = ''; ui.adding = false; ui.renaming = ''; rerender(); }
   });

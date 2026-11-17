@@ -36,3 +36,9 @@ Tab-strip navigation arrows are hidden when all labels fit. In an overflowing st
 Issuer identity layout: stock picker with adjacent chevron, existing Markets demo board tags and Watchlist membership action in one row; company name below. Membership fills only the star and orange text, with no filled button surface. Board badges reuse Markets membership/values and remain illustrative metadata, not official eligibility. Tab headers have the same 12 px side inset as Watchlist.
 
 Sidebar: MAPS logo is 54 px wide (42 px on narrow screens) and fully contained. Hover/focus replaces it with a collapse/expand icon; clicking toggles a persistent compact 56 px sidebar with the original M mark and icon-only navigation. Menu names remain in accessible labels and tooltips. Toggling changes the shell in place without rebuilding charts or clearing drafts.
+
+Single-issuer Watchlist dialogs allow both adding and removing membership. Checked lists remain editable; Save changes reconciles each custom list, including removing from all lists. Cancel leaves membership unchanged. Multi-stock bulk add retains its additive behavior. The issuer header no longer shows the Simulated Quote badge; the global simulated-session indicator and tape disclosures remain.
+
+The issuer logo sits separately to the left and is vertically centered across the code/chevron row and company-name row. The shared picker retains its behavior; its duplicate internal logo is hidden only in this header.
+
+Final placement: a separate search chevron is at the far left, followed by the vertically centered logo, then ticker/company block; metadata and Watchlist follow the ticker. Both the leading chevron and ticker open the shared issuer picker.

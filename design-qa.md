@@ -1,3 +1,7 @@
+## Watchlist membership and leading chevron — 17 November 2026
+
+Passed direct browser checks: existing checked membership is editable; unchecking all and saving removes the stock row and changes aria-pressed to false. Re-adding fills the star; canceling an uncheck leaves membership true. Issuer badge is removed. Search works from the separate far-left chevron; its vertical center equals the entire issuer block center (108.5 px). Logo precedes the ticker/company block. Screenshot: `../maps-watchlist-final-header.png`.
+
 ## Issuer identity and sidebar — 17 November 2026
 
 Passed direct browser checks: tab and Watchlist headers both use 12 px horizontal padding; company name is below the issuer row; Watchlist membership is orange star/text on a transparent surface. Board tags reuse existing Markets sample membership. Expanded MAPS artwork fits its 54 px wordmark container. Logo click collapses the rail from 76 to 56 px, hides navigation labels, shows the original M artwork and persists after reload; clicking again restores the expanded rail. Hover/focus replaces the wordmark with its collapse/expand control. Chart remains mounted during toggles. Screenshots: `../maps-sidebar-collapsed.png`, `../maps-sidebar-expanded.png`.
