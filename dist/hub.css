@@ -1151,10 +1151,9 @@ body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 .wm-widget.wm-dragging:not(.wm-reorder-lifted){box-shadow:0 0 0 .5px var(--orange),0 14px 30px rgba(0,0,0,.35)}
 
 /* Special-board rows keep identity and classification together, with quotes in a fixed right column. */
-.mk-board-tabs{display:flex;gap:18px;overflow-x:auto;flex-shrink:0;padding:12px 0 10px;scrollbar-width:none}
-.mk-board-tabs .chip{position:relative;border:0;border-radius:0;padding:0 0 9px;background:none;color:var(--secondary);font-size:11px}
-.mk-board-tabs .chip.active,.mk-board-tabs .chip[aria-pressed=true]{color:var(--orange);background:none!important;font-weight:700}
-.mk-board-tabs .chip.active:after{content:'';height:2px;position:absolute;bottom:0;left:20%;right:20%;background:currentColor;border-radius:2px}
+.mk-category-chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;max-width:100%;padding:10px 0;scrollbar-width:none}
+.mk-category-chips>.chip{flex:0 0 auto}
+.mk-body:has(>.mk-board-empty){display:flex;flex-direction:column}
 .mk-board-list li{gap:12px;padding:14px 10px;border-bottom:0;min-height:70px;justify-content:space-between}
 .mk-board-list li:hover,.mk-board-list li:focus-within{background:var(--subtle)}
 .mk-board-list .hub-symbol{flex:1;min-width:0;gap:10px;text-align:left;padding:0;background:transparent!important}

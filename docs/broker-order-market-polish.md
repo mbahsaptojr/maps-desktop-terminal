@@ -12,3 +12,5 @@
 ## Special board row presentation
 
 The supplied Papan Khusus screenshots define the row hierarchy: logo, ticker and inline classification tags; company below; right-aligned price above signed absolute and percentage change. Day Trade uses a violet bolt/4x demo badge, Trading Limit a 35% demo badge, Suspended a red label, and FCA/Notasi Khusus separate amber letters. Values are visual demonstration fixtures, not verified eligibility or broker limits. Existing deterministic demo membership and quote data remain in use. Known screenshot notation examples are GOTO N, CBRE/GIAA E X, MENN S Y X, LAPD E X. Missing demo boards show an empty state without claiming official daily coverage. Selected category scroll position survives quote updates.
+
+UMA, Unsuspended and FCA Out have no supplied event records in the demo and render centered category-specific empty states. Adding event records will populate their rows. Papan Khusus and Movers share the standard chip appearance in one horizontally scrollable line, with separate retained scroll positions.
