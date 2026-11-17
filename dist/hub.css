@@ -51,6 +51,8 @@
 .hub-chart .hub-axis{fill:var(--secondary);font-size:10px}
 .hub-chart .hub-line{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
 .hub-chart .hub-area{opacity:.12}
+.hub-chart .hub-reference{stroke:var(--secondary);stroke-width:1.2;stroke-dasharray:1 5;stroke-linecap:round}
+.hub-chart .hub-reference-dot{fill:var(--secondary);stroke:var(--surface);stroke-width:1}
 .hub-spark{display:block}
 .hub-spark path{fill:none;stroke-width:1.4;stroke:currentColor}
 .hub-spark.up{color:var(--up)}.hub-spark.down{color:var(--down)}.hub-spark.flat{color:var(--secondary)}
@@ -693,8 +695,8 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
   .mk-split-v{top:0;bottom:0;width:12px;margin-left:-6px;cursor:col-resize}
   .mk-split-h{left:0;right:0;height:12px;margin-top:-6px;cursor:row-resize}
   .mk-split-v::after,.mk-split-h::after{content:'';position:absolute;border-radius:2px;background:var(--orange);opacity:0;transition:opacity .15s}
-  .mk-split-v::after{left:5px;top:20%;bottom:20%;width:2px}
-  .mk-split-h::after{top:5px;left:20%;right:20%;height:2px}
+  .mk-split-v::after{left:50%;top:20%;bottom:20%;width:.5px;transform:translateX(-50%)}
+  .mk-split-h::after{top:50%;left:20%;right:20%;height:.5px;transform:translateY(-50%)}
   .mk-split-v:hover::after,.mk-split-h:hover::after,.mk-split-v:focus-visible::after,.mk-split-h:focus-visible::after,.mk-resizing [data-mk-split]::after{opacity:.9}
   .mk-split-v:hover,.mk-split-h:hover{background:transparent!important}
   .mk-resizing{user-select:none}
