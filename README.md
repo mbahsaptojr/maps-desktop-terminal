@@ -4,15 +4,17 @@ Desktop trading design prototype prepared by MASI PMO Teams.
 
 ## Run locally
 
-The application is static HTML, CSS and JavaScript. No package installation or build is required. From the repository root:
+Use Node.js 22+ and the protected preview server. Configure the three private values in an ignored `.env.local` first; see [Private prototype access](docs/private-prototype-login.md). From the repository root:
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
+npm ci
+npm run build
+npm start
 ```
 
-Open http://127.0.0.1:4173. Use Node.js 18 or later for the checks and data importer.
+Open http://127.0.0.1:4173. Sign in with the assigned User ID and password. The QR image cannot sign in and credentials are not displayed on the login screen.
 
-Alternatively, run `node tools/serve.cjs` (Node.js 18+). The app itself still needs no installation or build. To run the browser checks, install the pinned development dependency with `npm install`, then run `npm run test:e2e`. The browser test uses an installed Google Chrome and starts its own local server if needed.
+Run `npm test` for unit checks or `npm run test:user-id-login` for the protected browser flow. Browser checks use installed Google Chrome and authenticate against the local server using the private environment configuration. Do not serve `dist` with a generic static server: it does not enforce the authentication gate.
 
 ## Interactive presentation flows
 
@@ -218,8 +220,12 @@ The left login panel follows [MERP Alternative 1](https://merp-masi-login.masi-8
 
 Watchlist appears above Workspace. Stock links open the issuer detail route with twelve tabs and contextual market panels while preserving workspace drafts. See [Watchlist/stock detail](docs/watchlist-stock-detail.md). Run `npm run test:stock-detail` for the dedicated browser suite; the latest manual verification and automated-run limitations are recorded in `design-qa.md`.
 
-### User ID demo login
+### Confidential prototype login
 
-On the login page, **Login with User ID** expands the existing right panel and reveals a local form without changing the URL or remounting the branding globe. The public prototype account is User ID **demo**, password **maps123**. The form validates locally; credentials are not sent or stored. Use demo account fills the form; Login submits it. Show/Hide password, Back to QR login, Escape, theme switching and reduced motion are supported. QR sign-in and existing Watchlist/deep-link/tutorial continuations remain available.
+Login with User ID expands the existing right panel. QR is decorative and cannot sign in. Account hints and autofill have been removed. User ID is case-sensitive. Password verification happens on the server; browser flags cannot grant access. Signed HttpOnly/SameSite cookies expire after eight hours. Application JavaScript and data require authentication, including direct URLs.
 
-Run `node verify-user-id-login-e2e.cjs` for the inline transition, validation, credential handling, responsive themes, session and deep-link checks.
+The local preview loads ignored `.env.local` settings. Run `node tools/setup-local-auth.cjs` with `MAPS_SETUP_PASSWORD` supplied in the environment to configure a new local checkout. Start with `node tools/serve.cjs`. `node tools/build.cjs` checks the client bundle and server gate. `node verify-auth.cjs` tests the server policy; `node verify-user-id-login-e2e.cjs` exercises login, QR denial, private assets, logout and retained workspaces.
+
+Before deploying to the existing **maps-desktop.vercel.app** project, set these private Vercel environment variables for Production (and Preview if used): `MAPS_LOGIN_USER=DEMO`, `MAPS_LOGIN_PASSWORD` to the agreed password, and `MAPS_SESSION_SECRET` to a fresh random value of at least 32 characters. Generate the secret in your own trusted environment; never put it in client code or Git. Without the password/secret, the gate denies access rather than falling back to demo login. Deploy the new commit to activate protection; earlier deployments remain unchanged. Auto-deployment settings and the existing domain are preserved.
+
+The gate includes per-instance attempt throttling. This shared-account prototype gate has no individual user management or distributed login-attempt store; use a managed identity provider for those requirements.

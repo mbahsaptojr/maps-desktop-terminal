@@ -24,8 +24,8 @@ body[data-theme=dark] .demo-login-page{
 .login-panel h1{font-size:clamp(26px,2.3vw,38px);font-weight:700;line-height:1.25;letter-spacing:-.04em;margin-bottom:30px}
 .login-panel h1:focus{outline:none}
 .login-qr-card{border:1px solid var(--login-border);border-radius:14px;padding:20px;background:var(--login-card)}.login-qr-card>p{font-size:12px;color:var(--login-muted);margin-top:12px}
-.demo-login-qr{position:relative;display:block;width:100%;max-width:240px;aspect-ratio:1;margin:auto;padding:0;background:#fff;border-radius:8px;cursor:pointer}
-.demo-login-qr:hover{background:#fff!important;box-shadow:0 0 0 3px #f5822026}.demo-login-qr:focus-visible{outline:3px solid var(--orange);outline-offset:5px}
+.demo-login-qr{position:relative;display:block;width:100%;max-width:240px;aspect-ratio:1;margin:auto;padding:0;background:#fff;border-radius:8px;cursor:default}
+
 .demo-login-code{display:block;width:100%;height:100%}.demo-login-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:28%;padding:6px;background:#fff;border-radius:5px;pointer-events:none}.demo-login-logo img{display:block;width:100%;height:auto}
 .login-divider{display:flex;align-items:center;gap:12px;margin:22px 0;color:var(--login-muted);font-size:11px}.login-divider:before,.login-divider:after{content:'';height:1px;flex:1;background:var(--login-border)}
 .login-panel .login-user-id{display:flex;justify-content:center;width:100%;min-height:46px;background:var(--login-button);color:#fff;border-color:var(--login-button);font-size:13px}.login-panel .login-user-id:hover{background:var(--login-button-hover)}.login-user-id .lucide{margin-left:8px;width:16px}
@@ -64,15 +64,10 @@ body[data-theme=dark] .demo-login-page{
 .login-password-toggle{display:grid;place-items:center;flex:none;width:32px;height:36px;padding:0;color:var(--login-muted);border-radius:6px}
 .login-password-toggle svg{width:18px;height:18px}
 .login-password-toggle:hover{background:var(--login-switch);color:var(--login-text)}
-.login-password-toggle:focus-visible,.login-back-qr:focus-visible,.login-demo-account button:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.login-password-toggle:focus-visible,.login-back-qr:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 .login-panel .login-submit{margin-top:4px;min-height:50px}
 .login-id-error{font-size:12px;color:#d94a4a;line-height:1.6;margin:-4px 0 16px}
 .login-id-error[hidden]{display:none}
-.login-demo-account{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin-top:22px;padding:14px 16px;border:1px solid var(--login-border);border-radius:9px;background:var(--login-switch)}
-.login-demo-account strong{font-size:12px;font-weight:600;color:var(--login-text)}
-.login-demo-account p{font-size:11px;color:var(--login-muted);line-height:1.8;margin:4px 0 0}
-.login-demo-account code{font-family:inherit;font-weight:600;color:var(--login-text)}
-.login-demo-account button{font-size:11px;font-weight:500;padding:0;text-decoration:underline;text-underline-offset:3px;color:var(--login-switch-selected)}
 .login-back-qr{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:6px;color:var(--login-muted);font-size:12px;border-radius:6px}
 .login-back-qr svg{width:15px;height:15px}
 .login-back-qr:hover{color:var(--login-text);background:var(--login-switch)}

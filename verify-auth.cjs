@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+(async()=>{
+ const {authPolicy,validSession,COOKIE}=await import('./server/prototype-auth.mjs');
+ const env={MAPS_LOGIN_USER:'DEMO',MAPS_LOGIN_PASSWORD:'unit-fixture-password',MAPS_SESSION_SECRET:'unit-only-secret-with-at-least-thirty-two-characters'},now=1700000000000;
+ const req=(path,options={})=>new Request('https://maps.example'+path,options),post=(userId='DEMO',password=env.MAPS_LOGIN_PASSWORD,origin='https://maps.example')=>req('/api/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({userId,password})});
+ for(const path of ['/app.js','/market-universe.js','/data/fundamentals.json','/server/prototype-auth.mjs','/proxy.mjs','/.env.local'])assert.equal((await authPolicy(req(path),{env,now})).status,401);
+ assert.equal((await authPolicy(req('/'),{env,now})).kind,'login');assert.equal((await authPolicy(req('/demo-login.js'),{env,now})).kind,'public');
+ assert.equal((await authPolicy(post('DEMO','wrong'),{env,now,ip:'unit'})).status,401);
+ assert.equal((await authPolicy(post('demo'),{env,now,ip:'unit'})).status,401,'User ID is case sensitive');
+ assert.equal((await authPolicy(post('DEMO',env.MAPS_LOGIN_PASSWORD,'https://other.example'),{env,now})).status,403);
+ assert.equal((await authPolicy(post(),{env:{},now})).status,503,'Missing secrets fail closed');
+ const signed=await authPolicy(post(),{env,now,ip:'unit'});assert.equal(signed.status,200);const raw=signed.headers.get('set-cookie'),token=raw.split(';')[0];
+ assert.match(raw,/HttpOnly/);assert.match(raw,/Secure/);assert.match(raw,/SameSite=Strict/);assert.match(signed.headers.get('cache-control'),/no-store/);
+ const authenticated=req('/app.js',{headers:{cookie:token}});assert(validSession(authenticated,env,now));assert.equal((await authPolicy(authenticated,{env,now})).kind,'private');assert(!validSession(authenticated,env,now+8*60*60*1000));
+ assert(!validSession(req('/app.js',{headers:{cookie:token+'x'}}),env,now));assert(!validSession(req('/app.js',{headers:{cookie:`${COOKIE}=1`}}),env,now));
+ for(let i=0;i<10;i++)assert.equal((await authPolicy(post('DEMO','wrong'),{env,now,ip:'rate-test'})).status,401);assert.equal((await authPolicy(post(),{env,now,ip:'rate-test'})).status,429);
+ const logout=await authPolicy(req('/api/auth/logout',{method:'POST',headers:{origin:'https://maps.example','content-type':'application/json'},body:'{}'}),{env,now});assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
+ const bootstrap=await authPolicy(req('/api/auth/bootstrap.js'),{env,now});assert.equal(await bootstrap.text(),'window.MAPS_AUTHENTICATED=false;');
+ console.log('Passed server credentials, case sensitivity, protected assets, signed/expired/tampered cookies, no-store, missing-secret denial, same-origin POST, attempt limit, logout and bootstrap checks.');
+})().catch(error=>{console.error(error);process.exitCode=1});

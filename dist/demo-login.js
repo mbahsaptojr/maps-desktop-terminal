@@ -1,11 +1,10 @@
 'use strict';
 (() => {
   const sessionKey='maps-demo-login-v1', isLoginRoute=()=>location.hash==='#login';
-  const demoAccount={userId:'demo',password:'maps123'}; // Public prototype fixture, never real credentials.
   let method='qr';
-  let loggedIn=false, tutorialRequest=isLoginRoute()?history.state?.mapsTutorialLogin:null;
+  let loggedIn=window.MAPS_AUTHENTICATED===true, tutorialRequest=isLoginRoute()?history.state?.mapsTutorialLogin:null;
   let returnUrl=history.state?.mapsLoginReturn||'#learning', returnView=history.state?.mapsLoginView;
-  try {loggedIn=sessionStorage.getItem(sessionKey)==='1';} catch {/* Keep the existing in-memory demo fallback. */}
+  try{sessionStorage.removeItem(sessionKey)}catch{} // Old browser-only flags never grant access.
   function mockQR() {
     // Decorative local pattern, reused from the QR modal; no encoded credentials.
     let seed=2401,cells='';const finders=[[0,0],[25,0],[0,25]];
@@ -25,10 +24,10 @@
     ).join('')}</div>`;
   }
   function userIdForm() {
-    return `<div class="login-id-heading"><span class="login-id-icon" aria-hidden="true">${icon('user-round')}</span><h2>Sign in with User ID</h2><p>Enter your User ID and password to continue.</p></div><form id="demo-user-login" class="login-id-form" autocomplete="off" novalidate><div class="login-id-field"><label for="login-user-id">User ID</label><div class="login-input-wrap">${icon('user-round')}<input id="login-user-id" name="userId" type="text" placeholder="Enter User ID" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="login-id-error"></div></div><div class="login-id-field"><label for="login-password">Password</label><div class="login-input-wrap">${icon('lock-keyhole')}<input id="login-password" name="password" type="password" placeholder="Enter password" autocomplete="off" required aria-describedby="login-id-error"><button type="button" class="login-password-toggle" data-login-password aria-label="Show password" aria-pressed="false">${icon('eye')}</button></div></div><p id="login-id-error" class="login-id-error" role="alert" hidden></p><button type="submit" class="btn login-user-id login-submit">Login ${icon('arrow-right')}</button></form><div class="login-demo-account"><div><strong>Demo account</strong><p>User ID <code>demo</code><span aria-hidden="true"> · </span>Password <code>maps123</code></p></div><button type="button" data-login-fill>Use demo account</button></div><button type="button" class="login-back-qr" data-login-method="qr">${icon('arrow-left')}Back to QR login</button>`;
+    return `<div class="login-id-heading"><span class="login-id-icon" aria-hidden="true">${icon('user-round')}</span><h2>Sign in with User ID</h2><p>Enter your User ID and password to continue.</p></div><form id="demo-user-login" class="login-id-form" autocomplete="off" novalidate><div class="login-id-field"><label for="login-user-id">User ID</label><div class="login-input-wrap">${icon('user-round')}<input id="login-user-id" name="userId" type="text" placeholder="Enter User ID" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="login-id-error"></div></div><div class="login-id-field"><label for="login-password">Password</label><div class="login-input-wrap">${icon('lock-keyhole')}<input id="login-password" name="password" type="password" placeholder="Enter password" autocomplete="off" required aria-describedby="login-id-error"><button type="button" class="login-password-toggle" data-login-password aria-label="Show password" aria-pressed="false">${icon('eye')}</button></div></div><p id="login-id-error" class="login-id-error" role="alert" hidden></p><button type="submit" class="btn login-user-id login-submit">Login ${icon('arrow-right')}</button></form><button type="button" class="login-back-qr" data-login-method="qr">${icon('arrow-left')}Back to QR login</button>`;
   }
   function page() {
-    return `<main class="demo-login-page ${method==='user-id'?'login-user-id-open':''}" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel"><div class="login-panel-tools">${themeSwitch()}${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}</div><div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-method-stage"><div id="login-qr-view" class="login-method-view" ${method==='qr'?'':'hidden inert'}><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-login-method="user-id" aria-controls="login-id-view" aria-expanded="false">Login with User ID ${icon('arrow-right')}</button></div><div id="login-id-view" class="login-method-view" ${method==='user-id'?'':'hidden inert'}>${userIdForm()}</div></div><p class="login-demo-note">Product demonstration only.<br>Use the demo account to explore MAPS.</p></div></section></main>`;
+    return `<main class="demo-login-page ${method==='user-id'?'login-user-id-open':''}" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel"><div class="login-panel-tools">${themeSwitch()}${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}</div><div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-method-stage"><div id="login-qr-view" class="login-method-view" ${method==='qr'?'':'hidden inert'}><div class="login-qr-card"><div class="demo-login-qr" role="img" aria-label="QR sign-in unavailable">${mockQR()}</div><p>QR login is currently unavailable.</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-login-method="user-id" aria-controls="login-id-view" aria-expanded="false">Login with User ID ${icon('arrow-right')}</button></div><div id="login-id-view" class="login-method-view" ${method==='user-id'?'':'hidden inert'}>${userIdForm()}</div></div><p class="login-demo-note">Private prototype.<br>Sign in with your assigned User ID and password.</p></div></section></main>`;
   }
   function clearLoginError(){const error=document.getElementById('login-id-error');if(error){error.hidden=true;error.textContent=''}for(const id of ['login-user-id','login-password'])document.getElementById(id)?.removeAttribute('aria-invalid')}
   function switchMethod(next){
@@ -43,11 +42,13 @@
     if(next==='qr'){const form=document.getElementById('demo-user-login');form.reset();document.getElementById('login-password').type='password';const toggle=root.querySelector('[data-login-password]');toggle.setAttribute('aria-label','Show password');toggle.setAttribute('aria-pressed','false');toggle.innerHTML=icon('eye');icons();root.querySelector('[data-login-method="user-id"]').focus({preventScroll:true})}
     else document.getElementById('login-user-id').focus({preventScroll:true});
   }
-  function submitUserId(){
-    const userId=document.getElementById('login-user-id'),password=document.getElementById('login-password'),error=document.getElementById('login-id-error');clearLoginError();
-    const missing=!userId.value.trim()||!password.value;
-    if(missing||userId.value.trim()!==demoAccount.userId||password.value!==demoAccount.password){error.textContent=missing?'Enter your User ID and password.':'User ID or password is incorrect. Please use the demo account below.';error.hidden=false;for(const field of [userId,password])if(!missing||!field.value.trim())field.setAttribute('aria-invalid','true');(!userId.value.trim()?userId:password).focus({preventScroll:true});return}
-    password.value='';signIn();
+  async function submitUserId(){
+    const userId=document.getElementById('login-user-id'),password=document.getElementById('login-password'),error=document.getElementById('login-id-error'),button=document.querySelector('#demo-user-login [type=submit]');if(button.disabled)return;clearLoginError();
+    if(!userId.value.trim()||!password.value){error.textContent='Enter your User ID and password.';error.hidden=false;for(const field of [userId,password])if(!field.value.trim())field.setAttribute('aria-invalid','true');(!userId.value.trim()?userId:password).focus({preventScroll:true});return}
+    button.disabled=true;button.setAttribute('aria-busy','true');
+    try{const response=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:userId.value.trim(),password:password.value})});const result=await response.json();if(!response.ok||result.authenticated!==true){error.textContent=result.error||'Unable to sign in. Please try again.';error.hidden=false;password.setAttribute('aria-invalid','true');password.focus({preventScroll:true});return}password.value='';signIn()}
+    catch{error.textContent='Unable to connect. Please try again.';error.hidden=false}
+    finally{button.disabled=false;button.removeAttribute('aria-busy')}
   }
   function clearTutorialRequest() {
     tutorialRequest=null;window.dispatchEvent(new Event('maps-demo-login-dismissed'));
@@ -70,7 +71,7 @@
   }
   function signIn() {
     loggedIn=true;
-    try {sessionStorage.setItem(sessionKey,'1');} catch {toast('Demo sign-in lasts until this page is refreshed. Session storage is unavailable.');}
+    window.MAPS_AUTHENTICATED=true;
     const fromTutorial=!!tutorialRequest;tutorialRequest=null;
     // Let the existing walkthrough claim this login before applying the normal landing page.
     if(fromTutorial){history.replaceState({mapsGuidePage:'guide'},'',returnUrl);state.page='guide';}
@@ -101,8 +102,6 @@
       });
     }else if(e.target.closest('[data-login-method]')&&state.page==='login'){e.preventDefault();switchMethod(e.target.closest('[data-login-method]').dataset.loginMethod);}
     else if(e.target.closest('[data-login-password]')&&state.page==='login'){const input=document.getElementById('login-password'),button=e.target.closest('[data-login-password]'),show=input.type==='password';input.type=show?'text':'password';button.setAttribute('aria-label',show?'Hide password':'Show password');button.setAttribute('aria-pressed',String(show));button.innerHTML=icon(show?'eye-off':'eye');icons();}
-    else if(e.target.closest('[data-login-fill]')&&state.page==='login'){document.getElementById('login-user-id').value=demoAccount.userId;document.getElementById('login-password').value=demoAccount.password;clearLoginError();document.querySelector('#demo-user-login [type=submit]').focus({preventScroll:true});}
-    else if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}
     else if(e.target.closest('[data-demo-login-cancel]'))cancel();
   });
   document.addEventListener('submit',e=>{if(e.target.id!=='demo-user-login')return;e.preventDefault();if(state.page==='login'&&method==='user-id')submitUserId()});
@@ -119,9 +118,10 @@
     state.page='login';render();
   }
   window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
-  window.MAPSDemoLogin={isLoggedIn:()=>loggedIn,show,logout(){
-    loggedIn=false;method='qr';try{sessionStorage.removeItem(sessionKey);}catch{toast('Session storage is unavailable. Signed out for this page.');}
+  window.MAPSDemoLogin={isLoggedIn:()=>loggedIn,show,async logout(){
+    try{const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw Error()}catch{toast('Unable to sign out. Please try again.');return}
+    window.MAPS_AUTHENTICATED=false;loggedIn=false;method='qr';try{sessionStorage.removeItem(sessionKey);}catch{toast('Session storage is unavailable. Signed out for this page.');}
     closeModal();window.dispatchEvent(new Event('maps-demo-logout'));show();
   }};
-  if(isLoginRoute())route();else if(!loggedIn&&state.page!=='guide')show();else render();
+  if(window.MAPS_LOGIN_HOST&&loggedIn)openLanding();else if(isLoginRoute())route();else if(!loggedIn&&state.page!=='guide')show();else render();
 })();

@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "",
-  "installCommand": "",
+  "buildCommand": "node tools/build.cjs",
+  "installCommand": "npm ci --omit=dev",
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
@@ -12,5 +12,8 @@
       "feature/fundamental-research": false,
       "feature/strategy-workspace-templates": false
     }
+  },
+  "proxy": {
+    "entrypoint": "proxy.mjs"
   }
 }
