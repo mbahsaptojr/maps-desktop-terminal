@@ -1,3 +1,15 @@
+## Cursor-only resize boundaries — local revision
+
+Removed indicator markup and its hover styling. Separators retain native row/column resize cursors and a keyboard-only focus outline. No icon is rendered at rest or on hover.
+
+## Hover-only resize indicators — local revision
+
+Browser verified: all three idle thumbs have opacity 0 and no grip/dot SVG; hovering a separator shows the directional arrow with opacity 1. Resize hit areas and keyboard access remain. Screenshot: `../maps-watchlist-clean-dividers-local.png`. Local only.
+
+## Three resize handles and sticky headings — local revision, 17 November 2026
+
+Passed direct UI verification: exactly three separators and five cards; pointer drag changes column width and shared top-row height, saved width survives reload; keyboard resizing clamps the center at 320 px and top row at 250 px including borders, without page overflow or card removal. Double-click restores the default split. Native scrolling preserves Orderbook heading and summary positions, Financial header stays at 443 px while its table scrolls 1,109 px, and Order Queue header remains at 236 px while scrolling. Broker headers stay pinned inside the constrained card body. At 390 px all five cards remain, no splitter is visible and document width stays 390 px. Chart remains mounted during direct resizing. Screenshot: `../maps-watchlist-resize-local.png`. Local only; not committed/pushed/deployed.
+
 ## Unified level-two chips — local revision, 17 November 2026
 
 Passed direct browser comparison: Corporate Action, Seasonality, financial report type and Papan Khusus all compute to 28 px height, 11 px font, 999 px radius, selected RGB(223,226,229) background and dark selected text. Financial kind selection still works. Fresh Seasonality opens four year rows with 4 Years selected. Markets Discover header hover computes an orange box-shadow spread of exactly 0.5 px; lifted Markets outline width is also 0.5 px. Level-one underline tabs and keyboard focus styling are retained. Screenshots: `../maps-level2-financial-local.png`, `../maps-level2-seasonality-local.png`, `../maps-market-hover-local.png`. Syntax/diff checks passed. Local only.
