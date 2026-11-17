@@ -16,8 +16,14 @@
   function globe() {
     return '<div class="login-globe" aria-hidden="true"><canvas id="maps-connected-globe"></canvas></div>';
   }
+  function themeSwitch() {
+    const options=[['light','sun','Light mode'],['dark','moon','Dark mode']];
+    return `<div class="login-theme" role="group" aria-label="Color theme">${options.map(([theme,glyph,label])=>
+      `<button type="button" data-login-theme="${theme}" aria-pressed="${state.theme===theme}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`
+    ).join('')}</div>`;
+  }
   function page() {
-    return `<main class="demo-login-page" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel">${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}<div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-demo-login>Login with User ID ${icon('arrow-right')}</button><p class="login-demo-note">Product demonstration only.<br>No credentials or real authentication.</p></div></section></main>`;
+    return `<main class="demo-login-page" aria-labelledby="login-page-title"><section class="login-brand" aria-label="MAPS branding">${globe()}<div class="login-brand-copy"><p class="login-welcome">Welcome to,</p><img class="login-brand-logo" src="assets/maps-logo.png" alt="MAPS" width="210" height="70"><p class="login-service">Mirae Asset Portfolio Service</p><h2 class="login-tagline">Your World of Wealth</h2></div></section><section class="login-panel"><div class="login-panel-tools">${themeSwitch()}${tutorialRequest?`<button class="icon-btn login-cancel" data-demo-login-cancel aria-label="Cancel sign-in">${icon('x')}</button>`:''}</div><div class="login-panel-content"><h1 id="login-page-title" tabindex="-1">Login to MAPS</h1><div class="login-qr-card"><button type="button" class="demo-login-qr" data-demo-login aria-label="Demo QR sign-in">${mockQR()}</button><p>Scan QR code to sign in</p></div><div class="login-divider" aria-hidden="true"><span>or</span></div><button type="button" class="btn login-user-id" data-demo-login>Login with User ID ${icon('arrow-right')}</button><p class="login-demo-note">Product demonstration only.<br>No credentials or real authentication.</p></div></section></main>`;
   }
   function clearTutorialRequest() {
     tutorialRequest=null;window.dispatchEvent(new Event('maps-demo-login-dismissed'));
@@ -56,10 +62,20 @@
     window.MAPSLoginGlobe?.destroy();
     if(tutorialRequest&&!login)clearTutorialRequest();
     document.body.classList.toggle('demo-login-open',login);
-    if(login){app.innerHTML=page();icons();window.MAPSLoginGlobe?.mount();window.MAPSTradingView?.afterRender();}else baseRender();
+    if(login){document.body.dataset.theme=state.theme;app.innerHTML=page();icons();window.MAPSLoginGlobe?.mount();window.MAPSTradingView?.afterRender();}else baseRender();
   };
   document.addEventListener('click',e=>{
-    if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}
+    const themeButton=e.target.closest('[data-login-theme]');
+    if(themeButton&&state.page==='login'){
+      const theme=themeButton.dataset.loginTheme;
+      if(state.theme===theme)return;
+      state.theme=theme;
+      document.body.dataset.theme=theme;
+      persist();
+      themeButton.parentElement.querySelectorAll('[data-login-theme]').forEach(button=>{
+        button.setAttribute('aria-pressed',String(button===themeButton));
+      });
+    }else if(e.target.closest('[data-demo-login]')){e.preventDefault();signIn();}
     else if(e.target.closest('[data-demo-login-cancel]'))cancel();
   });
   window.addEventListener('keydown',e=>{
