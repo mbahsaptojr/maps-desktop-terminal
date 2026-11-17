@@ -5,7 +5,7 @@ assert.equal(categories.length,6);assert.equal(new Set(tutorials.map(t=>t.id)).s
 for(const t of tutorials){
   assert(categories.some(c=>c.id===t.category));assert(t.steps.length>=5,`${t.id} has adaptive, substantive steps`);
   assert(Object.values(references).includes(t.reference));
-  for(const s of t.steps){assert(s.title&&s.text&&s.target);if(s.expected)assert(['click','input','change'].includes(s.expected.event));}
+  for(const s of t.steps){assert(s.title&&s.text&&s.target);if(s.expected)assert(['click','input','change','maps-global-stock-selected'].includes(s.expected.event));}
 }
 const index=fs.readFileSync('dist/index.html','utf8');
 for(const file of ['learning.css','learning-data.js','learning-tour.js'])assert(index.includes(file));

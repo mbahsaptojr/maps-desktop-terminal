@@ -164,22 +164,33 @@
     const t = c || tone(values[values.length - 1] - values[0]);
     return `<svg class="hub-spark ${t}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}"/></svg>`;
   }
-  // Multi-series line chart with optional zero line and x labels.
-  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null } = {}) {
-    const all = series.flatMap(s => s.values);
-    if(Array.isArray(domain)) all.push(...domain);
-    if (zero) all.push(0);
-    const sc = scale(all, h - 18, 10);
+  // Reserve space between the reference marker and the right-hand axis labels.
+  const linePlotWidth = (width, reference) => reference ? Math.max(1, width - 42) : width;
+  function lineScale(series, h, { domain, zero, reference }) {
+    const values = series.flatMap(s => s.values);
+    if (Array.isArray(domain)) values.push(...domain);
+    if (zero) values.push(0);
+    if (Number.isFinite(reference?.value)) values.push(reference.value);
+    return scale(values, h - 18, 10);
+  }
+  // Multi-series line chart with an optional dotted price reference.
+  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null, showGrid = true, reference = null } = {}) {
+    const sc = lineScale(series, h, { domain, zero, reference });
     const ticks = [sc.max, (sc.max + sc.min) / 2, sc.min];
-    const grid = ticks.map(t => `<line x1="0" x2="${w}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/><text x="${w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="end">${format(t)}</text>`).join('');
-    const zeroLine = zero ? `<line x1="0" x2="${w}" y1="${sc.y(0)}" y2="${sc.y(0)}" class="hub-zero"/>` : '';
+    const plotW = linePlotWidth(w, reference);
+    const grid = ticks.map(t => `${showGrid ? `<line x1="0" x2="${plotW}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/>` : ''}<text x="${w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="end">${format(t)}</text>`).join('');
+    const zeroLine = zero ? `<line x1="0" x2="${plotW}" y1="${sc.y(0)}" y2="${sc.y(0)}" class="hub-zero"/>` : '';
     const paths = series.map(s => {
-      const d = linePath(s.values, w, h - 18, sc);
-      const fill = area ? `<path d="${d} L${w} ${h - 18} L0 ${h - 18} Z" class="hub-area" style="fill:${s.color}"/>` : '';
+      const d = linePath(s.values, plotW, h - 18, sc);
+      const fill = area ? `<path d="${d} L${plotW} ${h - 18} L0 ${h - 18} Z" class="hub-area" style="fill:${s.color}"/>` : '';
       return `${fill}<path d="${d}" class="hub-line" style="stroke:${s.color}"/>`;
     }).join('');
-    const n = labels.length, xl = n ? [...new Set([0, Math.floor(n / 2), n - 1])].map(i => `<text x="${n > 1 ? i / (n - 1) * w : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
-    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}">${grid}${zeroLine}${paths}${xl}</svg>`;
+    const hasReference = Number.isFinite(reference?.value);
+    const refY = hasReference ? sc.y(reference.value) : 0;
+    const refLine = hasReference ? `<line class="hub-reference" x1="0" x2="${plotW}" y1="${refY}" y2="${refY}"/>` : '';
+    const marker = hasReference ? `<circle class="hub-reference-dot" cx="${plotW}" cy="${refY}" r="3"><title>${esc(reference.label)}</title></circle>` : '';
+    const n = labels.length, xl = n ? [...new Set([0, Math.floor(n / 2), n - 1])].map(i => `<text x="${n > 1 ? i / (n - 1) * plotW : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
+    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(hasReference ? ariaLabel + ' · ' + reference.label : ariaLabel)}">${grid}${zeroLine}${refLine}${paths}${marker}${xl}</svg>`;
   }
   // A chart that sizes itself to its container (so pages can fit the screen without
   // distorting text). The placeholder is filled after render and on resize.
@@ -208,9 +219,9 @@
     const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
     const n = Math.max(...spec.series.map(s => s.values.length)); if (n < 2) return;
     const r = el.getBoundingClientRect(), w = r.width, h = r.height;
-    const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / w)) * (n - 1)), x = i / (n - 1) * w;
-    const all = spec.series.flatMap(s => s.values); if(Array.isArray(spec.opts.domain)) all.push(...spec.opts.domain); if (spec.opts.zero) all.push(0);
-    const sc = scale(all, h - 18, 10), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
+    const plotW = linePlotWidth(w, spec.opts.reference);
+    const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / plotW)) * (n - 1)), x = i / (n - 1) * plotW;
+    const sc = lineScale(spec.series, h, spec.opts), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
     hideTip(el);
     const line = document.createElement('div'); line.className = 'hub-tip-line'; line.style.left = x + 'px'; el.appendChild(line);
     spec.series.forEach(s => { if (!Number.isFinite(s.values[i])) return; const d = document.createElement('div'); d.className = 'hub-tip-dot'; d.style.cssText = `left:${x}px;top:${sc.y(s.values[i])}px;background:${s.color}`; el.appendChild(d); });
