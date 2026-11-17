@@ -35,9 +35,8 @@
     if(returnView)MAPSGuide.restoreView(returnView);else MAPSGuide.open();
     document.getElementById('guide-title')?.focus({preventScroll:true});
   }
-  function openClassic() {
-    history.replaceState({mapsGuidePage:'trading'},'',location.pathname+location.search);
-    state.page='trading';MAPSWidgets.openClassic();
+  function openLanding() {
+    MAPSStockDetail.open(undefined,true);
   }
   function signIn() {
     loggedIn=true;
@@ -46,7 +45,7 @@
     // Let the existing walkthrough claim this login before applying the normal landing page.
     if(fromTutorial){history.replaceState({mapsGuidePage:'guide'},'',returnUrl);state.page='guide';}
     const event=new Event('maps-demo-login',{cancelable:true});window.dispatchEvent(event);
-    if(!event.defaultPrevented)openClassic();
+    if(!event.defaultPrevented)openLanding();
   }
   const baseRender=window.render;
   window.render=function(){

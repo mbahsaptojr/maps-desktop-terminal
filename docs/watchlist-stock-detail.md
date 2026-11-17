@@ -28,3 +28,7 @@ Browser checks cover all twelve detail tabs, the four market tabs, five activity
 Workspace panel headers split their existing stock selector: click the logo/ticker to open issuer details, or the adjacent chevron to choose another stock for that widget. These are separate keyboard-focusable buttons; picker restoration retains both controls.
 
 Header refinement: Buy/Sell actions live in the issuer header with wider targets; the duplicated actions under Running Trade are removed. The Watchlist control is filled when the issuer belongs to any custom watchlist. The issuer ticker opens the shared panel stock picker, including recent searches, clearing, keyboard selection and Escape; issuer changes remain independent of Workspace drafts.
+
+Default landing: opening the app root while signed in, or completing ordinary demo login, opens Watchlist with the last valid issuer (BBCA on first use). Explicit issuer links and Learning Center login continuations retain their destination.
+
+Tab-strip navigation arrows are hidden when all labels fit. In an overflowing strip, only directions with hidden tabs show an arrow; touchpad, touch and keyboard tab navigation remain available.

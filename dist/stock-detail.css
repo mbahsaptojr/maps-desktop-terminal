@@ -35,3 +35,5 @@
 .sd-stock-title h1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sd-symbol-slot{display:inline-flex;min-width:120px;max-width:280px}.sd-symbol-slot .wm-symbol-trigger{font-size:20px;font-weight:700;padding:6px 8px;max-width:100%;gap:9px}.sd-symbol-slot .wm-panel-search-field{min-width:0;width:100%}.sd-heading-actions .btn.buy,.sd-heading-actions .btn.sell{min-width:144px;padding:8px 28px;font-size:13px;min-height:36px}.sd-heading-actions .is-watched{background:var(--orange);border-color:var(--orange);color:var(--bg)}.sd-heading-actions .is-watched svg{fill:currentColor}
 @media(max-width:1200px){.sd-heading{flex-wrap:wrap}.sd-heading-actions .btn.buy,.sd-heading-actions .btn.sell{min-width:130px;padding:8px 24px}.sd-stock-title h1>.sd-company-name{margin:0}}
 @media(max-width:600px){.sd-heading-actions .btn.buy,.sd-heading-actions .btn.sell{flex:1;min-width:0}.sd-symbol-slot .wm-symbol-trigger{font-size:17px}.sd-symbol-slot{max-width:210px}}
+
+.sd-tabbar>.icon-btn[hidden]{display:none}
