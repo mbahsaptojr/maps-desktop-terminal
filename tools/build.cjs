@@ -1,12 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
-for(const file of ['proxy.mjs','server/prototype-auth.mjs','dist/login-host.js','dist/demo-login.js']){
+for(const file of ['proxy.js','server/prototype-auth.mjs','dist/login-host.js','dist/demo-login.js']){
  const check=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});if(check.status!==0)process.exit(check.status||1);
 }
 const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));
-if(config.proxy?.entrypoint!=='proxy.mjs')throw Error('Authentication gate must run before static files');
+if(config.proxy?.entrypoint!=='proxy.js')throw Error('Authentication gate must run before static files');
 const client=fs.readFileSync('dist/demo-login.js','utf8');
 if(/demoAccount|data-login-fill|data-demo-login[ >]/.test(client)||(process.env.MAPS_LOGIN_PASSWORD&&client.includes(process.env.MAPS_LOGIN_PASSWORD)))throw Error('Public login must not include credentials or an alternate sign-in bypass');
 const html=fs.readFileSync('dist/login.html','utf8');
 if(/src="(?:app|market-universe|fundamentals|widgets)\.js/.test(html))throw Error('Public login must not load private application scripts');
 for(const match of html.matchAll(/(?:src|href)="\/(?!api\/)([^"#]+)"/g))if(!fs.existsSync(path.join('dist',match[1])))throw Error('Missing login asset: '+match[1]);
-import('../proxy.mjs').then(()=>console.log('Built static application and validated the server authentication entrypoint.')).catch(error=>{console.error(error.message);process.exitCode=1});
+import('../proxy.js').then(()=>console.log('Built static application and validated the server authentication entrypoint.')).catch(error=>{console.error(error.message);process.exitCode=1});
