@@ -9,7 +9,7 @@
   const { compact, signedPct, tone, rand, rng, seg, select, symbolCell, demoTag, empty, dateFmt, logo } = H;
 
   const v = H.view('mk', {
-    rtSource: 'All Stocks', rtPaused: false,
+    rtSource: null, rtPaused: false,
     discover: 'Trending', movers: 'Top Gainer', special: 'Day Trade',
     calendar: 'Today', global: 'Index', overview: 'Sectors', actors: 'Top Broker',
     ihsgOffset: 0, brokerMarket: 'All Market', stockInvestor: 'All Investor', stockMarket: 'Regular', stockMetric: 'Net',
@@ -29,7 +29,7 @@
   function makeTrade(t = new Date()) {
     const r = rng('rt:' + seq++);
     // When the tape is limited to a list or one stock, bias new trades towards it so the panel keeps flowing.
-    const pool = v.rtSource === 'All Stocks' ? null : watchCodes().map(c => stocks.find(x => x.code === c)).filter(Boolean);
+    const pool = tapeSourceCodes(v.rtSource).map(H.stockBy).filter(Boolean);
     // Unfiltered tape follows liquidity: most prints come from the 150 most traded names.
     const liquid = H.active(150);
     const s = pool?.length && Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : r() < 0.85 ? liquid[Math.floor(r() * liquid.length)] : stocks[Math.floor(r() * stocks.length)];
@@ -44,14 +44,15 @@
     const now = Date.now();
     for (let i = 60; i > 0; i--) { const t = makeTrade(new Date(now - i * 1700)); t.seed = true; trades.unshift(t); }
   }
-  function watchCodes() {
-    if (v.rtSource.startsWith('stock:')) return [v.rtSource.slice(6)];
-    return window.MAPSWatchlists?.codesFor?.(v.rtSource) || window.MAPSDiscovery?.watchCodes() || [];
+  const tapeSourceCodes = source => source?.codes || (source?.list == null ? [] : window.MAPSWatchlists?.codesFor(source.list) || []);
+  function tapeSourceLabel(source) {
+    if (source?.codes?.length) return source.codes.length === 1 ? source.codes[0] : source.codes.length + ' Stocks';
+    if (source?.list != null) return window.MAPSWatchlists?.lists().find(l => l.id === source.list)?.name || 'Watchlist';
+    return 'All Stocks';
   }
-  const sourceLabel = () => v.rtSource.startsWith('stock:') ? v.rtSource.slice(6) : v.rtSource;
-  function passes(t) {
+  function passes(t, codes) {
     const f = rtFilter;
-    if (v.rtSource !== 'All Stocks' && !watchCodes().includes(t.code)) return false;
+    if (codes && !codes.has(t.code)) return false;
     if (f.action !== 'All' && t.action !== f.action) return false;
     if (f.market !== 'All Market' && t.market !== f.market) return false;
     if (f.priceFrom !== '' && t.price < Number(f.priceFrom)) return false;
@@ -71,7 +72,8 @@
   const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
 
   function rtRows() {
-    const rows = trades.filter(t => (!v.rtPaused || t.id <= pausedAt) && passes(t)).slice(0, 80);
+    const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
+    const rows = trades.filter(t => (!v.rtPaused || t.id <= pausedAt) && passes(t, codes)).slice(0, 80);
     if (!rows.length) return `<tr><td colspan="6">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
@@ -79,7 +81,7 @@
     }).join('');
   }
   function runningTrade() {
-    const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}<span class="mk-src-label">${esc(sourceLabel())}</span>${icon('chevron-down')}</button>`;
+    const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}<span class="mk-src-label">${esc(tapeSourceLabel(v.rtSource))}</span>${icon('chevron-down')}</button>`;
     const pause = `<button class="icon-btn" data-mk-pause aria-pressed="${v.rtPaused}" title="${v.rtPaused ? 'Resume' : 'Pause'} stream" aria-label="${v.rtPaused ? 'Resume' : 'Pause'} stream">${icon(v.rtPaused ? 'play' : 'pause')}</button>`;
     const filter = `<button class="icon-btn ${filterActive() ? 'is-on' : ''}" data-mk-filter title="Filter running trade" aria-label="Filter running trade">${icon('sliders-horizontal')}</button>`;
     const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span id="mk-queued">${queued}</span> new trades held. Resume to show them.</div>` : '';
@@ -350,19 +352,77 @@
   }
 
   // ---------- running-trade dialogs ----------
-  function sourceStocks(q) {
-    const ql = q.trim().toLowerCase();
-    const list = stocks.filter(x => !ql || x.code.toLowerCase().includes(ql) || x.name.toLowerCase().includes(ql)).slice(0, 30);
-    return list.map(x => `<label class="mk-src-stock"><input type="radio" name="mk-src" value="stock:${x.code}" ${v.rtSource === 'stock:' + x.code ? 'checked' : ''}>${H.logo(x)}<b>${x.code}</b><small>${esc(x.name)}</small></label>`).join('') || '<p class="hub-note">No stocks match.</p>';
+  function sourceStocks(q, selected) {
+    const query = q.trim().toLowerCase();
+    const rank = stock => stock.code.toLowerCase() === query ? 0 : stock.code.toLowerCase().startsWith(query) ? 1 : 2;
+    const results = stocks.filter(s => (s.code + ' ' + s.name).toLowerCase().includes(query))
+      .sort((a, b) => rank(a) - rank(b)).slice(0, 30);
+    return results.map(s => `<label class="mk-src-stock"><input type="checkbox" data-mk-src-stock="${s.code}" aria-label="${esc(s.code + ' ' + s.name)}" ${selected.has(s.code) ? 'checked' : ''}>${H.logo(s)}<b>${s.code}</b><small>${esc(s.name)}</small></label>`).join('') || '<p class="hub-note" role="status">No stocks match.</p>';
   }
-  function sourceDialog() {
-    const lists = window.MAPSWatchlists?.lists?.() || [{ name: 'My watchlist', codes: watchCodes() }];
-    const single = v.rtSource.startsWith('stock:');
-    modal('Running Trade source', `<div class="mk-src"><label class="pf-search mk-src-search">${icon('search')}<input id="mk-src-q" type="search" placeholder="Search Stocks" autocomplete="off" aria-label="Search stocks" value="${single ? esc(v.rtSource.slice(6)) : ''}"></label>
-      <div id="mk-src-results" class="mk-src-results" ${single ? '' : 'hidden'}>${single ? sourceStocks(v.rtSource.slice(6)) : ''}</div>
-      <fieldset class="hub-radios"><legend>Show trades from</legend><label><input type="radio" name="mk-src" value="All Stocks" ${v.rtSource === 'All Stocks' ? 'checked' : ''}> All Stocks</label><p class="hub-note">From My Watchlist</p>${lists.map(l => `<label><input type="radio" name="mk-src" value="${esc(l.name)}" ${v.rtSource === l.name ? 'checked' : ''} ${l.codes.length ? '' : 'disabled'}> ${esc(l.name)} <small>${l.codes.length} stocks${l.codes.length ? '' : ' · empty'}</small></label>`).join('')}</fieldset></div>`,
+
+  function sourceDialog(source, apply) {
+    const lists = window.MAPSWatchlists?.lists() || [];
+    const selected = new Set(source?.codes || []);
+    modal('Running Trade source', `<div class="mk-src"><label class="pf-search mk-src-search">${icon('search')}<input id="mk-src-q" type="search" placeholder="Search Stocks" autocomplete="off" aria-label="Search stocks"></label>
+      <div class="mk-src-selected" aria-label="Selected stocks"></div>
+      <div id="mk-src-results" class="mk-src-results" hidden></div>
+      <fieldset class="hub-radios"><legend>Show trades from</legend><label><input type="radio" name="mk-src" value="" ${!source ? 'checked' : ''}> All Stocks</label><p class="hub-note">From My Watchlist</p>${lists.map(l => `<label><input type="radio" name="mk-src" value="${esc(l.id)}" ${source?.list === l.id ? 'checked' : ''} ${l.codes.length ? '' : 'disabled'}> ${esc(l.name)} <small>${l.codes.length} ${l.codes.length === 1 ? 'stock' : 'stocks'}</small></label>`).join('')}</fieldset></div>`,
       btn('Cancel', 'close', '') + '<button class="btn primary" data-mk-source-apply>Apply</button>');
-    overlay.querySelector('#mk-src-q')?.focus();
+
+    const body = overlay.querySelector('.mk-src'), input = body.querySelector('#mk-src-q');
+    const results = body.querySelector('#mk-src-results'), chips = body.querySelector('.mk-src-selected');
+    const radios = [...body.querySelectorAll('[name="mk-src"]')];
+    function showResults() {
+      const query = input.value.trim();
+      results.hidden = !query;
+      results.innerHTML = query ? sourceStocks(query, selected) : '';
+      icons();
+    }
+    function showSelected() {
+      chips.innerHTML = [...selected].map(code => `<button class="btn small mk-src-chip" type="button" data-mk-src-remove="${esc(code)}" aria-label="Remove ${esc(code)}">${esc(code)}${icon('x')}</button>`).join('');
+      icons();
+    }
+    function toggleStock(code, checked) {
+      if (checked) {
+        selected.add(code);
+        radios.forEach(radio => { radio.checked = false; });
+      } else {
+        selected.delete(code);
+        if (!selected.size) radios[0].checked = true;
+      }
+      showSelected();
+    }
+
+    input.addEventListener('input', showResults);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      results.querySelector('[data-mk-src-stock]:not(:checked)')?.click();
+    });
+    body.addEventListener('change', event => {
+      const target = event.target;
+      if (target.dataset.mkSrcStock) toggleStock(target.dataset.mkSrcStock, target.checked);
+      if (target.name === 'mk-src') {
+        selected.clear();
+        showSelected();
+        showResults();
+      }
+    });
+    chips.addEventListener('click', event => {
+      const code = event.target.closest('[data-mk-src-remove]')?.dataset.mkSrcRemove;
+      if (code) {
+        toggleStock(code, false);
+        showResults();
+        input.focus();
+      }
+    });
+    overlay.querySelector('[data-mk-source-apply]').addEventListener('click', () => {
+      const list = radios.find(radio => radio.checked)?.value;
+      closeModal();
+      apply(selected.size ? { codes: [...selected] } : list ? { list } : null);
+    });
+    showSelected();
+    input.focus();
   }
   function filterDialog() {
     const f = rtFilter;
@@ -379,21 +439,19 @@
   }
   function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { body.innerHTML = rtRows(); icons(); } }
 
-  document.addEventListener('input', e => {
-    if (e.target.id !== 'mk-src-q') return;
-    const box = document.getElementById('mk-src-results');
-    box.hidden = !e.target.value.trim(); box.innerHTML = e.target.value.trim() ? sourceStocks(e.target.value) : '';
-  });
-  document.addEventListener('keydown', e => {
-    if (e.target.id !== 'mk-src-q' || e.key !== 'Enter') return;
-    e.preventDefault(); const first = document.querySelector('#mk-src-results input[name=mk-src]'); if (first) { first.checked = true; overlay.querySelector('[data-mk-source-apply]')?.click(); }
-  });
   document.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-mk-pause]')) { v.rtPaused = !v.rtPaused; if (v.rtPaused) pausedAt = seq; else queued = 0; H.rerender(); return; }
-    if (t.closest('[data-mk-source]')) { sourceDialog(); return; }
+    if (t.closest('[data-mk-source]')) {
+      sourceDialog(v.rtSource, selection => {
+        v.rtSource = selection;
+        queued = 0;
+        H.rerender();
+        document.querySelector('[data-mk-source]')?.focus({ preventScroll: true });
+      });
+      return;
+    }
     if (t.closest('[data-mk-filter]')) { filterDialog(); return; }
-    if (t.closest('[data-mk-source-apply]')) { v.rtSource = overlay.querySelector('input[name=mk-src]:checked')?.value || 'All Stocks'; queued = 0; closeModal(); H.rerender(); toast('Running Trade now shows ' + (v.rtSource === 'All Stocks' ? 'all stocks.' : sourceLabel() + '.')); return; }
     const preset = t.closest('[data-mk-preset]');
     if (preset) { const input = overlay.querySelector(`[name=${preset.dataset.mkPreset}]`); input.value = preset.dataset.value; preset.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === preset)); return; }
     if (t.closest('[data-mk-filter-reset]')) { rtFilter = { ...rtDefault }; closeModal(); H.rerender(); toast('Running trade filter reset.'); return; }
@@ -416,8 +474,9 @@
     if (document.hidden || (!live && state.page !== 'markets')) return;
     if (live) seedTrades();
     const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
+    const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
     let matched = 0;
-    for (let i = 0; i < n; i++) { const t = makeTrade(); trades.unshift(t); if (passes(t)) matched++; }
+    for (let i = 0; i < n; i++) { const t = makeTrade(); trades.unshift(t); if (passes(t, codes)) matched++; }
     trades.length = Math.min(trades.length, 400);
     if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
     if (state.page === 'markets') refreshRt();
@@ -474,7 +533,7 @@
     document.querySelector(`[data-mk-move="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, issuerTags, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

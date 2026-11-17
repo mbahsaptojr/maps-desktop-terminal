@@ -673,10 +673,16 @@ tr.live-new td:first-child{box-shadow:inset 2px 0 0 var(--orange)}
 .ba-noresult .hub-empty{padding:16px 8px}
 
 /* Running Trade source picker */
-.mk-src{display:flex;flex-direction:column;gap:10px}
+.mk-src{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.mk-src-search,.mk-src-selected,.mk-src .hub-radios{flex-shrink:0}
+.mk-src-selected:not(:empty){display:flex;flex-wrap:wrap;gap:5px;max-height:72px;overflow:auto}
+.mk-src-chip.btn.small{gap:5px;border-radius:99px;padding:3px 7px;min-height:24px}
+.mk-src-chip svg{width:11px;height:11px}
+.wm-tape-source.btn.small{min-width:0;max-width:100%;gap:4px}
+.wm-tape-source svg{flex-shrink:0}
 .mk-src-search{height:34px}
 .mk-src-search input{width:100%}
-.mk-src-results{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px}
+.mk-src-results{flex:0 0 auto;max-height: min(220px,34dvh);overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px}
 .mk-src-stock{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;cursor:pointer}
 .mk-src-stock:hover,.mk-src-stock:has(input:checked){background:var(--selection)}
 .mk-src-stock input{accent-color:var(--orange)}
