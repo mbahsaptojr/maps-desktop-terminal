@@ -1173,3 +1173,11 @@ body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 body[data-theme=light] .mk-board-tag.leverage{color:#6350c5}body[data-theme=light] .mk-board-tag.limit{color:#617319}
 
 .mk-board-list .hub-symbol .mk-board-tag{flex-direction:row}
+
+/* Shared second-level filter chips: Markets, issuer details, reports and news. */
+:is(.mk-category-chips,.sd-filter-chips,.hub-chips,.fund-filters:not(.research-filters),.news-filters){display:flex;flex-wrap:nowrap;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+:is(.mk-category-chips,.sd-filter-chips,.hub-chips,.fund-filters:not(.research-filters),.news-filters)>:is(button,.chip){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:28px;padding:4px 12px!important;border:1px solid var(--border);border-radius:999px!important;font-size:11px!important;font-weight:500;line-height:18px;white-space:nowrap;background:transparent;color:var(--secondary)}
+:is(.mk-category-chips,.sd-filter-chips,.hub-chips,.fund-filters:not(.research-filters),.news-filters)>:is(button,.chip):is(.active,[aria-pressed="true"]){background:var(--active)!important;color:var(--on-active)!important;border-color:transparent}
+:is(.mk-category-chips,.sd-filter-chips,.hub-chips,.fund-filters:not(.research-filters),.news-filters)>:is(button,.chip):hover:not(.active,[aria-pressed="true"]){background:var(--subtle)!important;color:var(--text)}
+.mk-panel:has(>.mk-panel-header:hover):not(.is-max,.mk-lifted){border-color:transparent;box-shadow:0 0 0 .5px var(--orange)}
+.mk-panel.mk-lifted{outline-width:.5px;outline-offset:-.5px}
