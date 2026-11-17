@@ -1,3 +1,15 @@
+## Unified level-two chips — local revision, 17 November 2026
+
+Passed direct browser comparison: Corporate Action, Seasonality, financial report type and Papan Khusus all compute to 28 px height, 11 px font, 999 px radius, selected RGB(223,226,229) background and dark selected text. Financial kind selection still works. Fresh Seasonality opens four year rows with 4 Years selected. Markets Discover header hover computes an orange box-shadow spread of exactly 0.5 px; lifted Markets outline width is also 0.5 px. Level-one underline tabs and keyboard focus styling are retained. Screenshots: `../maps-level2-financial-local.png`, `../maps-level2-seasonality-local.png`, `../maps-market-hover-local.png`. Syntax/diff checks passed. Local only.
+
+## Corporate actions and seasonality — local revision, 17 November 2026
+
+Passed browser verification: corporate empty state centered at exactly the results-body center (384.5 px); filters are one horizontally scrolling row; sample preview labels data as illustrative; Dividend returns one card and RUPS two cards. Source data remains empty. Card columns align left and selected/hover chips retain the orange-tinted MAPS surface. Seasonality changes between 4 and 10 rows through chips; future December is unavailable; annual compounded totals from displayed rounded months differ by at most 0.021 percentage points and all probability values reconcile to positive-year counts. At 390 px the document stays 390 px wide while the 850 px heatmap scrolls inside its 316 px container. Screenshots: `../maps-corporate-empty-local.png`, `../maps-corporate-events-local.png`, `../maps-seasonality-local.png`. Syntax and diff checks pass. Local only; no push or deployment.
+
+## Panel search routing — local revision, 17 November 2026
+
+Passed direct browser checks: no standalone Watchlist header chevron; ticker still opens issuer search. Workspace header controls for Price chart, Orderbook, Buy / Sell, Technical and Fundamental open the shared picker. Selecting BBCA updates the chart panel and keeps Workspace visible (no issuer detail root). Chart selection restored to AADI after the check. No push or deployment performed for this revision. Screenshot: `../maps-panel-search-local.png`.
+
 ## Watchlist membership and leading chevron — 17 November 2026
 
 Passed direct browser checks: existing checked membership is editable; unchecking all and saving removes the stock row and changes aria-pressed to false. Re-adding fills the star; canceling an uncheck leaves membership true. Issuer badge is removed. Search works from the separate far-left chevron; its vertical center equals the entire issuer block center (108.5 px). Logo precedes the ticker/company block. Screenshot: `../maps-watchlist-final-header.png`.
