@@ -18,7 +18,7 @@ After edits, adding/removing widgets, or moving/resizing panels, switching to an
 | Swing Multi Chart | Four chart/orderbook pairs, with independent stock selection, with market tape below. |
 | Swing Dual Focus | Two large chart/orderbook pairs, with independent stock selection, with Buy/Sell access on each book. |
 
-Classic now uses one all-stocks Running Trade, two independent Chart / Orderbook / Buy / Sell groups and one active analysis focus. See [Classic dual-stock focus](classic-dual-stock-focus.md). Other single-stock desks use setup **A**, starting with **AADI** in every stock-dependent panel. Changing a stock in any panel, global search or watchlist updates that whole setup. There is no unlink action within a single-stock desk. Account-wide lists (watchlist, orders and market tape) retain their own scope.
+Classic uses all-stocks Running Trade and independent stock selection in every chart, orderbook, ticket and analysis panel, starting with ADRO and BBCA. It has no shared focus selector or default Order Center. See [Classic dual-stock focus](classic-dual-stock-focus.md). Other single-stock desks use setup **A**, starting with **AADI** in every stock-dependent panel. Changing a stock in any panel, global search or watchlist updates that whole setup. There is no unlink action within a single-stock desk. Account-wide lists (watchlist, orders and market tape) retain their own scope.
 
 Group letters are internal and are not displayed. Multi-chart and Multi-orderbook use independent panels. Swing Multi Chart uses four chart/orderbook pairs A–D; Swing Dual Focus uses two pairs A/B. Changing one group leaves the other groups and workspace tabs unchanged. Defaults use a deterministic sample blue-chip pool rather than random stocks per widget.
 

@@ -247,23 +247,5 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 
 .rail-logo{position:relative;padding:0;border-radius:6px}.rail-wordmark{display:flex;align-items:center;justify-content:flex-start;width:54px;overflow:hidden}.rail-wordmark img{flex-shrink:0}.rail-toggle-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;color:var(--secondary)}.rail-logo:hover .rail-wordmark,.rail-logo:focus-visible .rail-wordmark{opacity:0}.rail-logo:hover .rail-toggle-icon,.rail-logo:focus-visible .rail-toggle-icon{opacity:1}.app-shell.sidebar-collapsed{--rail-width:56px;grid-template-columns:56px minmax(0,1fr)}.sidebar-collapsed .rail{padding-left:6px;padding-right:6px}.sidebar-collapsed .rail-logo{width:42px}.sidebar-collapsed .rail-wordmark{width:22px}.sidebar-collapsed .rail-wordmark img{width:82px;max-width:none;height:auto}.sidebar-collapsed .nav-item>span{display:none}.sidebar-collapsed .nav-item{padding:12px 0}.sidebar-collapsed .nav-item svg{width:20px;height:20px}
 @media(max-width:760px){.rail-wordmark{width:42px}.sidebar-collapsed .rail-wordmark{width:22px}}
-/* Classic compares two independent sources and keeps one explicit analysis/order focus. */
-.wm-classic-focus-bar{position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 18px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--canvas)}
-.wm-classic-focus-choices{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.wm-classic-focus-choice{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:5px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;background:var(--surface)}
-.wm-classic-focus-choice img{width:22px;height:22px;object-fit:contain}
-.wm-classic-focus-choice span{color:var(--secondary);font-size:10px}
-.wm-classic-focus-choice.active{border-color:var(--orange);background:var(--selection)}
-.wm-classic-focus-choice.active span{color:var(--orange)}
-.wm-classic-focus-bar p{color:var(--secondary);font-size:10px;margin:0;line-height:1.5}
-.wm-classic-source{border-color:var(--strong)}
-.wm-classic-source.wm-classic-focused{border-color:var(--orange);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--orange) 35%,transparent)}
-.wm-classic-focus-toggle{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:3px 5px;border-radius:5px;color:var(--secondary);font-size:9px;white-space:nowrap}
-.wm-classic-focus-toggle svg{width:12px;height:12px}
-.wm-classic-focus-toggle.active{background:var(--selection);color:var(--orange)}
-.wm-classic-source[data-widget-type="running"] .wm-company-name{display:none}
-@media(max-width:1150px){.wm-classic-focus-toggle span{display:none}.wm-classic-focus-bar p{max-width:320px}}
-@media(max-width:760px){.wm-classic-focus-bar{margin:0 12px 12px;flex-wrap:wrap;gap:8px}.wm-classic-focus-bar p{max-width:none}.wm-classic-focus-choice{font-size:11px}.wm-classic-focus-choices{flex-wrap:wrap}.wm-classic-focus-toggle span{display:inline}}
-
 /* Classic fits the tape and two chart/book/ticket groups across a wide desk. */
 .wm-classic-canvas{--wm-visible-columns:15}
