@@ -41,7 +41,7 @@
     preparing=false;
     const el=target(s.target);el?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     draw();clearTimeout(timer);timer=setTimeout(()=>{if(active&&!paused&&generation===token){target(s.target)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});schedule();}},350);
-    portal.querySelector('.learning-tooltip')?.focus({preventScroll:true});
+    if(!s.keepTargetFocus||!el)portal.querySelector('.learning-tooltip')?.focus({preventScroll:true});
   }
   function withLogin(launch,intent) {
     if(MAPSDemoLogin.isLoggedIn()){launch();return;}
@@ -90,10 +90,10 @@
     const missing=!target(step().target),note=!!portal.querySelector('.learning-missing');if(missing!==note)draw();else position();
   });}
   // Capture before app handlers replace a clicked control. Only the configured
-  // expected event advances; synthetic preparation and unrelated clicks do not.
+  // expected event advances. The picker reports a completed selection directly.
   function expected(e) {
     if(!active||paused||preparing||(pendingAction&&e.type!=='input')||e.target.closest('#learning-tour'))return;
-    const s=step(),a=s.expected;if(!a||a.event!==e.type||!e.isTrusted)return;
+    const s=step(),a=s.expected;if(!a||a.event!==e.type||(!e.isTrusted&&e.type!=='maps-global-stock-selected'))return;
     const el=e.target.closest(a.selector);if(!el||el.disabled)return;
     if(e.type==='input'&&!el.value.trim()){clearTimeout(actionTimer);pendingAction=false;return;}
     if(state.page!==(s.page||tutorial().page))return;
@@ -105,7 +105,7 @@
       if(progress(active).step<tutorial().steps.length-1)move(1);else draw();
     },e.type==='input'?650:120);
   }
-  for(const type of ['click','input','change'])window.addEventListener(type,expected,true);
+  for(const type of ['click','input','change','maps-global-stock-selected'])window.addEventListener(type,expected,true);
   portal.addEventListener('click',e=>{
     const action=e.target.closest('[data-tour]')?.dataset.tour;if(!action)return;
     if(action==='exit')stop();else if(action==='resume')withLogin(()=>{paused=false;showStep();},{id:active,step:progress(active).step});

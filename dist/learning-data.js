@@ -21,7 +21,7 @@
     t('orientation', 'getting-started', 'Navigate MAPS Desktop', 'Navigation, stock search, demo data and keyboard access.', 'trading', 'keys', [
       s('Your navigation', 'Use the main sidebar to move between features. Workspace tabs keep their own panels and unsent ticket drafts.', '.rail-nav'),
       s('Find a stock', 'Open the global stock search, or use Ctrl / Command K. Search by ticker or company name.', '[data-action="search"]', click('[data-action="search"]')),
-      s('Search results', 'Type a ticker or company name and select a result. Use Tab to reach a result and Enter to select it; Escape closes a dialog.', '#symbol-search', click('[data-search-stock]'), { prepare:[{ action:'search' }] }),
+      s('Search results', 'Type a ticker or company name. Click a result, or use the arrow keys and Enter to select it. Press Escape to close the search.', '#symbol-search', { event:'maps-global-stock-selected', selector:'[data-global-search-slot]' }, { prepare:[{ action:'search' }], keepTargetFocus:true }),
       s('Data sources', 'Open the source information to distinguish a dated snapshot from simulated values. Missing source fields display a dash.', '[data-action="market-data"]', click('[data-action="market-data"]'), { closeDialog:true, reference:ref.data }),
       s('Simulated live display', 'The live control animates demo quotes; it is not an exchange feed. You can pause it without placing an order.', '[data-live-toggle]', click('[data-live-toggle]'), { closeDialog:true, reference:ref.boundary }),
       s('Keep learning', 'Use Learning Center above Settings whenever you need a walkthrough or the original Reference & Help documentation.', '[data-action="docs"]')

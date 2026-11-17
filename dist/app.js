@@ -51,7 +51,34 @@ function railLogoContent(){return `<span class="rail-wordmark"><img src="assets/
 function nav(){const items=[['watchlist','star','Watchlist'],['trading','panels-top-left','Workspace'],['markets','chart-candlestick','Markets'],['portfolio','briefcase-business','Portfolio'],['screener','list-filter','Screener'],['broker','chart-network','Broker'],['research','file-search','Research'],['stream','messages-square','Stream'],['news','newspaper','News'],['chat','message-circle','Chat'],['eipo','rocket','E-IPO']];return `<aside class="rail"><button class="rail-logo" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed?'Expand':'Collapse'} side menu" aria-expanded="${!state.sidebarCollapsed}" aria-controls="main-navigation" title="${state.sidebarCollapsed?'Expand':'Collapse'} side menu">${railLogoContent()}</button><nav class="rail-nav" id="main-navigation" aria-label="Main navigation">${items.map(([p,i,l])=>`<button class="nav-item ${state.page===p?'active':''}" data-page="${p}" aria-label="${l}" title="${l}" ${state.page===p?'aria-current="page"':''}>${icon(i)}<span>${l}</span></button>`).join('')}</nav><div class="rail-bottom"><button class="nav-item ${state.page==='guide'?'active':''}" data-action="docs" aria-label="Learning Center" title="Learning Center" ${state.page==='guide'?'aria-current="page"':''}>${icon('book-open')}<span>Learning Center</span></button><button class="nav-item ${state.page==='settings'?'active':''}" data-page="settings" aria-label="Settings" title="Settings">${icon('settings-2')}<span>Settings</span></button><button class="nav-item" data-action="theme" aria-label="Switch to ${state.theme==='dark'?'light':'dark'} mode">${icon(state.theme==='dark'?'sun':'moon')}<span>${state.theme==='dark'?'Light':'Dark'}</span></button></div></aside>`}
 function magnitude(v){if(v===null||v===undefined||v==='—')return -Infinity;let n=parseFloat(v.replace(',',''));return n*(v.endsWith('T')?1e12:v.endsWith('B')?1e9:v.endsWith('M')?1e6:1)}
 function trendingStrip(){let rows=[...stocks];if(state.trending==='Top Gainers')rows=rows.filter(s=>pct(s)>0).sort((a,b)=>pct(b)-pct(a));else if(state.trending==='Top Losers')rows=rows.filter(s=>pct(s)<0).sort((a,b)=>pct(a)-pct(b));else if(state.trending==='Top Value')rows=rows.filter(s=>s.valueRaw!==null).sort((a,b)=>magnitude(b.value)-magnitude(a.value));else rows=rows.filter(s=>s.volumeRaw!==null).sort((a,b)=>magnitude(b.volume)-magnitude(a.volume));rows=rows.slice(0,20);const cards=(duplicate=false)=>rows.map(s=>`<button class="trending-stock" data-open-stock="${s.code}" title="Analyze ${s.code}" ${duplicate?'tabindex="-1"':''}><strong>${s.code}</strong><span>${fmt(s.price)}</span>${changeText(s)}${state.trending==='Top Value'?`<small>Val ${s.value}</small>`:state.trending==='Top Volume'?`<small>Vol ${s.volume}</small>`:''}</button>`).join('');return `<div class="market-strip trending-strip"><div class="trending-control"><span class="trending-title">${icon('trending-up')}Trending Stocks</span><select id="trending-select" aria-label="Trending stock ranking">${['Top Gainers','Top Losers','Top Value','Top Volume'].map(t=>`<option ${state.trending===t?'selected':''}>${t}</option>`).join('')}</select></div><div class="trending-tickers" aria-label="${state.trending}, ${rows.length} ${marketDataState.mode!=='demo'?'snapshot':'sample'} stocks"><div class="ticker-track" style="${rows.length?'':'animation:none'}"><div class="ticker-group">${rows.length?cards():'<span class="ranking-unavailable">Ranking unavailable: source fields not provided.</span>'}</div><div class="ticker-group" aria-hidden="true">${cards(true)}</div></div></div><div id="footer-market-session">${footerSession()}</div></div>`}
-function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar"><button class="global-search" data-action="search">${icon('search')}<span class="grow" style="text-align:left">Search symbol or company</span><span class="key">⌘ K</span></button><div class="top-actions">${window.MAPSLive?MAPSLive.badge():''}<div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${ib('zap','fast-trade','Fast Trade')}${ib('database','market-data','Market data source')}${ib('panels-top-left','layout-launcher','Workspaces and widgets')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="Account management" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${demoAccount.name}</strong>${demoAccount.type}</span>${icon('chevron-down')}</button></div></header><main id="workspace" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="Running stocks">${trendingStrip()}</footer></div></div>`}
+const globalSearchLabel='Search symbol or company';
+const globalSearchRecentKey='maps-global-stock-recent-v1';
+function globalSearchTrigger(){
+ return `<button type="button" class="global-search" data-action="search" aria-haspopup="listbox" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K">${icon('search')}<span class="grow">${globalSearchLabel}</span><span class="key" aria-hidden="true">⌘ K</span></button>`;
+}
+function openGlobalSearch(){
+ const slot=app.querySelector('[data-global-search-slot]');
+ if(!slot)return;
+ const input=slot.querySelector('input');
+ if(input){input.focus();return;}
+ if(overlay.innerHTML)closeModal();
+ MAPSStockPicker.open({
+  slot,inputId:'symbol-search',label:globalSearchLabel,placeholder:globalSearchLabel,
+  caption:'Global search',emptyRecent:'No recent stock searches.',getCode:()=>'',
+  getRecent:()=>{
+   try{const recent=JSON.parse(localStorage.getItem(globalSearchRecentKey));return Array.isArray(recent)?recent:[]}
+   catch{return []}
+  },
+  setRecent:codes=>{try{localStorage.setItem(globalSearchRecentKey,JSON.stringify(codes))}catch{}},
+  restore:globalSearchTrigger,
+  onSelect:(code,remember)=>{
+   remember();
+   slot.dispatchEvent(new Event('maps-global-stock-selected',{bubbles:true}));
+   if(window.MAPSStockDetail)MAPSStockDetail.open(code);else selectStock(code);
+  }
+ });
+}
+function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar"><div class="global-search-slot" data-global-search-slot>${globalSearchTrigger()}</div><div class="top-actions">${window.MAPSLive?MAPSLive.badge():''}<div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${ib('zap','fast-trade','Fast Trade')}${ib('database','market-data','Market data source')}${ib('panels-top-left','layout-launcher','Workspaces and widgets')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="Account management" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${demoAccount.name}</strong>${demoAccount.type}</span>${icon('chevron-down')}</button></div></header><main id="workspace" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="Running stocks">${trendingStrip()}</footer></div></div>`}
 function render(){
  const previous=document.getElementById('workspace'),canvas=previous?.querySelector('[data-workspace-id]');
  const scroll=canvas?{id:canvas.dataset.workspaceId,top:previous.scrollTop,left:previous.scrollLeft,panels:[...canvas.querySelectorAll('[data-widget-id]')].map(el=>[el.dataset.widgetId,el.querySelector('.wm-widget-body')?.scrollTop||0])}:null;
@@ -138,7 +165,7 @@ const actions={
 'restore-screen'(){let r=loadScreen();if(!r)return;state.preset=r.customRules?r.name:r.preset;state.screenSector=r.sector;state.screenMinRoe=r.minRoe;state.screenMaxPe=r.maxPe;state.customRules=r.customRules;render();toast('Saved screening rules restored.')},
 close:closeModal,docs,
 theme(){state.theme=state.theme==='dark'?'light':'dark';persist();render()},
-search(){modal('Find a stock',`<input id="symbol-search" type="search" placeholder="Search symbol or company" aria-label="Search symbol or company" style="width:100%;margin-bottom:10px" autocomplete="off"><div id="search-results" class="search-results">${searchRows('')}</div>`,'',true);overlay.querySelector('#symbol-search').focus()},
+search(){openGlobalSearch()},
 'add-stock'(){actions.search()},
 account(button){MAPSAccount.toggle(button)},
 'go-portfolio'(){closeModal();state.page='portfolio';render()},
@@ -181,7 +208,6 @@ alerts(){modal('Price alerts',state.alerts.length?state.alerts.map((a,i)=>`<div 
 'demo-fill'(){const o=state.orders.find(o=>o.id===state.detailOrder);if(!o||!MAPSDemoTrading.fill(state,stocks,o)){toast('Order cannot be filled. Check its status and available balance.');return}persist();closeModal();render();toast(o.id+' filled at its demo limit price.')},
 'confirm-reset'(){state.executions=[];state.realized=0;state.orders=structuredClone(seedOrders);state.holdings=structuredClone(seedHoldings);state.cash=48750000;state.selected.clear();persist();closeModal();render();toast('Sample account restored.')}
 };
-function searchRows(query){const q=query.trim().toLowerCase(),all=stocks.filter(s=>(s.code+' '+s.name).toLowerCase().includes(q)).sort((a,b)=>q?(Number(b.code.toLowerCase()===q)-Number(a.code.toLowerCase()===q)||Number(b.code.toLowerCase().startsWith(q))-Number(a.code.toLowerCase().startsWith(q))||a.code.localeCompare(b.code)):(b.valueRaw||0)-(a.valueRaw||0)),rows=all.slice(0,50);return rows.length?rows.map(s=>`<button data-search-stock="${s.code}"><span class="stock-code"><strong>${s.code}</strong><small>${s.name}</small></span><span>${fmt(s.price)} ${changeText(s)}</span></button>`).join(''):'<div class="empty"><strong>No sample symbols match</strong><p>Try BBCA, BMRI, TLKM or another sample company.</p></div>'}
 function positionDetail(code){const h=holding(code),s=stock(code),p=(s.price-h.avg)*h.lot*100;modal('Position details',`<div class="modal-summary"><div class="between"><h2>${code}</h2><span class="${cls(pct(s))}">${fmt(s.price)} ${signed(pct(s))}</span></div><small>${s.name}</small></div><div class="modal-details">${detailLine('Balance lot',fmt(h.lot))}${detailLine('Available lot',fmt(available(code)))}${detailLine('Average price',money(h.avg))}${detailLine('Market value',money(s.price*h.lot*100))}${detailLine('Unrealized P&L',`<span class="${cls(p)}">${p>=0?'+':''}${money(p)}</span>`)}</div><div class="notice">Available lot excludes outstanding sell quantities. New buy fills include buy fees in the investment value. Sell proceeds deduct sell fees. Seed holdings use their supplied average price.</div>`,btn('Analyze','position-analyze','',`data-code="${code}"`)+btn('Sell '+code,'position-sell','sell',`data-code="${code}"`))}
 actions['market-data']=marketDataDialog;
 actions['position-analyze']=el=>{closeModal();selectStock(el.dataset.code,true)};
@@ -192,7 +218,6 @@ document.addEventListener('click',e=>{
  if(el.dataset.page){if(el.dataset.page==='watchlist'&&window.MAPSStockDetail){MAPSStockDetail.open();return}state.page=el.dataset.page;state.selected.clear();render();return}
  if(el.dataset.stock){window.MAPSStockDetail?MAPSStockDetail.open(el.dataset.stock):selectStock(el.dataset.stock);return}
  if(el.dataset.openStock){window.MAPSStockDetail?MAPSStockDetail.open(el.dataset.openStock):selectStock(el.dataset.openStock,true);return}
- if(el.dataset.searchStock){closeModal();window.MAPSStockDetail?MAPSStockDetail.open(el.dataset.searchStock):selectStock(el.dataset.searchStock);return}
  if(el.dataset.quoteTab){state.quoteTab=el.dataset.quoteTab;render();return}
  if(el.dataset.frame){state.frame=el.dataset.frame;render();return}
  if(el.dataset.side){state.side=el.dataset.side;state.ticketDirty=true;render();return}
@@ -213,7 +238,7 @@ document.addEventListener('click',e=>{
 });
 actions['article-workspace']=()=>{closeModal();state.page='trading';state.quoteTab='Overview';render()};
 document.addEventListener('submit',e=>{if(e.target.id==='order-form'){e.preventDefault();orderPreview()}});
-document.addEventListener('input',e=>{const el=e.target;if(el.id==='ticket-price'||el.id==='ticket-lot'){state[el.id==='ticket-price'?'price':'lot']=Number(el.value);state.ticketDirty=true;updateTicket();document.querySelector('#ticket-error')?.classList.remove('visible')}if(el.id==='symbol-search'){overlay.querySelector('#search-results').innerHTML=searchRows(el.value)}});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='ticket-price'||el.id==='ticket-lot'){state[el.id==='ticket-price'?'price':'lot']=Number(el.value);state.ticketDirty=true;updateTicket();document.querySelector('#ticket-error')?.classList.remove('visible')}});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='trending-select'){state.trending=el.value;render()}if(el.id==='watchlist-select'){state.watchlist=el.value;render()}if(el.id==='ticket-expiry'){state.expiry=el.value;state.ticketDirty=true}if(el.id==='ticket-market'){state.market=el.value;state.ticketDirty=true;render()}if(el.dataset.selectOrder){el.checked?state.selected.add(el.dataset.selectOrder):state.selected.delete(el.dataset.selectOrder);render()}if(el.id==='select-all-orders'){filteredOrders().filter(o=>['Open','Partial'].includes(o.status)).forEach(o=>el.checked?state.selected.add(o.id):state.selected.delete(o.id));render()}if(el.id==='layout-select'){state.layout=el.value;persist();render()}if(el.id==='mobile-symbol'||el.id==='research-symbol'){selectStock(el.value)}});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();actions.search()}});
 render();
