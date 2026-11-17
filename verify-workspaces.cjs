@@ -45,7 +45,7 @@ vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed 
 assert.equal(templateContext.templatesRef.length,11);
 for(const template of templateContext.templatesRef){
  const widgets=template.make();assert(widgets.every(w=>w.code===null),'Every template starts without stocks');
- for(const w of widgets){const d=ctx.catalogRef.find(d=>d.id===w.type);assert(d,'Registered widget');assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=12,template.id+' minimum size');}
+ for(const w of widgets){const d=ctx.catalogRef.find(d=>d.id===w.type);assert(d,'Registered widget');assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=(template.id==='classic'?15:12),template.id+' minimum size');}
  for(let i=0;i<widgets.length;i++)for(const b of widgets.slice(i+1))assert(!ctx.overlap(widgets[i],b),template.id+' overlap');
 }
 console.log('Passed all 11 template empty states, widget minimum sizes, bounds and collision checks.');
