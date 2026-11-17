@@ -1,3 +1,7 @@
+## Issuer identity and sidebar — 17 November 2026
+
+Passed direct browser checks: tab and Watchlist headers both use 12 px horizontal padding; company name is below the issuer row; Watchlist membership is orange star/text on a transparent surface. Board tags reuse existing Markets sample membership. Expanded MAPS artwork fits its 54 px wordmark container. Logo click collapses the rail from 76 to 56 px, hides navigation labels, shows the original M artwork and persists after reload; clicking again restores the expanded rail. Hover/focus replaces the wordmark with its collapse/expand control. Chart remains mounted during toggles. Screenshots: `../maps-sidebar-collapsed.png`, `../maps-sidebar-expanded.png`.
+
 ## Watchlist landing and tab arrows — 17 November 2026
 
 Passed manual browser checks: authenticated app root and ordinary demo login land at Watchlist with the saved issuer. Account and Market tab arrows are absent when all labels fit. Overflowing Details/Activity start with only the right arrow; Details scrolled to the end has only the left arrow (scroll 249/max 249). Search and trade header checks remain as documented below.

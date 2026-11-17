@@ -156,6 +156,7 @@
     else{values=[cat.toUpperCase()];kind='notation'}
     return values.map(value=>`<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(cat+' '+value)}">${kind==='leverage'?icon('zap'):''}${esc(value)}</span>`).join('');
   }
+  function issuerTags(s){const seen=new Set();return SPECIAL.filter(cat=>specialMembers(cat).some(row=>row.code===s.code)).flatMap(cat=>specialTags(s,cat).match(/<span[^>]*>.*?<\/span>/g)||[]).filter(tag=>{const label=tag.replace(/<[^>]*>/g,'');if(seen.has(label))return false;seen.add(label);return true}).join('')}
   function specialRow(s,cat){const change=s.price-s.prev;return `<li data-hub-row="${s.code}">${symbolCell(s,`<small>${esc(s.name)}</small>`,specialTags(s,cat))}<span class="mk-board-quote"><strong>${fmt(s.price)}</strong><small class="${tone(change)}">${H.signed(change,0)} (${signedPct(pct(s))})</small></span></li>`}
   function discover() {
     const u = universe();
@@ -473,7 +474,7 @@
     document.querySelector(`[data-mk-move="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, issuerTags, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

@@ -32,3 +32,7 @@ Header refinement: Buy/Sell actions live in the issuer header with wider targets
 Default landing: opening the app root while signed in, or completing ordinary demo login, opens Watchlist with the last valid issuer (BBCA on first use). Explicit issuer links and Learning Center login continuations retain their destination.
 
 Tab-strip navigation arrows are hidden when all labels fit. In an overflowing strip, only directions with hidden tabs show an arrow; touchpad, touch and keyboard tab navigation remain available.
+
+Issuer identity layout: stock picker with adjacent chevron, existing Markets demo board tags and Watchlist membership action in one row; company name below. Membership fills only the star and orange text, with no filled button surface. Board badges reuse Markets membership/values and remain illustrative metadata, not official eligibility. Tab headers have the same 12 px side inset as Watchlist.
+
+Sidebar: MAPS logo is 54 px wide (42 px on narrow screens) and fully contained. Hover/focus replaces it with a collapse/expand icon; clicking toggles a persistent compact 56 px sidebar with the original M mark and icon-only navigation. Menu names remain in accessible labels and tooltips. Toggling changes the shell in place without rebuilding charts or clearing drafts.
