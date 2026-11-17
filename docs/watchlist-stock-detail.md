@@ -51,10 +51,12 @@ Level-two filters share one chip treatment across Markets categories, corporate 
 
 ## Local panel resizing and sticky table headings
 
-The five-card Watchlist layout has exactly three desktop separators: left column width, center/right width, and a shared upper/lower row height. A dotted thumb is always visible; hover/focus shows directional arrows. Dragging adjusts only panel proportions, without adding/removing cards or rebuilding the chart. Widths and the shared row ratio persist under `maps-detail-layout-v1`. Minimum column widths and row heights prevent panels collapsing. Arrow keys adjust 20 px, Shift+arrows 50 px; Escape cancels an active drag and double-click resets sizes. At 980 px or below the existing responsive layout is used and the resize handles are hidden.
+The five-card Watchlist layout has exactly four desktop separators: left column width, center/right width, chart/account row height, and orderbook/running-trade row height. The two horizontal boundaries work independently. Only the native resize cursor appears, including on hover. Dragging adjusts only panel proportions, without adding/removing cards or rebuilding the chart. Widths and both independent row ratios persist under `maps-detail-layout-v1`. Minimum column widths and row heights prevent panels collapsing. Arrow keys adjust 20 px, Shift+arrows 50 px; Escape cancels an active drag and double-click resets sizes. At 980 px or below the existing responsive layout is used and the resize handles are hidden.
 
 Orderbook summary and panel tabs remain outside the scrolling depth rows; column headings stick within the depth table. Financial, Broker, queues, trade tables and account tables also use sticky column headings within their scrolling area. Live orderbook/tape refreshes preserve table scroll position.
 
 Resize handle visual refinement: no persistent grip/dot icon is rendered. The boundary hit area stays available, while the directional arrow thumb appears only on hover, keyboard focus or active drag.
 
 Final resize affordance: no dots, thumb, or arrow icons are rendered, including on hover. The invisible boundary uses the native row/column resize cursor; keyboard focus retains an outline. Dragging, saved proportions and keyboard resizing are unchanged.
+
+Independent right-column resizing (local): dragging the Orderbook–Running Trade boundary changes only the right-column heights. Chart and account heights stay fixed; dragging their boundary likewise leaves the right column fixed. Existing saved layouts migrate their original row ratio to both columns until each is adjusted. All five cards remain.

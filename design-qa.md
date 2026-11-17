@@ -1,3 +1,28 @@
+## Markets six independent resize boundaries — local
+
+- Added the left-pair boundary between Running Trade and Calendar. Total: three column boundaries and three independent row boundaries; seven panels retained.
+- Native Chrome drag reduced Running Trade by 80 px and increased Calendar by 80 px. IHSG, Global, Market Overview, Discover and Market Actors heights were unchanged.
+- Keyboard ArrowDown on the left boundary changed only that pair. Its separate height persisted after reload and reopening Markets.
+- Existing saved layouts without leftRows inherit their main row proportions. Cursor-only hover/drag retained.
+- JavaScript syntax and whitespace checks passed. No deployment.
+
+## Markets independent right pair and cursor-only borders — local
+
+- Five resize boundaries: three column dividers, one main row divider, one independent right-pair divider. Seven panels retained.
+- Native Chrome drag moved Discover / Market Actors by 80 px, with the main panel heights unchanged.
+- Main row drag changed IHSG and the other main slots by 40 px while the right pair stayed unchanged.
+- Separate row proportions persisted after reload and reopening Markets.
+- Removed orange splitter pseudo-elements and Markets header-hover/lifted orange outlines. Resize uses the native cursor; keyboard focus retains its outline.
+- Existing panel reordering remains slot-based, including the independent right pair. No deployment.
+
+## Independent Watchlist row resizing — local
+
+- Four cursor-only resize boundaries; five cards retained.
+- Native Chrome drag on the right boundary reduced Orderbook from 470 to 390 px and increased Running Trade from 409 to 489 px; Chart and account stayed unchanged.
+- Native drag on the center boundary increased Chart from 470 to 510 px; right-column heights stayed unchanged.
+- Both independent heights persisted after reload. Pointer behavior, legacy saved-ratio migration and persistence also passed a focused runtime check.
+- JavaScript syntax and diff whitespace checks passed. Not deployed.
+
 ## Cursor-only resize boundaries — local revision
 
 Removed indicator markup and its hover styling. Separators retain native row/column resize cursors and a keyboard-only focus outline. No icon is rendered at rest or on hover.

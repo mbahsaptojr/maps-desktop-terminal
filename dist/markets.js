@@ -285,32 +285,33 @@
   }
 
   // ---------- resizable layout ----------
-  // Column widths (4 columns) and the top/bottom row split are adjustable by dragging the
-  // splitters between panels; the layout is remembered in this browser. Double-click resets.
-  const LAYOUT_KEY = 'maps-markets-layout-v1', ORDER = ['rt', 'ihsg', 'discover', 'cal', 'global', 'overview', 'actors'], DEF = { cols: [1, 1.1, 1, 1.45], rows: [1.15, 1], order: ORDER };
+  // Column widths and the left, center and right row splits resize independently.
+  // Older saved layouts inherit their existing row proportions for each pair.
+  const LAYOUT_KEY = 'maps-markets-layout-v1', ORDER = ['rt', 'ihsg', 'discover', 'cal', 'global', 'overview', 'actors'], DEF = { cols: [1, 1.1, 1, 1.45], rows: [1.15, 1], leftRows: [1.15, 1], sideRows: [1.15, 1], order: ORDER };
   let layout = structuredClone(DEF);
-  try { const x = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if (x?.cols?.length === 4 && x?.rows?.length === 2) layout = { ...x, order: Array.isArray(x.order) && x.order.length === ORDER.length && ORDER.every(id => x.order.includes(id)) ? x.order : ORDER }; } catch { /* default */ }
+  try { const x = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if (x?.cols?.length === 4 && x?.rows?.length === 2) layout = { ...x, leftRows: Array.isArray(x.leftRows) && x.leftRows.length === 2 && x.leftRows.every(n => Number.isFinite(n) && n > 0) ? x.leftRows : [...x.rows], sideRows: Array.isArray(x.sideRows) && x.sideRows.length === 2 && x.sideRows.every(n => Number.isFinite(n) && n > 0) ? x.sideRows : [...x.rows], order: Array.isArray(x.order) && x.order.length === ORDER.length && ORDER.every(id => x.order.includes(id)) ? x.order : ORDER }; } catch { /* default */ }
   const customized = () => JSON.stringify(layout) !== JSON.stringify(DEF);
   const fr = a => a.map(x => `minmax(0,${x.toFixed(3)}fr)`).join(' ');
   const pctAt = (a, i) => a.slice(0, i + 1).reduce((t, x) => t + x, 0) / a.reduce((t, x) => t + x, 0) * 100;
+  const rowSizes = key => key[0] === 'l' ? layout.leftRows : key[0] === 's' ? layout.sideRows : layout.rows;
   function splitters() {
     const rowAt = pctAt(layout.rows, 0);
     // The splitter between columns 2 and 3 crosses IHSG (which spans both), so it only covers the bottom row.
     const cols = [0, 1, 2].map(i => `<button class="mk-split-v" data-mk-split="c${i}" style="left:${pctAt(layout.cols, i)}%;${i === 1 ? `top:${rowAt}%` : ''}" aria-label="Resize columns ${i + 1} and ${i + 2}. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button>`).join('');
-    return cols + `<button class="mk-split-h" data-mk-split="r0" style="top:${rowAt}%" aria-label="Resize top and bottom rows. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button>`;
+    return cols + `<button class="mk-split-h" data-mk-split="l0" style="top:${pctAt(layout.leftRows,0)}%;right:${100-pctAt(layout.cols,0)}%" aria-label="Resize left top and bottom panels. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button><button class="mk-split-h" data-mk-split="r0" style="top:${rowAt}%;left:${pctAt(layout.cols,0)}%;right:${100-pctAt(layout.cols,2)}%" aria-label="Resize center top and bottom panels. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button><button class="mk-split-h" data-mk-split="s0" style="top:${pctAt(layout.sideRows,0)}%;left:${pctAt(layout.cols,2)}%" aria-label="Resize right top and bottom panels. Use arrow keys; double-click to reset." title="Drag to resize · double-click to reset"></button>`;
   }
   function applyLayout(grid) {
-    grid.style.setProperty('--mk-cols', fr(layout.cols)); grid.style.setProperty('--mk-rows', fr(layout.rows));
+    grid.style.setProperty('--mk-cols', fr(layout.cols)); grid.style.setProperty('--mk-rows', fr(layout.rows));grid.style.setProperty('--mk-side-pct',pctAt(layout.sideRows,0)+'%');grid.style.setProperty('--mk-left-pct',pctAt(layout.leftRows,0)+'%');
     grid.querySelectorAll('[data-mk-split]').forEach(h => {
       const k = h.dataset.mkSplit, i = Number(k.slice(1));
       if (k[0] === 'c') { h.style.left = pctAt(layout.cols, i) + '%'; if (i === 1) h.style.top = pctAt(layout.rows, 0) + '%'; }
-      else h.style.top = pctAt(layout.rows, 0) + '%';
+      else {h.style.top = pctAt(rowSizes(k), 0) + '%';if(k[0] === 's')h.style.left=pctAt(layout.cols,2)+'%';else if(k[0] === 'l')h.style.right=(100-pctAt(layout.cols,0))+'%';else {h.style.left=pctAt(layout.cols,0)+'%';h.style.right=(100-pctAt(layout.cols,2))+'%';}}
     });
     H.fillCharts();
   }
   const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* session only */ } };
   function nudge(key, delta) {
-    const arr = key[0] === 'c' ? layout.cols : layout.rows, i = Number(key.slice(1)), min = key[0] === 'c' ? 0.45 : 0.4;
+    const arr = key[0] === 'c' ? layout.cols : rowSizes(key), i = Number(key.slice(1)), min = key[0] === 'c' ? 0.45 : 0.4;
     const a = arr[i] + delta, b = arr[i + 1] - delta;
     if (a < min || b < min) return false;
     arr[i] = a; arr[i + 1] = b; return true;
@@ -319,7 +320,7 @@
   document.addEventListener('pointerdown', e => {
     const h = e.target.closest('[data-mk-split]'); if (!h || e.button !== 0) return;
     const grid = h.closest('.mk-grid'), r = grid.getBoundingClientRect(), key = h.dataset.mkSplit;
-    drag = { h, grid, key, last: key[0] === 'c' ? e.clientX : e.clientY, size: key[0] === 'c' ? r.width : r.height, total: (key[0] === 'c' ? layout.cols : layout.rows).reduce((t, x) => t + x, 0) };
+    drag = { h, grid, key, last: key[0] === 'c' ? e.clientX : e.clientY, size: key[0] === 'c' ? r.width : r.height, total: (key[0] === 'c' ? layout.cols : rowSizes(key)).reduce((t, x) => t + x, 0) };
     h.setPointerCapture(e.pointerId); grid.classList.add('mk-resizing'); e.preventDefault();
   });
   document.addEventListener('pointermove', e => {
@@ -348,7 +349,7 @@
     seedTrades();
     const maxed = H.anyMax('mk');
     return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
-      <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)}">${ordered()}${maxed ? '' : splitters()}</div></div></div>`;
+      <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)};--mk-side-pct:${pctAt(layout.sideRows,0)}%;--mk-left-pct:${pctAt(layout.leftRows,0)}%">${ordered()}${maxed ? '' : splitters()}</div></div></div>`;
   }
 
   // ---------- running-trade dialogs ----------
