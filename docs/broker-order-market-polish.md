@@ -8,3 +8,7 @@
 - Scrollbars are visually hidden throughout the app. Overflow and wheel, trackpad, touch and keyboard scrolling remain enabled. Workspace widget contents can receive keyboard focus. Cross-origin chart content remains controlled by its chart provider.
 
 `node -r ./tools/demo-test-session.cjs verify-broker-market-polish-e2e.cjs` covers the complete requested flow, including all three markets for Buy/Sell, order execution metadata, Fast Trade, draft reload, Broker history and selection isolation, badge alignment, hidden scrollbars and actual wheel/keyboard scrolling. Trading, linked-workspace, Broker, Portfolio and Fast Trade suites cover surrounding behavior.
+
+## Special board row presentation
+
+The supplied Papan Khusus screenshots define the row hierarchy: logo, ticker and inline classification tags; company below; right-aligned price above signed absolute and percentage change. Day Trade uses a violet bolt/4x demo badge, Trading Limit a 35% demo badge, Suspended a red label, and FCA/Notasi Khusus separate amber letters. Values are visual demonstration fixtures, not verified eligibility or broker limits. Existing deterministic demo membership and quote data remain in use. Known screenshot notation examples are GOTO N, CBRE/GIAA E X, MENN S Y X, LAPD E X. Missing demo boards show an empty state without claiming official daily coverage. Selected category scroll position survives quote updates.

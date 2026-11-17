@@ -142,6 +142,19 @@
   // Papan Khusus membership is demo metadata with an effective date, not an official list.
   const SPECIAL = ['Day Trade', 'Trading Limit', 'UMA', 'Suspended', 'Unsuspended', 'FCA', 'FCA Out', 'Notasi Khusus'];
   const specialMembers = cat => stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
+  // Illustrative badge values follow the supplied visual reference; board membership remains the existing demo sample.
+  function specialTags(s, cat) {
+    const notation = ({GOTO:['N'],CBRE:['E','X'],GIAA:['E','X'],MENN:['S','Y','X'],LAPD:['E','X']})[s.code] || [['E'],['X'],['L'],['M']][H.hash(s.code)%4];
+    let values,kind;
+    if(cat==='Day Trade'){values=['4x'];kind='leverage'}
+    else if(cat==='Trading Limit'){values=['35%'];kind='limit'}
+    else if(cat==='Suspended'){values=['SUSPENDED'];kind='suspended'}
+    else if(cat==='Unsuspended'){values=['UNSUSPENDED'];kind='resumed'}
+    else if(cat==='FCA'||cat==='Notasi Khusus'){values=cat==='FCA'?[...new Set([...notation,'X'])]:notation;kind='notation'}
+    else{values=[cat.toUpperCase()];kind='notation'}
+    return values.map(value=>`<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(cat+' '+value)}">${kind==='leverage'?icon('zap'):''}${esc(value)}</span>`).join('');
+  }
+  function specialRow(s,cat){const change=s.price-s.prev;return `<li data-hub-row="${s.code}">${symbolCell(s,`<small>${esc(s.name)}</small>`,specialTags(s,cat))}<span class="mk-board-quote"><strong>${fmt(s.price)}</strong><small class="${tone(change)}">${H.signed(change,0)} (${signedPct(pct(s))})</small></span></li>`}
   function discover() {
     const u = universe();
     let body, sub = '';
@@ -163,9 +176,10 @@
         body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
       }
     } else {
-      sub = `<div class="hub-chips">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
+      sub = `<div class="mk-board-tabs" data-keep-scroll="mk-special-tabs" role="group" aria-label="Special board category">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
       const rows = specialMembers(v.special);
-      body = rows.length ? `<ul class="hub-list">${rows.map(s => `<li data-hub-row="${s.code}">${symbolCell(s, `<small>${esc(s.name)}</small>`,v.special==='Notasi Khusus'?`<span class="tag stock-notation" aria-label="Special notation ${['E','X','L','M'][H.hash(s.code)%4]}">${['E','X','L','M'][H.hash(s.code)%4]}</span>`:'')}${v.special!=='Notasi Khusus'?`<span class="tag">${v.special.toUpperCase()}</span>`:''}${H.changeCell(s)}</li>`).join('')}</ul>` : empty('No stocks in this board');
+      body = rows.length ? `<ul class="hub-list mk-board-list">${rows.map(s=>specialRow(s,v.special)).join('')}</ul>` : `<div class="mk-board-empty">${empty('No '+v.special+' stocks in this sample','', 'table-2')}</div>`;
+
     }
     return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus'], v.discover), sub + body);
   }

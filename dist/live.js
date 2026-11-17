@@ -99,7 +99,9 @@
     // flashes the numbers that actually changed, not every cell that moved position.
     const keyOf = (x, i) => { const row = x.closest('[data-hub-row]'); if (!row || !el.contains(row)) return 'i' + i; const cells = [...row.querySelectorAll(sel)]; return row.dataset.hubRow + ':' + cells.indexOf(x); };
     const before = new Map([...el.querySelectorAll(sel)].map((x, i) => [keyOf(x, i), x.textContent]));
+    const scrolls = [...el.querySelectorAll('[data-keep-scroll]')].map(node=>[node.dataset.keepScroll,node.scrollLeft,node.scrollTop]);
     el.innerHTML = html;
+    scrolls.forEach(([key,left,top])=>{const node=[...el.querySelectorAll('[data-keep-scroll]')].find(node=>node.dataset.keepScroll===key);if(node){node.scrollLeft=left;node.scrollTop=top}});
     [...el.querySelectorAll(sel)].forEach((x, i) => {
       if (x.querySelector(sel)) return;
       const k = keyOf(x, i); if (!before.has(k)) return;
