@@ -2,10 +2,10 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../dist'),envFile=path.resolve(__dirname,'../.env.local');
 if(fs.existsSync(envFile))process.loadEnvFile(envFile);
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.ttf':'font/ttf'};
-const policy=import('../server/prototype-auth.mjs');
+const policy=require('../server/prototype-auth.cjs');
 http.createServer(async(req,res)=>{
  try{
-  const {authPolicy,privateHeaders}=await policy;
+  const {authPolicy,privateHeaders}=policy;
   const origin=`http://${req.headers.host}`,url=new URL(req.url,origin);let body='';
   if(!['GET','HEAD'].includes(req.method)){for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return}}}
   const request=new Request(url,{method:req.method,headers:req.headers,...(body?{body}:{})});

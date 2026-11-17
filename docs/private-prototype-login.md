@@ -1,6 +1,6 @@
 # Private MAPS prototype access
 
-The existing login layout and inline User ID transition are retained. QR is a non-interactive placeholder. The account hint and autofill button are removed. Only a server-verified User ID/password issues a session. User IDs are case-sensitive; configure the assigned user as `DEMO`.
+The existing login layout and inline User ID transition are retained. Selecting the QR opens the User ID and password form. The account hint and autofill button are removed. Only a server-verified User ID/password issues a session. User IDs are case-sensitive; configure the assigned user as `DEMO`.
 
 ## Local preview
 

@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict');
 (async()=>{
- const {authPolicy,validSession,COOKIE}=await import('./server/prototype-auth.mjs');
+ const {authPolicy,validSession,COOKIE}=require('./server/prototype-auth.cjs');
  const env={MAPS_LOGIN_USER:'DEMO',MAPS_LOGIN_PASSWORD:'unit-fixture-password',MAPS_SESSION_SECRET:'unit-only-secret-with-at-least-thirty-two-characters'},now=1700000000000;
  const req=(path,options={})=>new Request('https://maps.example'+path,options),post=(userId='DEMO',password=env.MAPS_LOGIN_PASSWORD,origin='https://maps.example')=>req('/api/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({userId,password})});
- for(const path of ['/app.js','/market-universe.js','/data/fundamentals.json','/server/prototype-auth.mjs','/proxy.js','/.env.local'])assert.equal((await authPolicy(req(path),{env,now})).status,401);
+ for(const path of ['/app.js','/market-universe.js','/data/fundamentals.json','/server/prototype-auth.cjs','/proxy.js','/.env.local'])assert.equal((await authPolicy(req(path),{env,now})).status,401);
  assert.equal((await authPolicy(req('/'),{env,now})).kind,'login');assert.equal((await authPolicy(req('/demo-login.js'),{env,now})).kind,'public');
  assert.equal((await authPolicy(post('DEMO','wrong'),{env,now,ip:'unit'})).status,401);
  assert.equal((await authPolicy(post('demo'),{env,now,ip:'unit'})).status,401,'User ID is case sensitive');
