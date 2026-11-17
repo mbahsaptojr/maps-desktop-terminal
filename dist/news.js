@@ -22,7 +22,7 @@
   }
   const badge = article => `<span class="news-category" data-category="${article.category}">${article.category}</span>`;
   const metadata = article => `<div class="news-meta"><time datetime="${article.date}">${icon('clock-3')}${dateLabel(article.date)}</time><span>${esc(article.source)}</span></div>`;
-  const stockTags = article => `<div class="news-stock-tags" aria-label="Related stocks">${article.relatedStocks?.length?article.relatedStocks.map(code=>`<button data-news-stock="${code}" title="Filter demo news related to ${code}" aria-label="News related to ${code}">${code}</button>`).join(''):'<span class="news-market-tag">Market-wide</span>'}</div>`;
+  const stockTags = article => `<div class="news-stock-tags" aria-label="Related stocks">${article.relatedStocks?.length?article.relatedStocks.map(code=>`<button data-news-stock="${code}" title="Open ${code} details" aria-label="Open ${code} stock details">${code}</button>`).join(''):'<span class="news-market-tag">Market-wide</span>'}</div>`;
   const thumbnail = article => article.image ? `<img class="news-thumbnail" src="${article.image}" alt="" width="224" height="124" loading="lazy">` : `<div class="news-thumbnail news-image-empty" aria-label="No article image">${icon('newspaper')}</div>`;
   function feed() {
     const result=selectArticles();view.page=result.page;

@@ -230,7 +230,7 @@
   const seg = (name, options, active, extra = '') => `<div class="hub-seg" role="group" ${extra}>${options.map(o => `<button data-hub-set="${name}" data-value="${esc(o)}" aria-pressed="${o === active}" class="${o === active ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>`;
   const select = (name, options, active, label) => `<label class="hub-select"><span class="sr-only">${esc(label || name)}</span><select data-hub-select="${name}" aria-label="${esc(label || name)}">${options.map(o => `<option ${o === active ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
   const logo = s => { const img = window.MAPSLogos?.img(s.code) || ''; return `<span class="hub-logo${img ? ' has-logo' : ''}" aria-hidden="true" style="--hue:${hash(s.code) % 360}">${esc(s.code.slice(0, 2))}${img}</span>`; };
-  const symbolCell = (s, extra = '', badge = '') => `<button class="hub-symbol" data-hub-stock="${s.code}" title="Open ${s.code} actions">${logo(s)}<span>${badge?`<span class="hub-stock-name"><strong>${s.code}</strong>${badge}</span>`:`<strong>${s.code}</strong>`}${extra}</span></button>`;
+  const symbolCell = (s, extra = '', badge = '') => `<button class="hub-symbol" data-hub-stock="${s.code}" title="Open ${s.code} details">${logo(s)}<span>${badge?`<span class="hub-stock-name"><strong>${s.code}</strong>${badge}</span>`:`<strong>${s.code}</strong>`}${extra}</span></button>`;
   const changeCell = s => `<span class="${tone(pct(s))}">${fmt(s.price)} <small>${signedPct(pct(s))}</small></span>`;
   const demoTag = (text = 'DEMO DATA') => `<span class="tag demo">${text}</span>`;
   const empty = (title, text = '', iconName = 'inbox') => `<div class="hub-empty">${icon(iconName)}<strong>${esc(title)}</strong>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
@@ -371,7 +371,7 @@
     const item = e.target.closest('[data-hub-menu]');
     if (item) { const { hubMenu, code } = item.dataset; closeMenu(); if (item.closest('#overlay')) closeModal(); menuHandlers[hubMenu]?.(code); return; }
     const trigger = e.target.closest('[data-hub-stock]');
-    if (trigger) { e.preventDefault(); e.stopPropagation(); openMenu(trigger.dataset.hubStock, trigger); return; }
+    if (trigger) { e.preventDefault(); e.stopPropagation(); if(window.MAPSStockDetail)MAPSStockDetail.open(trigger.dataset.hubStock);else openMenu(trigger.dataset.hubStock, trigger); return; }
     if (menuEl && !e.target.closest('.hub-menu')) closeMenu();
   }, true);
   document.addEventListener('contextmenu', e => {

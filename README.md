@@ -213,3 +213,7 @@ References: [official embed integration](https://www.tradingview.com/widget-docs
 ### Login branding reference
 
 The left login panel follows [MERP Alternative 1](https://merp-masi-login.masi-8874.chatgpt.site/?lang=en). `dist/login-globe.js` ports that site's original seeded particle/orbit renderer, with mount/unmount cleanup for MAPS navigation. MAPS branding, Spoqa, the 70/30 desktop split and the entire right login panel are retained. Reduced motion renders a static globe; hidden documents pause animation. Visual evidence and scope are recorded in `design-qa.md`.
+
+## Watchlist and issuer details
+
+Watchlist appears above Workspace. Stock links open the issuer detail route with twelve tabs and contextual market panels while preserving workspace drafts. See [Watchlist/stock detail](docs/watchlist-stock-detail.md). Run `npm run test:stock-detail` for the dedicated browser suite; the latest manual verification and automated-run limitations are recorded in `design-qa.md`.

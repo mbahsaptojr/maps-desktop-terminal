@@ -241,7 +241,8 @@
 
   function openStock(code) { H.clearMax('ba'); v.pickerOpen=''; v.tab = 'Stock Activity'; v.stock = code; state.page = 'broker'; render(); document.getElementById('workspace').scrollTop = 0; }
   function openBroker(code) { H.clearMax('ba'); v.pickerOpen=''; v.tab = 'Broker Activity'; v.broker = code; v.series = null; v.hidden = ''; state.page = 'broker'; render(); document.getElementById('workspace').scrollTop = 0; }
-  window.MAPSBroker = { page, openStock, openBroker };
+  function detail(code,kind,options={}){const backup={...v},wasWidget=panelWidget;Object.assign(v,options,{stock:code});panelWidget=true;try{const s=H.stockBy(code),days=H.periodRange(v.period).days;if(kind==='Broker Summary')return brokerSummary(s,days);if(kind==='Broker Flow')return brokerFlow(s,days);if(kind==='Broker Distribution')return distribution(s,days);if(kind==='Insider')return insider(s);if(kind==='Inventory Analysis')return daily(s,days);return ''}finally{Object.assign(v,backup);panelWidget=wasWidget}}
+  window.MAPSBroker = { page, openStock, openBroker, detail };
   window.MAPSWidgets?.register([
     { id: 'broker-summary', name: 'Broker Summary', category: 'Analysis', icon: 'gauge', description: 'Broker Action gauge with top buyers and sellers for the panel stock.', w: 4, h: 10, minW: 3, minH: 7, render: w => { panelWidget = true; try { return `<div class="hub-widget">${brokerSummary(H.stockBy(w.code), H.periodRange(v.period).days)}</div>`; } finally { panelWidget = false; } } },
     { id: 'broker-distribution', name: 'Broker Distribution', category: 'Analysis', icon: 'git-fork', description: 'Flow from the top buying brokers to the top selling brokers.', w: 5, h: 9, minW: 4, minH: 7, render: w => { panelWidget = true; try { return `<div class="hub-widget">${distribution(H.stockBy(w.code), H.periodRange(v.period).days)}</div>`; } finally { panelWidget = false; } } }

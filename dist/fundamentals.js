@@ -56,6 +56,7 @@
  function openResearch(code,tab='Fundamental'){if(!valid(code))return;view.code=code;view.tab=tab;view.metricQuery='';state.page='research';render()}
  function metricDetail(code,key){const r=cache.get(code),v=r?.fundamental?.values;if(!v)return;const raw=v[key];modal(key,`<span class="fund-pill">${code}</span><div class="modal-details">${detailLine('Nilai asli sumber',raw===null||raw===undefined?'—':esc(raw))}${detailLine('Tampilan',esc(metrics(r).find(m=>m[2]===key)?.[1]||'—'))}</div><p class="fund-source">${source(r)} · ${link(v.Sumber,'Lihat sumber')}</p>${key.includes('(%)')?'<p>Nilai pada file berupa rasio pecahan. Persentase = nilai asli × 100.</p>':''}`,btn('Tutup','close',''))}
  function reportContext(target){
+  const detailRoot=target.closest('[data-detail-reports]');if(detailRoot)return {code:detailRoot.dataset.detailReports,view:window.MAPSStockDetail.reportView,root:detailRoot,widget:false};
   const root=target.closest('[data-report-widget]'),widget=root&&widgetReports.get(root.dataset.reportWidget);
   return widget?{...widget,root,widget:true}:{code:view.code,view,root:document.querySelector('.fundamental-research'),widget:false};
  }
@@ -68,5 +69,6 @@
   return `<div class="fundamental-widget fund-statement-widget" data-fund-code="${code}" data-report-widget="${id}">${r?`<div class="fund-statement-heading"><h3>Laporan Keuangan · ${code}</h3><p class="tiny muted">Tahunan dan kuartalan dari unggahan Yahoo Finance.</p></div>${reports(r,reportView,id)}`:loading(code)}</div>`;
  }
 
- window.MAPSFundamentals={widget,statementWidget,createReportView,page,openResearch,ensure,get:code=>cache.get(code),format:{number,percent,ratio,reportValue}};
+ function detail(code,tab,reportView){ensure(code);const r=cache.get(code);if(!r)return loading(code);if(tab==='Profile')return profile(r);if(tab==='Financial')return `<div data-detail-reports="${code}">${reports(r,reportView,'stock-detail-financial')}</div>`;return overview(r)}
+ window.MAPSFundamentals={detail,widget,statementWidget,createReportView,page,openResearch,ensure,get:code=>cache.get(code),format:{number,percent,ratio,reportValue}};
 })();

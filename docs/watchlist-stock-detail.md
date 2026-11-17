@@ -1,0 +1,28 @@
+# Watchlist and stock detail
+
+Watchlist sits above Workspace in the main navigation. It combines a saved-list sidebar, selected issuer header, twelve detail tabs, an account panel and two market panels. It follows the user-supplied Stockbit screenshot and Ajaib Watchlist observation document, with MAPS colors, Spoqa, Lucide and existing components. The signed-in Ajaib page was inspected on 17 November 2026, including Chart, the ordered detail tabs, Broker Summary, account tabs and the two right panel tab groups.
+
+## Navigation
+
+Display-symbol clicks in watchlists (including workspace watchlist widgets), Markets/shared stock cells, global search, ticker, portfolio positions/orders/history, news tags, screener results and Fast Trade headers open `#watchlist/TICKER`. Context menus remain available via right-click on shared stock rows. Stock-selection controls in widgets/Broker continue selecting their local panel stock. Explicit Buy/Sell, research and broker actions retain their stated purpose.
+
+The detail page has its own selected issuer and interval. It does not change workspace stocks, geometry, snapshots or unsent ticket fields. Refresh restores the issuer; the last viewed issuer is stored locally. A signed-out deep link resumes at the requested issuer after demo sign-in. Browser Back/Forward supports the detail route. Sidebar list management reuses the existing persisted watchlist store.
+
+## Panels and sources
+
+- Detail tabs: Chart, Broker Summary, Order Queue, Done Details, Insider, News, Profile, Corp Action, Key Stats, Analysis, Financial, Seasonality.
+- Market panel: Orderbook, Order Queue, Done Details, Trade Book.
+- Activity panel: Running Trade, Broker Summary, Broker Flow, Broker Distribution, Inventory Analysis.
+- Account: Assets, Orders, History; account-wide information, not a filter to the selected stock.
+- Chart uses the official hosted TradingView Advanced Chart with IDX EOD data and daily/weekly/monthly intervals. Its frame remains parked while other detail tabs are open. Hosted chart data differs from the simulated quote stream.
+- Profile, Key Stats, financial reports and corporate actions reuse available uploaded fundamentals. Missing source information shows its loading/error/empty state. Report filters/search are local to this page and do not mark a workspace dirty.
+- News is filtered to the issuer using existing fictional article tags. Technical analysis and seasonality use the existing illustrative price series. Seasonality is explicitly labeled as a sample, not actual historical returns.
+- Broker panels reuse the deterministic broker cube. Inventory Analysis displays cumulative net lots from a zero baseline in the selected sample window; it is not actual broker holdings.
+- Queue IDs, matched counterparties, orderbook depth and running trade are illustrative. No live exchange entitlement or authentication is added.
+- Buy/Sell and selected depth prices enter the existing simulated order review flow. They do not submit orders until the user confirms in the prototype.
+
+## Verification
+
+Browser checks cover all twelve detail tabs, the four market tabs, five activity tabs, financial statement/frequency changes, code selection, route refresh, simulated Buy review/back, and navigation back to Workspace with unchanged geometry and draft lot. Static workspace geometry and trading settlement suites pass. Desktop/tablet/narrow-screen checks confirm contained horizontal overflow. Chart-provider console messages are separate from app runtime errors.
+
+Workspace panel headers split their existing stock selector: click the logo/ticker to open issuer details, or the adjacent chevron to choose another stock for that widget. These are separate keyboard-focusable buttons; picker restoration retains both controls.

@@ -1,3 +1,44 @@
+# Watchlist and issuer detail — design QA
+
+Date: 17 November 2026
+
+final result: passed
+
+## Scope and references
+
+The target is a MAPS adaptation of the supplied Stockbit screenshot and the supplied `ajaib-trade-watchlist.md`, informed by direct observation of the signed-in Ajaib Watchlist. This is an integrated MAPS screen, not a pixel-for-pixel Ajaib clone. Existing Spoqa, Lucide, MAPS orange, dark surfaces, rounding and red-up/blue-down convention remain authoritative.
+
+Source screenshot: `/tmp/maps-ajaib-watchlist-reference.png` (1884 × 1053).
+Implementation: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-watchlist-aligned.png` (1884 × 1053, same BBCA/Chart state).
+Combined comparison: `/tmp/maps-watchlist-final-comparison.png` (equal display scale).
+Additional narrow-screen capture: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-watchlist-mobile.png`.
+
+The private signed-in reference capture stays outside the repository. No source account balances or transactions are copied into the implementation.
+
+## Visual findings and resolution
+
+- Font/typography: Spoqa remains consistent with the rest of MAPS; dense rows and tab labels match the product scale. Company name is subordinate to the ticker, while quote figures retain tabular alignment.
+- Spacing/layout: watchlist left, issuer/chart middle, account below, and two market panels right match the supplied hierarchy. MAPS keeps its own header/sidebar and panel gaps. At 1024 and 390 CSS pixels the page stays within the viewport; table/chart areas contain overflow and the narrow screen stacks panels.
+- Colors/tokens: existing theme variables are reused. Tab focus/selection uses MAPS orange; positive/negative values use the established red/blue convention. Source blue/green treatments are intentionally adapted.
+- Images/icons: original stock logo assets, Lucide controls and hosted TradingView chart are used. There are no screenshot backgrounds or generated replacements for interface controls.
+- Copy/content: twelve detail tabs and the three right/account groups are implemented. Uploaded financial/profile data remains source-backed; missing events/news have explicit empty states. Simulated quotes, broker data, queues and monthly history are identified as samples. TradingView IDX uses EOD intervals, an intentional difference from Ajaib's entitled intraday chart.
+- Focused surfaces: header and watchlist rows, detail tab bar, quote/depth columns, account cells and right-hand groups were reviewed at full screenshot resolution as well as in the combined comparison. No unresolved P0/P1/P2 visual issues remain.
+
+## Interaction verification
+
+Direct browser checks passed: twelve detail tabs; market/activity/account tab groups; report type/frequency changes; stock routing from Markets, widget watchlist/header, news and global search; separate widget-picker chevron; refresh; signed-out issuer deep-link after login; browser Back; keyboard tab arrows; simulated order review/back without submission; watchlist-add dialog; and return to unchanged Workspace geometry with the same draft lot. The application produced no observed app runtime errors. A third-party chart startup message was observed; the actual chart subsequently loaded and was inspected.
+
+Static workspace geometry and trading settlement/market-validation suites passed. The new automated stock-detail test is included, but its full run is not reported as passed: earlier runs encountered a moving-row selection race and a tab-actionability timeout; the final rerun was not authorized. Browser interaction verification above is independently completed.
+
+## Follow-up notes
+
+P3: an entitled intraday data source would be needed to match Ajaib's intraday intervals; the existing free hosted IDX widget remains EOD. No backend authentication, real orders, or private broker data integration is part of this change.
+
+
+---
+
+## Previous screen QA
+
 # MAPS login — MERP Alt 1 left-panel adaptation
 
 Source: https://merp-masi-login.masi-8874.chatgpt.site/?lang=en (Alternative 1, light).
