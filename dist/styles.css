@@ -225,3 +225,22 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .ft-market{display:flex;gap:8px;align-items:center;color:var(--secondary);font-size:10px}
 .ft-market select{padding:5px 18px 5px 7px;font-size:10px}
 @media(max-width:600px){.ba-stock-picker{max-width:100%;min-width:110px}.ba-stock-picker .wm-panel-search-field{min-width:110px}}
+
+/* The fixed session clock stays separate from the moving stock tape. */
+#footer-market-session{flex-shrink:0;align-self:stretch;display:flex;align-items:center;margin-left:10px;position:relative}
+.footer-session{position:relative;height:100%;display:flex;align-items:center}
+.footer-session-trigger{display:flex;align-items:center;gap:8px;height:100%;padding:0 9px;white-space:nowrap;font-size:12px;border-radius:6px;color:var(--secondary)}
+.footer-session-trigger .lucide{width:18px;height:18px;color:var(--success)}
+.footer-session-trigger time{font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;min-width:65px}
+.footer-session-dot{width:7px;height:7px;flex:none;background:var(--down);border-radius:50%;margin-left:3px}
+.footer-session.open .footer-session-dot{background:var(--success)}
+.footer-session.break .footer-session-trigger .lucide,.footer-session.break .footer-session-dot{color:var(--warning);background:var(--warning)}
+.footer-session.break .footer-session-trigger .lucide{background:none}
+.footer-session-popover{position:absolute;right:0;bottom:calc(100% + 9px);width:330px;max-width:calc(100vw - var(--rail-width) - 30px);padding:18px 20px;border:1px solid var(--border);border-radius:8px;background:var(--subtle);box-shadow:0 8px 24px #0003;visibility:hidden;opacity:0;pointer-events:none;font-size:12px;color:var(--secondary);line-height:1.7;z-index:50}
+.footer-session:hover .footer-session-popover,.footer-session:focus-within .footer-session-popover{visibility:visible;opacity:1}
+.footer-session-popover strong{font-size:14px;color:var(--text);font-weight:700}
+.footer-session-popover p{margin:6px 0 12px}.footer-session-popover p span{color:var(--success);font-variant-numeric:tabular-nums}
+.footer-session-popover>div{padding-top:10px;border-top:1px solid var(--border);color:var(--body)}
+@media(max-width:560px){.footer-session-label,.footer-session-dot{display:none}.footer-session-trigger{gap:5px;padding:0 3px}.footer-session-trigger time{font-size:12px;min-width:57px}#footer-market-session{margin-left:5px}.trending-strip{padding-right:10px}}
+.market-footer .trending-strip{overflow:visible}.footer-session-popover{white-space:normal}
+.footer-session:hover .footer-session-popover,.footer-session:focus-within .footer-session-popover{pointer-events:auto}
