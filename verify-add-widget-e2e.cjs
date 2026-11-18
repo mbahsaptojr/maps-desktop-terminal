@@ -15,7 +15,7 @@ let browser,server,page;
  };
  await page.goto(base);await panel('chart').waitFor();
  // Selecting a result opens a preview dialog before the workspace changes.
- await openCatalog();await page.locator('[data-wm-add="discovery"]').scrollIntoViewIfNeeded();const catalogTop=await page.locator('.wm-catalog-results').evaluate(el=>el.scrollTop);assert(catalogTop>0);
+ await openCatalog();await page.locator('[data-wm-add="discovery"]').scrollIntoViewIfNeeded();const catalogTop=await page.locator('.launcher-panel').evaluate(el=>el.scrollTop);assert(catalogTop>0);
  assert.equal(await catalog().evaluate(el=>el.scrollHeight>el.clientHeight+1),false,'The dialog has no second scrollbar');await catalog().screenshot({path:'test-results/add-widget-catalog.png'});
  const scroll=()=>page.locator('#workspace').evaluate(el=>({x:el.scrollLeft,y:el.scrollTop}));
  const beforePreview=await scroll();
