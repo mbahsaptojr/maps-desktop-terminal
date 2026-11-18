@@ -15,24 +15,26 @@
  */
 (() => {
   const KEY = 'maps-fast-trade-v1', automated = !!navigator.webdriver;
-  const defaults = { confirm: true, levels: 15, offline: false, halt: false, dockW: 392 };
+  const defaults = { confirm: true, levels: 15, offline: false, halt: false, dockW: 760 };
   let settings = { ...defaults };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ } };
   const inst = new Map(); // key -> per-panel UI state
+  let sharedMarketTab='Orderbook',sharedMarketVisible=true;
+  let dockMode = 'fast', dockSide = 'Buy', dockPrice, orderKeep = true;
   let dockCode = null, mobileCode = null, dragging = null, dockMax = false, resizing = null;
   const T = () => MAPSDemoTrading;
   const isOpen = o => ['Open', 'Partial'].includes(o.status);
   const st = code => stocks.find(s => s.code === code);
   const rp = v => 'Rp' + fmt(Math.round(v));
-  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', market:'Regular', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast' }); return inst.get(key); };
+  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', market:'Regular', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast', sizing: 'lot', entryPrice: null }); return inst.get(key); };
   const myOrders = code => state.orders.filter(o => o.code === code && isOpen(o));
   const limit = () => state.cash - T().reserved(state);
 
   // ---------- market depth (deterministic demo volumes that breathe with the live simulation) ----------
   function depth(s, p, i) {
     const base = 40 + (MAPSHub.hash(s.code + ':' + p) % 4200);
-    return window.MAPSLive ? MAPSLive.lot(s.code, i, base) : base;
+    return window.MAPSLive ? MAPSLive.lot(s.code, p, base) : base;
   }
   function levels(s, k) {
     if (k.anchor === null || !st(s.code)) k.anchor = s.price;
@@ -48,8 +50,6 @@
   function banner(s, k) {
     if (settings.offline) return `<div class="ft-banner err" role="alert">${icon('wifi-off')}<div><strong>Koneksi terputus</strong><span>Mencoba menyambung ulang… Kirim, ubah dan withdraw dinonaktifkan sampai tersambung.</span></div></div>`;
     if (settings.halt) return `<div class="ft-banner warn" role="status">${icon('octagon-pause')}<div><strong>Pasar tidak menerima order ${s.code}</strong><span>Simulasi suspensi/penghentian sementara. Tombol Beli dan Jual dinonaktifkan.</span></div></div>`;
-    const q = typeof sessionInfo === 'function' ? sessionInfo() : null;
-    if (q && /closed|break|istirahat/i.test(q.label + ' ' + q.phase)) return `<div class="ft-banner info">${icon('clock')}<div><span>${esc(q.label)} · order disimpan dan dikirim otomatis saat sesi berikutnya dibuka (${esc(q.next || '08:45 WIB')}).</span></div></div>`;
     return '';
   }
   const disabled = () => settings.offline || settings.halt;
@@ -111,24 +111,25 @@
   }
   function panel(code, key, variant = 'widget') {
     const s = st(code); if (!s) return '<div class="empty"><strong>Pilih saham</strong></div>';
-    const k = get(key); k.variant = variant; if (k.code !== code) { Object.assign(k, { code, anchor: null, sel: null, sheet: null, msg: null, err: null, center: true, loaded: automated }); }
+    const k = get(key); k.variant = variant; if (k.code !== code) { Object.assign(k, { code, entryPrice:s.price, anchor: null, sel: null, sheet: null, msg: null, err: null, center: true, loaded: automated }); }
     if (!k.loaded) { setTimeout(() => { k.loaded = true; refresh(); }, 450); }
-    const head = variant === 'mobile'
+    let head = variant === 'mobile'
       ? `<div class="ft-m-top"><button class="icon-btn small" data-ft-mobile-close aria-label="Kembali">${icon('arrow-left')}</button>${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button><span data-ft-live-px>${fmt(s.price)} ${changeText(s)}</span></div><button class="icon-btn small" data-ft-info="${s.code}" aria-label="Info saham">${icon('info')}</button></div><div class="ft-m-tabs" role="tablist">${['Beli', 'Jual', 'Fast'].map(t => `<button role="tab" class="${k.tab === t ? 'active' : ''}" aria-selected="${k.tab === t}" data-ft-tab="${t}">${t}</button>`).join('')}</div>`
       : `<div class="ft-head"><div class="ft-title">${icon('zap')}<strong>Fast Trade</strong></div><div class="hub-row"><button class="icon-btn small ${k.settings ? 'active' : ''}" data-ft-settings aria-label="Pengaturan Fast Trade" aria-expanded="${k.settings}">${icon('settings')}</button>${variant === 'dock' ? `<button class="icon-btn small" data-ft-expand aria-pressed="${dockMax}" aria-label="${dockMax ? 'Kecilkan panel' : 'Perluas panel'}" title="${dockMax ? 'Kecilkan (Esc)' : 'Perluas panel'}">${icon(dockMax ? 'minimize-2' : 'maximize-2')}</button><button class="icon-btn small" data-ft-close aria-label="Tutup Fast Trade">${icon('x')}</button>` : ''}</div></div>
          <div class="ft-identity">${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button><span>${esc(s.name)}</span></div><div class="ft-px" data-ft-live-px>${fmt(s.price)} ${changeText(s)}</div></div>`;
+    if(variant==='dock'){const change=s.price-s.prev;head=`<div class="po-stock-quote"><div class="po-stock-name"><span data-ft-stock-slot>${MAPSStockPicker.trigger(code,'Search Fast Trade stock','data-ft-stock-search="open"')}</span></div><div class="po-stock-price" data-ft-live-px><strong>${fmt(s.price)}</strong><span class="${cls(change)}">${change>=0?'+':''}${fmt(change)} (${signed(pct(s))})</span></div><button class="icon-btn" data-ft-golast aria-label="Reset Fast Trade price" title="Reset Fast Trade price">${icon('rotate-ccw')}</button></div>`}
     if (variant === 'mobile' && k.tab !== 'Fast') return `<div class="ft ft-mobile" data-ft-key="${key}" data-ft-code="${code}">${head}<div class="empty"><strong>Form ${k.tab.toLowerCase()} standar</strong><p>Tab ini memakai tiket order biasa. Fast Trade ada di tab Fast.</p><button class="btn ${k.tab === 'Beli' ? 'buy' : 'sell'}" data-ft-ticket="${k.tab === 'Beli' ? 'Buy' : 'Sell'}">Buka tiket ${k.tab.toLowerCase()}</button></div></div>`;
     const lotBad = k.err === 'lot';
-    const controls = `<div class="ft-controls"><label class="ft-market">Market ${orderMarketSelect('ft-market-'+key,k.market,'data-ft-market')}</label><div class="hub-seg ft-mode" role="group" aria-label="Mode transaksi">${['Reguler', 'Intraday'].map(m => `<button class="${k.mode === m ? 'active' : ''}" data-ft-mode="${m}" title="${m === 'Intraday' ? 'Ditutup di hari yang sama (label simulasi)' : 'Order reguler'}">${m}</button>`).join('')}</div>
-      <div class="ft-lot ${lotBad ? 'bad' : ''}"><label for="ft-lot-${key}">Lot</label><button data-ft-lot-step="-1" aria-label="Kurangi lot">−</button><input id="ft-lot-${key}" data-ft-lot inputmode="numeric" placeholder="Min. 1" value="${esc(String(k.lot))}" aria-invalid="${lotBad}"><button data-ft-lot-step="1" aria-label="Tambah lot">+</button></div></div>`;
+    const entryPrice=k.entryPrice||s.price;
+    const controls=`<div class="ft-quick-order"><div class="ft-trading-balance"><span>Trading Balance</span><strong data-ft-balance>${rp(Math.max(0,limit()))}</strong></div><div class="ft-quick-fields"><label>Lot<input id="ft-lot-${key}" data-ft-lot type="number" min="1" step="1" placeholder="Min. 1" value="${esc(String(k.lot))}" aria-invalid="${lotBad}"></label><label>Price<input data-ft-entry-price type="number" min="1" step="${T().tick(entryPrice)}" value="${entryPrice}"></label><label class="ft-quick-total">Total<output data-ft-total>${fmt(entryPrice*(Number(k.lot)||0)*100)}</output></label><div class="ft-quick-max"><button class="btn small" data-ft-max="Buy">Max Buy</button><button class="btn small" data-ft-max="Sell">Max Sell</button></div></div><div class="ft-quick-shortcuts"><div class="ft-sizing-mode" role="group" aria-label="Quantity sizing"><button data-ft-sizing="lot" class="icon-btn ${k.sizing==='lot'?'active':''}" aria-label="Lot shortcuts" aria-pressed="${k.sizing==='lot'}">${icon('layers')}</button><button data-ft-sizing="percent" class="icon-btn ${k.sizing==='percent'?'active':''}" aria-label="Percentage shortcuts" aria-pressed="${k.sizing==='percent'}">${icon('percent')}</button></div>${(k.sizing==='percent'?[10,25,50,75,100]:[100,200,300,500]).map(n=>`<button class="btn small" data-ft-quick-lot="${n}">${n}${k.sizing==='percent'?'%':''}</button>`).join('')}${k.sizing==='lot'?[10,50].map(n=>`<button class="btn small" data-ft-add-lot="${n}">+${n}</button>`).join(''):''}</div></div>`;
     const msg = lotBad ? { tone: 'err', text: 'Isi jumlah lot terlebih dahulu.' } : k.msg;
     const body = !k.loaded
       ? `<div class="ft-skeleton" aria-busy="true" aria-label="Memuat data">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>`
       : `<div class="ft-main"><div class="ft-main-l"><div class="ft-ladder-wrap"><div class="ft-ladder-scroll" data-ft-scroll><table class="ft-ladder" aria-label="Price ladder ${s.code}"><thead><tr><th class="ft-buy">Beli</th><th>Lot bid</th><th>Harga</th><th>Lot offer</th><th class="ft-sell">Jual</th></tr></thead><tbody data-ft-rows>${rows(s, k)}</tbody><tfoot data-ft-totals>${totals(s, k)}</tfoot></table></div><button class="ft-golast" data-ft-golast hidden>${icon('crosshair')}Ke Last Price</button></div>
-        <div class="ft-bulk"><button class="btn small" data-ft-withdraw-all="Buy" ${myOrders(code).some(o => o.side === 'Buy') && !settings.offline ? '' : 'disabled'}>Withdraw All Buy</button><button class="btn small" data-ft-withdraw-all="Sell" ${myOrders(code).some(o => o.side === 'Sell') && !settings.offline ? '' : 'disabled'}>Withdraw All Sell</button></div></div>
+        <div class="ft-bulk">${[['Buy','Withdraw All Buy','W. Buy'],['All','Withdraw All','Withdraw All'],['Sell','Withdraw All Sell','W. Sell']].map(([side,label,short])=>`<button class="btn small ${side==='All'?'ft-withdraw-both':''}" data-ft-withdraw-all="${side}" aria-label="${label}" title="${label}" ${myOrders(code).some(o=>side==='All'||o.side===side)&&!settings.offline?'':'disabled'}><span class="ft-bulk-long">${label}</span><span class="ft-bulk-short" aria-hidden="true">${short}</span></button>`).join('')}</div></div>
         <div class="ft-main-r">${variant !== 'mobile' ? activeList(s, k) : ''}
         ${variant !== 'mobile' ? `<div class="ft-rt"><button class="ft-rt-head" data-ft-rt aria-expanded="${k.rt}">${icon('activity')}Running trade ${s.code}${icon(k.rt ? 'chevron-up' : 'chevron-down')}</button>${k.rt ? `<ul class="ft-rt-list" data-ft-rt-list>${tape(s)}</ul>` : ''}</div>` : ''}</div></div>`;
-    return `<div class="ft ft-${variant}" data-ft-key="${key}" data-ft-code="${code}">${head}${variant === 'mobile' ? `<div class="ft-m-sub">${controls.replace('ft-controls', 'ft-controls ft-m-controls')}</div>` : controls}${settingsMenu(k)}${banner(s, k)}<div data-ft-cap>${capacity(s, k)}</div>${msg ? `<div class="ft-msg ${msg.tone}" role="${msg.tone === 'err' ? 'alert' : 'status'}">${icon(msg.tone === 'err' ? 'circle-alert' : msg.tone === 'ok' ? 'circle-check' : 'info')}<span>${msg.text}</span></div>` : ''}${body}${sheet(s, k)}</div>`;
+    return `<div class="ft ft-${variant}" data-ft-key="${key}" data-ft-code="${code}">${head}${variant === 'mobile' ? `<div class="ft-m-sub">${controls.replace('ft-controls', 'ft-controls ft-m-controls')}</div>` : controls}${settingsMenu(k)}${banner(s, k)}${msg ? `<div class="ft-msg ${msg.tone}" role="${msg.tone === 'err' ? 'alert' : 'status'}">${icon(msg.tone === 'err' ? 'circle-alert' : msg.tone === 'ok' ? 'circle-check' : 'info')}<span>${msg.text}</span></div>` : ''}${body}${sheet(s, k)}</div>`;
   }
   function activeList(s, k) {
     const list = myOrders(s.code).sort((a, b) => b.price - a.price);
@@ -140,19 +141,31 @@
   }
 
   // ---------- dock and mobile preview (outside #app, refreshed after every render) ----------
-  function dockEl() { let el = document.getElementById('ft-dock'); if (!el) { el = document.createElement('aside'); el.id = 'ft-dock'; el.setAttribute('aria-label', 'Fast Trade'); document.body.appendChild(el); } return el; }
+  function dockEl() { let el = document.getElementById('ft-dock'); if (!el) { el = document.createElement('aside'); el.id = 'ft-dock'; el.setAttribute('aria-label', 'Order and Fast Trade'); document.body.appendChild(el); } return el; }
   function mobileEl() { let el = document.getElementById('ft-mobile'); if (!el) { el = document.createElement('div'); el.id = 'ft-mobile'; document.body.appendChild(el); } return el; }
   function paintOuter() {
     const d = dockEl();
     document.body.classList.toggle('ft-dock-open', !!dockCode);
     document.body.classList.toggle('ft-dock-max', !!dockCode && dockMax);
-    const railR = document.querySelector('.rail')?.getBoundingClientRect().right || 76, maxW = Math.max(320, innerWidth - railR - 360);
-    settings.dockW = Math.min(maxW, Math.max(320, settings.dockW || 392));
-    document.documentElement.style.setProperty('--ft-dock-w', (dockMax ? innerWidth - railR : settings.dockW) + 'px');
-    if (dockCode) { const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 58, foot = document.querySelector('.market-footer')?.getBoundingClientRect().height || 34; d.style.top = top + 'px'; d.style.bottom = foot + 'px'; d.innerHTML = (dockMax ? '' : `<div class="ft-resize" data-ft-resize role="separator" aria-orientation="vertical" aria-label="Ubah lebar Fast Trade" aria-valuenow="${settings.dockW}" aria-valuemin="320" aria-valuemax="${maxW}" tabindex="0" title="Seret untuk ubah lebar · klik dua kali untuk lebar standar"></div>`) + panel(dockCode, 'dock', 'dock'); } else d.innerHTML = '';
+    const railR = document.querySelector('.rail')?.getBoundingClientRect().right || 76, maxW = Math.max(760, innerWidth - railR - 360);
+    settings.dockW = Math.min(maxW, Math.max(760, settings.dockW || 760));
+    const width=dockWidth();
+    document.documentElement.style.setProperty('--ft-dock-w',width+'px');
+    if (dockCode) {
+      const top=document.querySelector('.topbar')?.getBoundingClientRect().bottom||58,foot=document.querySelector('.market-footer')?.getBoundingClientRect().height||34;
+      d.style.top=top+'px';d.style.bottom=foot+'px';d.dataset.mode=dockMode;d.classList.toggle('trade-market-hidden',!sharedMarketVisible);
+      d.innerHTML=(dockMax||dockMode==='order'?'':`<div class="ft-resize" data-ft-resize role="separator" aria-orientation="vertical" aria-label="Ubah lebar Fast Trade" aria-valuenow="${settings.dockW}" aria-valuemin="760" aria-valuemax="${maxW}" tabindex="0"></div>`)+`<header class="trade-dock-header"><div class="trade-mode-tabs" role="tablist" aria-label="Trading mode">${[['order','Order'],['fast','Fast Trade']].map(([mode,label])=>`<button id="trade-mode-${mode}" role="tab" aria-controls="trade-dock-content" aria-selected="${dockMode===mode}" tabindex="${dockMode===mode?0:-1}" data-trade-mode="${mode}" class="${dockMode===mode?'active':''}">${label}</button>`).join('')}</div><div class="trade-dock-actions">${dockMode==='fast'?`<button class="icon-btn small" data-trade-settings aria-label="Pengaturan Fast Trade" aria-expanded="${get('dock').settings}">${icon('settings')}</button>`:''}<button class="icon-btn small" data-trade-close aria-label="Close trading panel">${icon('x')}</button></div></header><div class="trade-dock-body"><div id="trade-dock-content" class="trade-dock-content" role="tabpanel" tabindex="0" aria-labelledby="trade-mode-${dockMode}"></div>${marketToggle()}${sharedMarket()}</div>`;
+      const content=d.querySelector('.trade-dock-content');
+      if(dockMode==='order'){MAPSPortfolio.mount(content,dockCode,dockSide,orderKeep,dockPrice);orderKeep=true;dockPrice=undefined}else content.innerHTML=panel(dockCode,'dock','dock');
+    } else d.innerHTML='';
     const m = mobileEl();
     m.innerHTML = mobileCode ? `<div class="ft-m-backdrop" data-ft-mobile-close></div><div class="ft-phone" role="dialog" aria-label="Pratinjau Fast Trade mobile"><div class="ft-phone-notch"></div>${panel(mobileCode, 'mobile', 'mobile')}</div><p class="ft-m-caption">Pratinjau mobile · data dan order sama dengan terminal</p>` : '';
   }
+  function dockWidth(){const railR=document.querySelector('.rail')?.getBoundingClientRect().right||76;return innerWidth<=600?innerWidth:dockMax?innerWidth-railR:Math.min(sharedMarketVisible?Math.max(760,settings.dockW):Math.max(420,settings.dockW-320),innerWidth-railR)}
+  function marketToggle(){return `<button class="trade-market-toggle" data-trade-market-toggle aria-controls="trade-shared-market" aria-expanded="${sharedMarketVisible}" aria-label="${sharedMarketVisible?'Hide':'Show'} orderbook and running trade" title="${sharedMarketVisible?'Hide':'Show'} orderbook and running trade">${icon(sharedMarketVisible?'chevron-right':'chevron-left')}</button>`}
+  function toggleSharedMarket(){sharedMarketVisible=!sharedMarketVisible;const dock=dockEl();dock.classList.toggle('trade-market-hidden',!sharedMarketVisible);const market=dock.querySelector('.trade-shared-market');if(market)market.hidden=!sharedMarketVisible;dock.querySelector('[data-trade-market-toggle]').outerHTML=marketToggle();document.documentElement.style.setProperty('--ft-dock-w',dockWidth()+'px');icons();dock.querySelector('[data-trade-market-toggle]')?.focus()}
+  function sharedMarket(){return `<aside id="trade-shared-market" ${sharedMarketVisible?'':'hidden'} class="po-market-panel trade-shared-market" aria-label="Shared orderbook and running trade"><div class="po-market-heading"><div role="tablist" aria-label="Shared market data">${['Orderbook','Running trade'].map(tab=>`<button id="trade-market-${tab==='Orderbook'?'book':'tape'}" role="tab" data-trade-market-tab="${tab}" aria-controls="trade-market-content" aria-selected="${sharedMarketTab===tab}" tabindex="${sharedMarketTab===tab?0:-1}" class="${sharedMarketTab===tab?'active':''}">${tab}</button>`).join('')}</div><button class="icon-btn" data-trade-market-refresh aria-label="Refresh shared market data">${icon('refresh-cw')}</button></div><div id="trade-market-content" class="po-market-content" role="tabpanel" tabindex="0" aria-labelledby="trade-market-${sharedMarketTab==='Orderbook'?'book':'tape'}">${MAPSPortfolio.marketContent(dockCode,sharedMarketTab)}</div></aside>`}
+  function paintSharedMarket(){const host=document.querySelector('.trade-shared-market');if(!host)return;host.outerHTML=sharedMarket();icons()}
   function restoreScroll() {
     document.querySelectorAll('[data-ft-key]').forEach(el => {
       const k = get(el.dataset.ftKey), sc = el.querySelector('[data-ft-scroll]'); if (!sc) return;
@@ -176,10 +189,10 @@
     document.querySelectorAll('[data-ft-key]').forEach(el => {
       const k = get(el.dataset.ftKey), s = st(el.dataset.ftCode); if (!s || !k.loaded) return;
       if (el.contains(document.activeElement) && document.activeElement.matches('input')) return;
-      const px = el.querySelector('[data-ft-live-px]'); if (px) { const before = px.textContent; px.innerHTML = `${fmt(s.price)} ${changeText(s)}`; if (before !== px.textContent) window.MAPSLive?.flash(px, MAPSLive.lastMove(s.code)?.dir || 0); }
+      const px = el.querySelector('[data-ft-live-px]'); if (px) { const before = px.textContent; px.innerHTML = k.variant==='dock'?`<strong>${fmt(s.price)}</strong><span class="${cls(s.price-s.prev)}">${s.price-s.prev>=0?'+':''}${fmt(s.price-s.prev)} (${signed(pct(s))})</span>`:`${fmt(s.price)} ${changeText(s)}`; if (before !== px.textContent) window.MAPSLive?.flash(px, MAPSLive.lastMove(s.code)?.dir || 0); }
       const body = el.querySelector('[data-ft-rows]'); if (body) body.innerHTML = rows(s, k);
       const tot = el.querySelector('[data-ft-totals]'); if (tot) tot.innerHTML = totals(s, k);
-      const cap = el.querySelector('[data-ft-cap]'); if (cap) cap.innerHTML = capacity(s, k);
+      const balance=el.querySelector('[data-ft-balance]');if(balance)balance.textContent=rp(Math.max(0,limit()));
       const rt = el.querySelector('[data-ft-rt-list]'); if (rt) rt.innerHTML = tape(s);
       goLastVisibility(el);
     });
@@ -189,6 +202,8 @@
   const keyOf = t => t.closest('[data-ft-key]')?.dataset.ftKey;
   const ctx = t => { const key = keyOf(t); return key ? { key, k: get(key), code: t.closest('[data-ft-key]').dataset.ftCode } : null; };
   const later = (ms, fn) => setTimeout(fn, automated ? 30 : ms);
+  function maxBuy(s,k){return Math.max(0,Math.floor(limit()/((k.entryPrice||s.price)*100*(1+T().fee('Buy')))))}
+  function updateQuickTotal(el,k,s){const out=el.querySelector('[data-ft-total]');if(out)out.textContent=fmt((k.entryPrice||s.price)*(Number(k.lot)||0)*100)}
   function validLot(k) { const n = Number(String(k.lot).replace(/[^\d]/g, '')); return Number.isInteger(n) && n >= 1 ? n : 0; }
   function choose(c, side, price) {
     const { k, code } = c, s = st(code), lot = validLot(k);
@@ -203,7 +218,7 @@
       k.sel = null; k.msg = { tone: 'err', text: side === 'Buy' && /buying power/i.test(error) ? `Batas transaksi tidak cukup: butuh ${rp(need)}, tersedia ${rp(Math.max(0, limit()))}.` : side === 'Sell' ? `Lot jual melebihi saham tersedia (${fmt(T().available(state, code))} lot).` : error };
       refresh(); return;
     }
-    k.sel = { side, price, market:k.market };
+    k.entryPrice=price;k.sel = { side, price, market:k.market };
     if (!settings.confirm) return send(c);
     refresh();
   }
@@ -245,10 +260,22 @@
 
   document.addEventListener('click', e => {
     const t = e.target, c = ctx(t);
+    if(t.closest('[data-trade-market-toggle]')){toggleSharedMarket();return}
+    const marketTab=t.closest('[data-trade-market-tab]');if(marketTab){sharedMarketTab=marketTab.dataset.tradeMarketTab;paintSharedMarket();document.querySelector('[data-trade-market-tab="'+sharedMarketTab+'"]')?.focus();return}
+    if(t.closest('[data-trade-market-refresh]')){paintSharedMarket();return}
+    const bookPrice=t.closest('.trade-shared-market [data-po-book-price]');if(bookPrice){MAPSPortfolio.usePrice(dockCode,Number(bookPrice.dataset.poBookPrice));return}
+    const mode=t.closest('[data-trade-mode]');if(mode){switchMode(mode.dataset.tradeMode);return}
+    if(t.closest('[data-trade-close]')){window.MAPSStockPicker?.close();dockCode=null;dockMax=false;refresh();return}
+    if(t.closest('[data-trade-settings]')){get('dock').settings=!get('dock').settings;refresh();return}
     if (t.closest('[data-ft-mobile-close]')) { mobileCode = null; refresh(); return; }
     if (!c) return;
     const { k } = c, q = sel => t.closest(sel);
     let el;
+    if(q('[data-ft-stock-search]')){const slot=t.closest('[data-ft-key]').querySelector('[data-ft-stock-slot]');MAPSStockPicker.open({slot,label:'Fast Trade stock search',caption:'Fast Trade',getCode:()=>dockCode,getRecent:()=>k.recent||[],setRecent:codes=>{k.recent=codes},restore:()=>MAPSStockPicker.trigger(dockCode,'Search Fast Trade stock','data-ft-stock-search="open"'),onSelect:(code,remember)=>{remember();dockCode=code;MAPSPortfolio.syncStock(code);refresh()}});return}
+    if((el=q('[data-ft-sizing]'))){k.sizing=el.dataset.ftSizing;return refresh()}
+    if((el=q('[data-ft-max]'))){k.lot=el.dataset.ftMax==='Buy'?maxBuy(st(c.code),k):T().available(state,c.code);k.sel=null;k.err=null;return refresh()}
+    if((el=q('[data-ft-quick-lot]'))){const n=Number(el.dataset.ftQuickLot);k.lot=k.sizing==='percent'?Math.floor(maxBuy(st(c.code),k)*n/100):n;k.sel=null;k.err=null;return refresh()}
+    if((el=q('[data-ft-add-lot]'))){k.lot=validLot(k)+Number(el.dataset.ftAddLot);k.sel=null;k.err=null;return refresh()}
     if ((el = q('[data-ft-act]'))) return choose(c, el.dataset.ftAct, Number(el.dataset.ftPrice));
     if ((el = q('[data-ft-marker]'))) { k.sel = null; k.sheet = { mode: 'list', side: el.dataset.ftMarker, price: Number(el.dataset.ftPrice) }; return refresh(); }
     if (q('[data-ft-send]')) return send(c);
@@ -269,8 +296,8 @@
     if (q('[data-ft-amend-send]')) return amendSend(c);
     if ((el = q('[data-ft-withdraw]'))) return withdraw(c, [el.dataset.ftWithdraw]);
     if ((el = q('[data-ft-withdraw-all]'))) {
-      const side = el.dataset.ftWithdrawAll, list = myOrders(c.code).filter(o => o.side === side), lots = list.reduce((t, o) => t + o.lot - o.filled, 0);
-      modal(`Withdraw semua order ${side === 'Buy' ? 'beli' : 'jual'}?`, `<p><b>${c.code}</b> · sisi <b>${side === 'Buy' ? 'Beli' : 'Jual'}</b> · <b>${list.length} order</b> · sisa ${fmt(lots)} lot akan dibatalkan. Lot yang sudah match tidak berubah.</p>`, btn('Batal', 'close', '') + `<button class="btn ${side === 'Buy' ? 'buy' : 'sell'}" data-ft-withdraw-confirm="${c.key}|${c.code}|${side}">Withdraw ${list.length} order</button>`);
+      const side = el.dataset.ftWithdrawAll, list = myOrders(c.code).filter(o => side==='All'||o.side === side), lots = list.reduce((t, o) => t + o.lot - o.filled, 0);
+      modal(`Withdraw semua order ${side==='All'?'beli dan jual':side === 'Buy' ? 'beli' : 'jual'}?`, `<p><b>${c.code}</b> · sisi <b>${side==='All'?'Beli dan Jual':side === 'Buy' ? 'Beli' : 'Jual'}</b> · <b>${list.length} order</b> · sisa ${fmt(lots)} lot akan dibatalkan. Lot yang sudah match tidak berubah.</p>`, btn('Batal', 'close', '') + `<button class="btn ${side==='All'?'primary':side === 'Buy' ? 'buy' : 'sell'}" data-ft-withdraw-confirm="${c.key}|${c.code}|${side}">Withdraw ${list.length} order</button>`);
       return;
     }
     if ((el = q('[data-ft-tab]'))) { k.tab = el.dataset.ftTab; return refresh(); }
@@ -281,18 +308,19 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-ft-withdraw-confirm]'); if (!b) return;
     const [key, code, side] = b.dataset.ftWithdrawConfirm.split('|'); closeModal();
-    withdraw({ key, k: get(key), code }, myOrders(code).filter(o => o.side === side).map(o => o.id), 'Withdraw…');
+    withdraw({ key, k: get(key), code }, myOrders(code).filter(o => side==='All'||o.side === side).map(o => o.id), 'Withdraw…');
   });
   document.addEventListener('input', e => {
     const c = ctx(e.target); if (!c) return;
-    if (e.target.matches('[data-ft-lot]')) { c.k.lot = e.target.value.replace(/[^\d]/g, ''); c.k.err = null; if (e.target.value !== c.k.lot) e.target.value = c.k.lot; const cap = e.target.closest('[data-ft-key]').querySelector('[data-ft-cap]'); if (cap) cap.innerHTML = capacity(st(c.code), c.k); }
+    if (e.target.matches('[data-ft-lot]')) { c.k.lot = e.target.value.replace(/[^\d]/g, ''); c.k.err = null; if (e.target.value !== c.k.lot) e.target.value = c.k.lot; updateQuickTotal(e.target.closest('[data-ft-key]'),c.k,st(c.code)); }
+    if(e.target.matches('[data-ft-entry-price]')){c.k.entryPrice=Number(e.target.value);updateQuickTotal(e.target.closest('[data-ft-key]'),c.k,st(c.code))}
     if (e.target.id === 'ft-amend-price') { c.k.sheet.price2 = e.target.value.replace(/[^\d]/g, ''); c.k.sheet.err = null; }
     if (e.target.id === 'ft-amend-lot') { c.k.sheet.lot2 = e.target.value.replace(/[^\d]/g, ''); c.k.sheet.err = null; }
     if (c.k.sheet?.mode === 'amend' && /^ft-amend-/.test(e.target.id)) { const o = state.orders.find(x => x.id === c.k.sheet.id), est = e.target.closest('[data-ft-key]').querySelector('[data-ft-amend-est]'), rem = Math.max(0, Number(c.k.sheet.lot2) - (o?.filled || 0)); if (est) est.innerHTML = `Sisa setelah diubah: <b>${fmt(rem)} lot</b> · Est. ${rp(Number(c.k.sheet.price2) * rem * 100)}`; }
   });
   document.addEventListener('change', e => {
     const c = ctx(e.target);
-    if(c&&e.target.matches('[data-ft-market]')){c.k.market=e.target.value;c.k.sel=null;refresh();return}
+    if(c&&e.target.matches('[data-ft-entry-price]')){if(c.k.entryPrice>0){c.k.anchor=c.k.entryPrice;c.k.center=true}refresh();return}
     const s = e.target.closest('[data-ft-setting]'); if (!s) return;
     settings[s.dataset.ftSetting] = s.checked; save(); refresh();
   });
@@ -316,7 +344,7 @@
 
   // Resize the dock from its left edge (pointer or arrow keys); double-click restores the default width.
   const railRight = () => document.querySelector('.rail')?.getBoundingClientRect().right || 76;
-  const setWidth = w => { settings.dockW = Math.round(Math.min(Math.max(320, innerWidth - railRight() - 360), Math.max(320, w))); document.documentElement.style.setProperty('--ft-dock-w', settings.dockW + 'px'); };
+  const setWidth = w => { settings.dockW = Math.round(Math.min(Math.max(760, innerWidth - railRight() - 360), Math.max(760, w))); document.documentElement.style.setProperty('--ft-dock-w', settings.dockW + 'px'); };
   document.addEventListener('pointerdown', e => { const h = e.target.closest?.('[data-ft-resize]'); if (!h) return; e.preventDefault(); resizing = { id: e.pointerId, w: settings.dockW }; h.setPointerCapture(e.pointerId); document.body.classList.add('ft-resizing'); });
   document.addEventListener('pointermove', e => { if (resizing) setWidth(innerWidth - e.clientX); });
   document.addEventListener('pointerup', () => { if (!resizing) return; const moved = settings.dockW !== resizing.w; resizing = null; document.body.classList.remove('ft-resizing'); if (moved) { save(); refresh(); } });
@@ -331,8 +359,11 @@
   document.addEventListener('pointerup', () => { if (!swipe) return; const open = (swipe.dx || 0) < -48; swipe.li.classList.toggle('swiped', open); swipe.li.querySelector('.ft-order-main').style.transform = ''; swipe = null; });
 
   // ---------- entry points ----------
-  function open(code) { if (!st(code)) return; dockCode = code; const k = get('dock'); if (k.code !== code) k.center = true; refresh(); setTimeout(() => document.getElementById('ft-lot-dock')?.focus(), 30); }
-  actions['fast-trade'] = () => dockCode ? (dockCode = null, refresh()) : open(state.stock || stocks[0].code);
+  function switchMode(mode){window.MAPSStockPicker?.close();dockMode=mode;refresh();document.getElementById('trade-mode-'+mode)?.focus()}
+  document.addEventListener('keydown',e=>{const market=e.target.closest('[data-trade-market-tab]');if(market&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();sharedMarketTab=e.key==='Home'?'Orderbook':e.key==='End'?'Running trade':sharedMarketTab==='Orderbook'?'Running trade':'Orderbook';paintSharedMarket();document.querySelector('[data-trade-market-tab="'+sharedMarketTab+'"]')?.focus();return}const tab=e.target.closest('[data-trade-mode]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();switchMode(e.key==='Home'?'order':e.key==='End'?'fast':dockMode==='order'?'fast':'order')});
+  function openOrder(code,side='Buy',keep=false,price){dockCode=st(code)?code:(state.stock||stocks[0].code);dockMode='order';dockSide=side||dockSide;dockPrice=price;orderKeep=keep;refresh();document.querySelector('#ft-dock [data-po-stock-search]')?.focus({preventScroll:true})}
+  function open(code) { if (!st(code)) return; dockMode='fast';dockCode = code; const k = get('dock'); if (k.code !== code) k.center = true; refresh(); setTimeout(() => document.getElementById('ft-lot-dock')?.focus(), 30); }
+  actions['fast-trade'] = () => dockCode ? (dockCode = null, refresh()) : open(state.page==='watchlist'?window.MAPSStockDetail?.code()||state.stock:state.stock||stocks[0].code);
   window.MAPSWidgets?.register([{ id: 'fast-trade', name: 'Fast Trade', category: 'Trading', icon: 'zap', description: 'Set the lot once, then buy or sell straight from the price ladder.', w: 4, h: 13, minW: 3, minH: 9, render: w => panel(w.code, 'w-' + w.id, 'widget') }]);
-  window.MAPSFastTrade = { open, close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
+  window.MAPSFastTrade = { open, openOrder, followStock:code=>{if(!dockCode||!st(code))return;window.MAPSStockPicker?.close();dockCode=code;orderKeep=true;window.MAPSPortfolio?.syncStock(code)}, depth:(code,price)=>depth(st(code),price,price), close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
 })();

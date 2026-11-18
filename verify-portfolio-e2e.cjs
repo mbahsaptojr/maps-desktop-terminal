@@ -75,7 +75,7 @@ const base='http://127.0.0.1:4173';
  assert(Math.abs(await page.evaluate(()=>state.cash)-(tradeBefore.cash-tradeBefore.price*200*1.0015+tradeBefore.price*100*.9975))<.001);
  assert.equal((await model()).assets.stocks.marketValue,stockValue+tradeBefore.price*100);
  assert.equal(await page.evaluate(()=>JSON.stringify({stock:state.stock,price:state.price,lot:state.lot,dirty:state.ticketDirty})),tradeBefore.ticket);
- await page.locator('[data-action="portfolio-sell"][data-code="BMRI"]').click();await page.locator('#portfolio-lot').fill('100000');await page.locator('[data-action="portfolio-review"]').click();assert.match(await page.locator('#portfolio-error').textContent(),/Insufficient/);await page.getByRole('button',{name:'Close dialog',exact:true}).click();
+ await page.locator('[data-action="portfolio-sell"][data-code="BMRI"]').click();await page.locator('#portfolio-lot').fill('100000');await page.locator('[data-action="portfolio-review"]').click();assert.match(await page.locator('#portfolio-error').textContent(),/Insufficient/);await page.locator('[data-trade-close]').click();
  assert((await page.locator('.portfolio-side').textContent()).includes('Recent executions'));
  await page.locator('[data-portfolio-tab="Orders & history"]').click();assert.equal(await page.locator('[data-action="amend-direct"][data-id="MP-10479"]').count(),1);await page.locator('[data-order-tab="Executions"]').click();assert((await page.locator('.content-page table tbody tr').count())>0);assert.equal(await page.locator('.ma-consolidated .summary-item').count(),4);
  await page.locator('[data-order-tab="Orders"]').click();await page.locator('[data-portfolio-tab="My Portfolio"]').click();await tab('All Assets').click();

@@ -10,15 +10,16 @@ let server,browser;const base='http://127.0.0.1:4173';
  assert.equal(await dock.locator('[data-ft-code]').getAttribute('data-ft-code'),'BBCA');
  const prices=await page.evaluate(()=>{const s=stocks.find(x=>x.code==='BBCA'),T=MAPSDemoTrading,b=T.stepPrice(T.stepPrice(s.price,-1),-1);return {last:s.price,bid:b,lower:T.stepPrice(b,-1)}});
  assert.equal(Number(await dock.locator('.ft-row.last').getAttribute('data-ft-row')),prices.last,'Ladder is centred on the last price');
+ // Mode switching keeps both drafts and a single market-data surface.
+ await dock.locator('[data-ft-lot]').fill('3');await dock.locator('[data-trade-mode="order"]').click();assert.equal(await dock.locator('.po-market-panel').count(),0);await dock.locator('#portfolio-lot').fill('7');await dock.locator('[data-po-type="Market"]').click();assert.equal(await dock.locator('#portfolio-price').count(),0);await dock.locator('[data-trade-mode="fast"]').click();assert.equal(await dock.locator('[data-ft-lot]').inputValue(),'3');await dock.locator('[data-trade-mode="order"]').click();assert.equal(await dock.locator('#portfolio-lot').inputValue(),'7');await dock.locator('[data-trade-market-tab="Running trade"]').click();await dock.locator('[data-trade-mode="fast"]').click();assert.equal(await dock.locator('[data-trade-market-tab="Running trade"]').getAttribute('aria-selected'),'true');await dock.locator('[data-trade-market-tab="Orderbook"]').click();await dock.locator('[data-ft-lot]').fill('');
  // Resize from the left edge (remembered) and expand / restore with Esc
  const w0=await dock.evaluate(d=>d.offsetWidth);const hb=await dock.locator('[data-ft-resize]').boundingBox();
  await page.mouse.move(hb.x+4,hb.y+200);await page.mouse.down();await page.mouse.move(hb.x-250,hb.y+200,{steps:5});await page.mouse.up();
  const w1=await dock.evaluate(d=>d.offsetWidth);assert(w1>w0+200,`Dock widened (${w0} → ${w1})`);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('maps-fast-trade-v1')).dockW),w1);
- assert.equal(await dock.locator('.ft-active').evaluate(e=>getComputedStyle(e).display),'flex','Wide panel shows active orders beside the ladder');
- await dock.locator('[data-ft-expand]').click();assert(await dock.evaluate(d=>d.offsetWidth)>1200,'Expanded panel fills the workspace');
- await dock.locator('[data-ft-lot]').press('Escape');assert.equal(await dock.evaluate(d=>d.offsetWidth),w1,'Esc restores the chosen width');
- await dock.locator('[data-ft-resize]').dblclick();assert.equal(await dock.evaluate(d=>d.offsetWidth),392,'Double-click restores the default width');
+ assert.equal(await dock.locator('.trade-shared-market').count(),1,'Both modes use one shared market-data panel');
+ assert.equal(await dock.locator('[data-trade-expand]').count(),0,'Floating panel has no fullscreen action');
+ await dock.locator('[data-ft-resize]').dblclick();assert.equal(await dock.evaluate(d=>d.offsetWidth),760,'Double-click restores the default width');
  // Lot is required
  await dock.locator(`[data-ft-act="Buy"][data-ft-price="${prices.bid}"]`).click({force:true});
  assert.match(await dock.locator('.ft-msg').textContent(),/Isi jumlah lot/);assert.equal(await dock.locator('.ft-lot.bad').count(),1);

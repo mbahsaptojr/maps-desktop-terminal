@@ -12,6 +12,7 @@
   if(!order||!quotes.some(s=>s.code===order.code))return 'Please select a valid stock.';
   if(order.market!=null&&!markets.includes(order.market))return 'Choose Tunai, Regular or Nego.';
   if(!['Buy','Sell'].includes(order.side))return 'Choose Buy or Sell.';
+  if(order.type!=null&&!['Limit','Market'].includes(order.type))return 'Choose Limit or Market.';
   if(!Number.isInteger(order.price)||order.price<=0)return 'Enter a whole IDR price greater than zero.';
   if(order.price%tick(order.price))return 'Use a price increment of Rp'+tick(order.price)+' at this price.';
   if(!Number.isInteger(order.lot)||order.lot<1||order.lot>100000)return 'Enter a whole quantity between 1 and 100,000 lots.';
@@ -34,7 +35,7 @@
   if(lot<=0)return false;
   const quote=quotes.find(s=>s.code===order.code);
   if(!quote)return false;
-  // Explicit demo fills execute at the submitted limit, never beyond it.
+  // Market orders are requoted at confirmation; fills use that submitted price.
   const price=order.price,gross=price*lot*100,cost=gross*fee(order.side);
   let h=account.holdings.find(h=>h.code===order.code);
   if(order.side==='Buy'){
@@ -52,6 +53,7 @@
   account.executions.unshift({id:'EX-'+order.id,orderId:order.id,code:order.code,side:order.side,market:order.market||'Regular',price,lot,fee:cost,time:new Date().toISOString()});
   return true;
  }
- function executable(quotes,order){const price=quotes.find(s=>s.code===order.code)?.price;return order.side==='Buy'?order.price>=price:order.price<=price}
- root.MAPSDemoTrading={markets,marketCodes,fee,tick,stepPrice,reserved,available,validate,fill,executable};
+ function marketPrice(quotes,order){const last=quotes.find(s=>s.code===order.code)?.price;if(!last)return 0;return order.side==='Sell'?stepPrice(last,-1):last%tick(last)?stepPrice(last,1):last}
+ function executable(quotes,order){const price=quotes.find(s=>s.code===order.code)?.price;if(order.type==='Market')return Number.isFinite(price);return order.side==='Buy'?order.price>=price:order.price<=price}
+ root.MAPSDemoTrading={markets,marketCodes,fee,tick,stepPrice,reserved,available,validate,fill,executable,marketPrice};
 })(typeof window==='undefined'?globalThis:window);

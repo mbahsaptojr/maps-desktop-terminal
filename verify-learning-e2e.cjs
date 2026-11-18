@@ -34,7 +34,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',key='maps-learning-pr
    const before=await chrome();await page.locator('.learning-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);assert.deepEqual(await chrome(),before,'App chrome remains fixed during Learning scrolling');assert.equal(await page.locator('#workspace').evaluate(el=>el.scrollTop),0);await page.locator('.learning-scroll').evaluate(el=>el.scrollTop=0);
    await page.locator('[data-learning-category="market"]').click();await checkLayout();await page.locator('#learning-search').fill('order');await checkLayout();await page.locator('[data-learning-home]').click();
  }
- await page.setViewportSize({width:1280,height:1000});await page.locator('[data-action="fast-trade"]').click();await page.locator('body.ft-dock-open').waitFor();await checkLayout();assert.equal(await page.locator('.learning-topic-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2,'Grid accounts for the real open dock');await page.locator('[data-ft-close]').click();await checkLayout();
+ await page.setViewportSize({width:1280,height:1000});const beforeFloatingColumns=await page.locator('.learning-topic-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);await page.locator('[data-action="fast-trade"]').click();await page.locator('body.ft-dock-open').waitFor();await checkLayout();assert.equal(await page.locator('.learning-topic-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),beforeFloatingColumns,'Floating dock leaves the workspace grid unchanged');await page.locator('[data-trade-close]').click();await checkLayout();
  await page.locator('#learning-search').fill('order');assert(await page.locator('.learning-search-results .learning-tutorial').count()>0);assert(await page.locator('.learning-reference-link').count()>0);
  await page.locator('#learning-search').fill('zzzz-nothing');assert.match(await page.locator('.learning-search-results').innerText(),/0 results/);await page.locator('#learning-search').fill('navigate maps');
  await page.locator('[data-learning-start="orientation"]').click();await page.locator('.learning-tooltip').waitFor();
@@ -66,7 +66,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',key='maps-learning-pr
      if(i<t.n-1)await page.locator('[data-tour="skip"]').click();
    }
    assert.equal((await pstate(t.id)).status,'In Progress');await page.locator('[data-tour="finish"]').click();
-   if(t.id==='fast-trade')await page.locator('[data-ft-close]').click();
+   if(t.id==='fast-trade')await page.locator('[data-trade-close]').click();
  }
  // Missing targets must not insert widgets or modify stored configurations.
  await page.locator('[data-page="trading"]').click();const workspace=await page.evaluate(()=>localStorage.getItem('maps-workspaces-v2'));

@@ -19,3 +19,13 @@ for(const market of ['Tunai','Regular','Nego']){
 }
 assert.match(T.validate(account(),quotes,{...order('Buy',5000,1),market:'Unknown'}),/Tunai, Regular or Nego/);
 console.log('Passed all three market selections through validation and Buy/Sell executions, legacy Regular defaults and invalid-market rejection.');
+{
+ const liveQuotes=[{code:'BMRI',price:5000}],buy={...order('Buy',5000,1,'market-buy'),type:'Market',expiry:'FAK'},sell={...order('Sell',4990,1,'market-sell'),type:'Market',expiry:'FAK'};
+ assert.equal(T.marketPrice(liveQuotes,buy),5000);assert.equal(T.marketPrice(liveQuotes,sell),4990);
+ assert(T.executable(liveQuotes,buy));assert(T.executable(liveQuotes,sell));assert(!T.executable([] ,buy));
+ const cash=account();assert.equal(T.validate(cash,liveQuotes,buy),'');cash.orders.push(buy);assert(T.fill(cash,liveQuotes,buy));assert.equal(cash.executions[0].price,5000);assert.equal(cash.orders[0].type,'Market');
+ assert.equal(T.validate(cash,liveQuotes,sell),'');cash.orders.push(sell);assert(T.fill(cash,liveQuotes,sell));assert.equal(cash.holdings.length,0);
+ liveQuotes[0].price=6000;buy.price=T.marketPrice(liveQuotes,buy);const small=account();small.cash=550000;assert.match(T.validate(small,liveQuotes,buy),/Insufficient/,'Requoted market orders recheck available cash');
+ assert.match(T.validate(account(),liveQuotes,{...buy,type:'Unknown'}),/Limit or Market/);
+ console.log('Passed market quote selection, both sides, settlement, missing quotes, requote buying-power validation and invalid order-type rejection.');
+}
