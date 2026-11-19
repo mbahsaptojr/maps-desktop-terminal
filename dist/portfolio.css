@@ -454,3 +454,16 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .ft-quick-shortcuts>.btn{flex:0 0 auto;min-width:0;padding:6px}
 .ft-quick-shortcuts>.ft-sizing-mode{flex:0 0 auto;gap:2px}
 .ft-quick-shortcuts .icon-btn{width:30px;min-width:30px;height:34px}
+
+.po-order-modal .stepper:focus-within,
+.ft-quick-fields input:focus {
+  border-color: var(--orange);
+}
+.po-order-modal .stepper input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.ft-quick-fields input:focus {
+  outline: none;
+  box-shadow: none;
+}
