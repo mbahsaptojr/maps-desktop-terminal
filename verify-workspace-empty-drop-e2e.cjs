@@ -28,7 +28,7 @@ let browser,server,page;
  const beforeCancel=await active();await begin(fund.id,0,fund.y);await page.keyboard.press('Escape');await page.mouse.up();assert.deepEqual((await active()).widgets,beforeCancel.widgets);assert.equal(await page.locator('.mk-ghost,.wm-reorder-lifted').count(),0);
  await begin(fund.id,0,fund.y);await page.mouse.move(25,350);await dropKind('outside');await page.mouse.up();assert.deepEqual((await active()).widgets,beforeCancel.widgets,'Dropping outside the canvas cancels instead of committing a crossed panel');
  await page.locator('[data-wm-action="undo"]').click();assert.equal((await active()).widgets.find(w=>w.id===fund.id).x,0,'Undo restores exact prior placement');
- await page.keyboard.press('Control+s');await page.reload();assert.equal((await active()).widgets.find(w=>w.id===fund.id).x,0,'Saved free placement survives reload');
+ await page.locator('#workspace').focus();await page.keyboard.press((process.platform==='darwin'?'Meta':'Control')+'+Shift+s');await page.reload();assert.equal((await active()).widgets.find(w=>w.id===fund.id).x,0,'Saved free placement survives reload');
  // Drop between the old grid lines and verify the exact visual position persists.
  const free=await begin(fund.id,1.31,fund.y+.26);await dropKind('move');
  const point={x:free.b.x-free.offset.x,y:free.b.y-free.offset.y};
@@ -39,7 +39,7 @@ let browser,server,page;
  const precise=(await active()).widgets.find(w=>w.id===fund.id);
  assert(!Number.isInteger(precise.x)&&!Number.isInteger(precise.y));
  assert.equal(precise.w,fund.w);assert.equal(precise.h,fund.h);
- await page.keyboard.press('Control+s');await page.reload();
+ await page.locator('#workspace').focus();await page.keyboard.press((process.platform==='darwin'?'Meta':'Control')+'+Shift+s');await page.reload();
  assert.deepEqual((await active()).widgets.find(w=>w.id===fund.id),precise);
  await tile(fund.id).locator('[data-wm-edge="s"]').press('ArrowDown');
  const resized=(await active()).widgets.find(w=>w.id===fund.id);
@@ -49,6 +49,6 @@ let browser,server,page;
  await begin(chart.id,9,0);await page.locator('.wm-reorder-lifted:is([data-drop-kind=move],[data-drop-kind=snap])').waitFor();await page.screenshot({path:'test-results/widget-drop-nearest.png'});await page.mouse.up();const fallback=await active();assert.deepEqual(neighbors(fallback,chart.id),neighbors(compact,chart.id));
  // Edge scrolling supports a drop below the original canvas, while neighbors remain anchored.
  await begin(chart.id,0,10);const r=await page.locator('#workspace').boundingBox(),grid=await page.locator('.widget-canvas').boundingBox();await page.mouse.move(grid.x+80,r.y+r.height-15,{steps:10});await page.waitForFunction(()=>document.querySelector('#workspace').scrollTop>40);await dropKind('move');await page.mouse.up();const scrolled=await active();assert(scrolled.widgets.find(w=>w.id===chart.id).y>=9);assert.deepEqual(neighbors(scrolled,chart.id),neighbors(compact,chart.id));const landed=await tile(chart.id).boundingBox();assert(landed.y<r.y+r.height&&landed.y>=r.y-50,"The drop keeps the scrolled destination visible");assert.equal(await page.locator('.mk-ghost,.wm-reorder-lifted').count(),0);
- await page.keyboard.press('Control+s');await page.locator('#workspace-name').fill('Free placement');await page.locator('[data-wm-action="save-workspace-continue"]').click();await page.reload();assert.deepEqual((await active()).widgets,scrolled.widgets);assert.deepEqual(errors,[]);
+ await page.locator('#workspace').focus();await page.keyboard.press((process.platform==='darwin'?'Meta':'Control')+'+Shift+s');await page.locator('#workspace-name').fill('Free placement');await page.locator('[data-wm-action="save-workspace-continue"]').click();await page.reload();assert.deepEqual((await active()).widgets,scrolled.widgets);assert.deepEqual(errors,[]);
  console.log('Passed recorded Fundamental-to-empty-gap drag, exact left/right/middle and pixel placement, full-panel drag, stable crossed-panel placements, fixed neighbors, size/stock retention, Escape/outside cancellation, free placement in narrow gaps, Undo, save/reload and edge scrolling; zero browser errors.');
 })().catch(async e=>{console.error(e);if(page)await page.screenshot({path:'test-results/widget-empty-drop-failure.png'}).catch(()=>{});process.exitCode=1}).finally(async()=>{await browser?.close();server?.kill()});

@@ -61,7 +61,7 @@ let browser,server,page;
   assert.equal((await active()).id,origin.id);await action('discovery-workspace-return').click();await visibleInWorkspace(panel('discovery'));assert.equal((await active()).id,origin.id);assert.equal(await page.locator('[data-group],[data-wm-group]').count(),0);
  }
  // Saving, changing filters/timeframes and adding more panels must not lose the current position or ticket.
- await page.keyboard.press('Control+s');if(await page.locator('#workspace-name').count()){await page.locator('#workspace-name').fill('Widget flow review');await page.locator('[data-wm-action="save-workspace-continue"]').click()}
+ await page.locator('#workspace').focus();await page.keyboard.press((process.platform==='darwin'?'Meta':'Control')+'+Shift+s');if(await page.locator('#workspace-name').count()){await page.locator('#workspace-name').fill('Widget flow review');await page.locator('[data-wm-action="save-workspace-continue"]').click()}
  await visibleInWorkspace(panel('discovery'));for(let i=0;i<2;i++){await openCatalog();await page.locator('#widget-search').fill('Price chart');await page.locator('[data-wm-add="chart"]').click();await place()}await visibleInWorkspace(panel('chart').last());const ids=(await active()).widgets.map(w=>w.id);assert.equal(new Set(ids).size,ids.length);
  await panel('chart').last().locator('[data-wm-frame$=",1W"]').click();await visibleInWorkspace(panel('chart').last());await page.locator('[data-wm-action="save"]').click();await page.reload();assert.equal(await panel('discovery').count(),1);assert.equal(await panel('chart').count(),4);assert.equal((await active()).widgets.filter(w=>w.type==='chart').at(-1).frame,'1W');
  // New blank canvas: every catalog definition can actually be added and restored.

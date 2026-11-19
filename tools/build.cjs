@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
-for(const file of ['proxy.js','server/prototype-auth.cjs','dist/login-host.js','dist/demo-login.js']){
+for(const file of ['proxy.js','server/prototype-auth.cjs','dist/login-host.js','dist/demo-login.js','dist/keyboard.js']){
  const check=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});if(check.status!==0)process.exit(check.status||1);
 }
 const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));

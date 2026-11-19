@@ -13,7 +13,8 @@
     "test:classic-focus": "node verify-classic-focus-e2e.cjs",
     "test:user-id-login": "node verify-user-id-login-e2e.cjs",
     "build": "node tools/build.cjs",
-    "test:auth": "node verify-auth.cjs"
+    "test:auth": "node verify-auth.cjs",
+    "test:keyboard": "node verify-keyboard-e2e.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
