@@ -15,7 +15,7 @@
     return `<svg class="demo-login-code" viewBox="0 0 40 40" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><rect width="40" height="40" fill="#fff"/><path d="${cells}" fill="#19191a"/>${finders.map(([x,y])=>`<rect x="${x+4}" y="${y+4}" width="7" height="7" fill="#19191a"/><rect x="${x+5}" y="${y+5}" width="5" height="5" fill="#fff"/><rect x="${x+6}" y="${y+6}" width="3" height="3" fill="#19191a"/>`).join('')}</svg><span class="demo-login-logo" aria-hidden="true"><img src="assets/maps-logo.png" alt=""></span>`;
   }
   function globe() {
-    return '<div class="login-globe" aria-hidden="true"><canvas id="maps-connected-globe"></canvas></div>';
+    return '<div class="login-globe"><canvas id="maps-connected-globe" tabindex="0" aria-label="Interactive world globe. Press Enter or Space to highlight Indonesia, or use the arrow keys to rotate."></canvas></div>';
   }
   function themeSwitch() {
     const options=[['light','sun','Light mode'],['dark','moon','Dark mode']];

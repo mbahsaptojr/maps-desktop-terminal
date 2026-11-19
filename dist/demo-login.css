@@ -17,8 +17,10 @@ body[data-theme=dark] .demo-login-page{
 .login-brand-logo{display:block;width:240px;max-width:100%;height:auto;filter:url(#maps-login-white)}
 .login-service{font-size:clamp(12px,1.3vw,18px);letter-spacing:.05em;margin-top:4px;font-weight:500}
 .login-tagline{position:relative;z-index:1;font-size:22px;font-weight:400;line-height:1.5;letter-spacing:0;margin-top:24px}
-.login-globe{position:relative;flex:none;width:112%;height:clamp(340px,52vh,560px);margin:0 -6% 30px;pointer-events:none}
-.login-globe canvas{display:block;width:100%;height:100%}
+.login-globe{position:relative;flex:none;width:112%;height:clamp(360px,62vh,660px);margin:0 -6% 30px}
+.login-globe canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.login-globe canvas:active{cursor:grabbing}
+.login-globe canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:10px}
 .login-panel{position:relative;display:flex;align-items:center;justify-content:center;padding:76px clamp(20px,3vw,56px) 40px;background:var(--login-surface)}
 .login-panel-content{width:100%;max-width:360px;text-align:center}
 .login-panel h1{font-size:clamp(26px,2.3vw,38px);font-weight:700;line-height:1.25;letter-spacing:-.04em;margin-bottom:30px}
@@ -39,7 +41,7 @@ body[data-theme=dark] .demo-login-page{
 .login-theme>button[aria-pressed=true],.login-theme>button[aria-pressed=true]:hover{background:var(--login-switch-active);color:var(--login-switch-selected);box-shadow:0 1px 3px #0002}
 .login-theme>button:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
 .login-theme>button>svg{width:19px;height:19px}
-@media(max-width:900px){.demo-login-page{grid-template-columns:1fr;grid-template-rows:max-content max-content}.login-brand{min-height:0;padding:30px 32px 40px}.login-brand-logo{width:200px}.login-welcome{font-size:20px}.login-service{font-size:12px;margin-top:4px}.login-tagline{font-size:18px;margin-top:18px}.login-globe{height:280px;width:100%;margin:0 0 20px}.login-panel{padding:70px 24px 32px}.login-panel-content{max-width:340px}}
+@media(max-width:900px){.demo-login-page{grid-template-columns:1fr;grid-template-rows:max-content max-content}.login-brand{min-height:0;padding:30px 32px 40px}.login-brand-logo{width:200px}.login-welcome{font-size:20px}.login-service{font-size:12px;margin-top:4px}.login-tagline{font-size:18px;margin-top:18px}.login-globe{width:100%;height:auto;aspect-ratio:1;max-height:390px;margin:0 0 20px}.login-panel{padding:70px 24px 32px}.login-panel-content{max-width:340px}}
 @media(max-width:420px){.login-brand{padding:30px 24px 36px}.login-brand-logo{width:180px}.login-service{font-size:11px}.login-panel{padding:68px 22px 30px}.login-panel h1{font-size:28px}.login-qr-card{padding:16px}.demo-login-qr{max-width:210px}}
 
 /* User ID opens in the existing right panel; the brand canvas stays mounted. */
