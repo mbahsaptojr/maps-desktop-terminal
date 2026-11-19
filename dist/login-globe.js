@@ -48,11 +48,14 @@
       const y = 1 - (2 * index + 1) / globePointCount;
       const angle = index * goldenAngle;
       const ring = Math.sqrt(1 - y * y);
+      const land = Boolean(landMask.charCodeAt(index >> 3) & (1 << (index & 7)));
+      const sample = (Math.imul(index ^ (index >>> 7), 0x45d9f3b) >>> 0) / 0x100000000;
       return {
         x: ring * Math.cos(angle),
         y,
         z: ring * Math.sin(angle),
-        land: Boolean(landMask.charCodeAt(index >> 3) & (1 << (index & 7))),
+        land,
+        oceanSize: !land && sample < .14 ? .3 + sample * 2 : 0,
         indonesia: indonesiaIndices.has(index)
       };
     });
@@ -190,9 +193,10 @@
         const x = centerX + radius * (point.z * cosLon - point.x * sinLon) * (1 + lift);
         const y = centerY + radius * (along * sinLat - point.y * cosLat) * (1 + lift);
         if (x < -2 || x > width + 2 || y < -2 || y > height + 2) continue;
-        const size = dotSize * (.44 + 1.49 * Math.sqrt(depth));
-        const opacity = point.land ? .76 * depth : .125 * depth * depth;
         const glow = Math.max(crest * 1.3, point.indonesia ? reveal : 0);
+        const surfaceSize = dotSize * (.44 + 1.49 * Math.sqrt(depth));
+        const size = point.land || glow > .16 ? surfaceSize : surfaceSize * point.oceanSize;
+        const opacity = point.land ? .76 * depth : point.oceanSize ? .22 : 0;
         const color = glow > .16 ? orange : batches;
         const intensity = color === orange
           ? clamp(opacity * .35 + glow * .96, 0, 1)
