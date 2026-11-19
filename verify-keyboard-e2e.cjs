@@ -16,7 +16,7 @@ let browser,server;
   const context=await browser.newContext({viewport:{width:1600,height:1100},reducedMotion:'reduce'});
   await context.addInitScript(platform=>{
    Object.defineProperty(navigator,'platform',{get:()=>platform});
-   Object.defineProperty(navigator,'userAgentData',{get:()=>undefined});
+   Object.defineProperty(navigator,'userAgentData',{get:()=>({platform:platform==='MacIntel'?'macOS':'Windows'})});
    Object.defineProperty(navigator,'webdriver',{get:()=>false});
    if(window===window.top){sessionStorage.setItem('maps-demo-login-v1','1');localStorage.setItem('maps-live-sim','off')}
   },platform);

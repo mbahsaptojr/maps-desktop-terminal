@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const isMac=/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform);
+ const isMac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform);
  const primary=e=>isMac?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey;
  const editing=el=>!!el?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="combobox"]');
  const bindings=[
