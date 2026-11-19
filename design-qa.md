@@ -142,3 +142,57 @@ Intentional adaptations: retain MAPS' existing 70/30 desktop split and entire ri
 - Console errors in implementation comparison: none.
 
 final result: passed
+
+## Settings simplification and global trading shortcuts — local, 19 November 2026
+
+### Follow-up: closable popup and sidebar selection, 19 November 2026
+
+- User-requested change: make Settings a popup and match selected category styling to the side menu; then push to `main` while leaving Vercel deployment manual.
+- Settings now opens over the current page, with the shared dialog focus trap, a visible X, Escape dismissal and backdrop dismissal. Closing preserves the underlying page. Sidebar and account-menu entry points use the same popup.
+- Selected category text/icon color and background share the existing sidebar `--orange` and `--selection` roles, with the same 8 px corner radius; the earlier left selection stripe is removed.
+- Visual reference: `/var/folders/rk/6z2z2k495675b0lczq0dlqh80000gp/T/codex-clipboard-3be16a0e-8faf-46e4-9f23-42620bec8ed3.png` (selected Broker menu).
+- Desktop/light evidence: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-popup-local.jpg` (1472 × 1000). Narrow/light evidence: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-popup-mobile.jpg` (390 × 844). Both show the close control and selected-category treatment. Viewport overrides were reset after QA.
+- In-app browser verified opening, category changes, theme changes, close returning to the same page, and mobile fit. Mac and Windows regression checks passed, including matching computed selection colors, close/Escape behavior, preference persistence, global shortcuts and order drafts.
+- Build, Guide and Learning catalogue checks, the account-menu browser suite, and all eight Guide/browser-history/responsive checks passed. Two external TradingView iframe listener errors were recorded from the embedded chart behind the popup; no Settings application error was recorded. Browser regression tests with the chart fixture recorded no application errors.
+- General/Trade typography, aligned keycaps, MAPS font/assets and other settings behavior remain as reviewed below. No actionable P0/P1/P2 findings for the popup update.
+- `vercel.json` remains unchanged with main-branch auto-deployment disabled. Production deployment is left for the user.
+
+Follow-up final result: passed
+
+**Source visual truth**
+
+- General: `/var/folders/rk/6z2z2k495675b0lczq0dlqh80000gp/T/codex-clipboard-34d09f49-d986-4504-ad67-8867b0f83c3f.png` (1472 × 1328).
+- Trade: `/var/folders/rk/6z2z2k495675b0lczq0dlqh80000gp/T/codex-clipboard-322dbf76-0056-4e2a-ac83-dae24cad4924.png` (1338 × 1360).
+- This is the requested simpler MAPS adaptation: retain the category sidebar, General/Trade tabs, aligned keycaps, enable checkboxes and reset action. Retain MAPS fonts, colors and application navigation. Include existing MAPS settings and implemented shortcuts rather than copying unavailable reference features.
+
+**Rendered evidence and normalization**
+
+- Local preview: `http://127.0.0.1:4173/`, Settings → Hotkeys.
+- General: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-general-qa.jpg`, 1472 × 1328 pixels, matching the General reference viewport.
+- Trade: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-trade-qa.jpg`, 1338 × 1207 effective screenshot pixels after a 1338 × 1360 viewport request. All settings content is visible; compare the settings pane rather than treating the different surrounding frame height as visual drift.
+- Default desktop captures: `maps-settings-local.jpg` and `maps-settings-trade-local.jpg` in the parent workspace, both 1355 × 1133.
+- Narrow/light capture: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-mobile-local.jpg`, 390 × 844.
+- Orders window: `/Users/hidupjokowi/Documents/ChatGPT/MAPS Studio 2/maps-settings-orders-local.jpg`.
+- Source and implementation images for each dark General/Trade state were opened together in the same comparison input. No raster stretching was used. Reference screenshot density is unspecified; compare layout relationships and readable content rather than claim an exact font-pixel clone.
+
+**Findings and required surfaces**
+
+- No actionable P0/P1/P2 findings within the requested Settings adaptation.
+- Typography: existing Spoqa typeface; 22 px headings, 14 px action labels and 12 px supporting text. This intentionally follows MAPS density rather than the larger reference modal typography. Labels, keyboard combinations and descriptions remain legible without clipping.
+- Spacing/layout: compact category rail; one content area; General contains Navigation and Workspace groups; Trade contains Buy, Sell and Orders. Consistent right-aligned keycaps and separated rows reproduce the reference hierarchy. Mobile categories scroll horizontally and rows reflow.
+- Color/tokens: MAPS orange selection accents replace the reference green. Existing dark/light surface and text tokens are preserved. Supporting text contrast measured 5.51:1 on the dark sidebar surface and 5.55:1 on the light subtle surface; both pass normal-text AA. Native checkbox state and keyboard focus remain visible.
+- Images/icons: no new raster artwork is required. Existing MAPS logo, supplied fonts and existing UI icons are reused. Reference social links and other-company branding are intentionally omitted.
+- Copy/content: settings categories reflect working MAPS features. Key combinations show the detected platform once. Trade copy explains that windows open over the current page and orders still require review. No unsupported reference hotkeys are advertised.
+- Focused comparison: label/checkbox/keycap alignment and General/Trade selection were reviewed in the full-resolution paired images; separate crops were unnecessary because these surfaces remained readable.
+
+**Interactions and checks**
+
+- Build, existing unit suites and whitespace checks passed.
+- Browser regression checks passed for macOS and Windows platform mappings: preferences survive reload, reset restores defaults, Buy/Sell/Orders open from ten different pages without navigation, Buy/Sell preserve existing quantity, workspace drafts remain independent, Orders filtering/reset works, search/actions/maximize/save continue to work, and existing dialogs retain keyboard context.
+- In-app browser verified Settings categories, General/Trade tabs, Light/Dark theme controls, Orders via Command+O from Settings, Buy via Command+B from Settings, and close controls returning to the same page. Checked 390 px layout and restored the default viewport afterwards.
+- In-app browser console errors: none.
+- Capture history: an early General capture was found to show Trade; it was recaptured after explicitly selecting and verifying General. This was an evidence-state correction, not a source/UI defect. No visual fix iteration was needed.
+- ENERGY 1 / RHYTHM 1 / MOTION 1: restrained preferences screen, grouped rows and no added motion.
+- Local-only: no GitHub push or production deployment was performed for this update. Preview remains open for review.
+
+final result: passed

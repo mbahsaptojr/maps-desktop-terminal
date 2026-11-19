@@ -3,7 +3,7 @@ let server,browser,page;const base='http://127.0.0.1:4173';
 (async()=>{
  try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
  browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext({viewport:{width:1649,height:1000}});page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base);await page.locator('.widget-canvas').waitFor();
+ await page.goto(base);await page.locator('[data-page="trading"]').click();await page.locator('.widget-canvas').waitFor();
  const snapshot=()=>page.evaluate(()=>({stock:state.stock,price:state.price,lot:state.lot,side:state.side,layouts:localStorage.getItem('maps-workspaces-v2'),sessions:sessionStorage.getItem('maps-workspace-sessions')}));
  const before=await snapshot();await page.locator('[data-action="docs"]').click();
  assert.equal(await page.locator('.learning-topic').count(),6);assert.equal(await page.getByRole('dialog').count(),0);
@@ -25,8 +25,8 @@ let server,browser,page;const base='http://127.0.0.1:4173';
  assert.equal(await page.locator('.guide-document h3').textContent(),'Trading Workflow');
  await page.locator('[data-page="portfolio"]').click();await page.goBack();await page.locator('.guide-document').waitFor();
  await page.locator('[data-page="trading"]').click();assert.deepEqual(await snapshot(),before,'Learning navigation preserves the workspace and ticket');
- await page.locator('[data-page="settings"]').click();await page.getByRole('button',{name:'Open Learning Center',exact:true}).click();assert.equal(await page.locator('.learning-topic').count(),6);
- await page.goBack();assert.equal(await page.evaluate(()=>state.page),'settings');await page.goForward();assert.equal(await page.locator('.learning-topic').count(),6);
+ await page.locator('[data-page="settings"]').click();await page.locator('[data-settings-section="help"]').click();await page.getByRole('button',{name:'Open Learning Center',exact:true}).click();assert.equal(await page.locator('.learning-topic').count(),6);
+ await page.goBack();assert.equal(await page.evaluate(()=>state.page),'trading');await page.goForward();assert.equal(await page.locator('.learning-topic').count(),6);
  await page.goto(base+'/#guide');assert.equal(await page.locator('.learning-topic').count(),6,'Old Guide URL redirects home');
  await page.goto(base+'/#guide-explore-analyze-trade-review');await page.locator('.guide-document').waitFor();assert.equal(await page.locator('.guide-document h3').textContent(),'Trading Workflow');
  for(const width of [1649,1024,760,390]){

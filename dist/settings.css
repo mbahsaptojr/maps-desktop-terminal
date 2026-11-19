@@ -1,0 +1,53 @@
+.modal.settings-dialog{position:relative;width:1120px;max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px);overflow:hidden;border-radius:12px}
+.settings-dialog>.modal-header{position:absolute;top:16px;right:16px;padding:0;z-index:1}
+.settings-dialog>.modal-header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.settings-dialog>.modal-header .icon-btn{width:32px;height:32px}
+.settings-dialog>.modal-body{padding:0}
+.settings-dialog .settings-frame{border:0;border-radius:0;min-height:0;height:min(700px,calc(100dvh - 42px));max-height:calc(100dvh - 42px);margin:0}
+.settings-dialog .settings-content{overflow:auto}
+.settings-dialog .settings-content-header{padding-right:30px}
+.settings-frame{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1120px;min-height:660px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.settings-sidebar{padding:30px 16px;background:var(--subtle);border-right:1px solid var(--border)}
+.settings-sidebar h1{font-size:22px;font-weight:700;line-height:1.4;padding:0 14px;margin:0 0 24px}
+.settings-sidebar nav{display:grid;gap:6px}
+.settings-sidebar nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 14px;color:var(--secondary);text-align:left;font-size:14px;border-radius:8px}
+.settings-sidebar nav button svg{width:19px;height:19px;flex:none}
+.settings-sidebar nav button:hover{background:var(--muted);color:var(--text)}
+.settings-sidebar nav button[aria-current]{color:var(--orange);background:var(--selection);font-weight:600;box-shadow:none}
+.settings-content{min-width:0;padding:32px 36px 28px}
+.settings-content-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.settings-content-header h2{font-size:22px;line-height:1.4;font-weight:700;margin:0}
+.settings-device{font-size:12px;color:var(--secondary)}
+.settings-hotkey-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}
+.settings-hotkey-tabs{display:flex;gap:24px}
+.settings-hotkey-tabs button{position:relative;padding:12px 0 14px;font-size:14px;color:var(--secondary);min-height:44px}
+.settings-hotkey-tabs button[aria-selected="true"]{color:var(--text);font-weight:700}
+.settings-hotkey-tabs button[aria-selected="true"]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--orange)}
+.settings-reset{padding:10px 0 10px 12px;font-size:12px;color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.settings-reset:disabled{color:var(--secondary);text-decoration:none;cursor:default}
+.settings-hotkey-group{padding:22px 0;border-bottom:1px solid var(--border)}
+.settings-hotkey-group h3{display:flex;gap:10px;align-items:center;color:var(--secondary);font-size:13px;font-weight:500;margin:0 0 10px}
+.settings-hotkey-group h3 svg{width:17px;height:17px}
+.settings-hotkey-list{display:grid;gap:2px}
+.settings-hotkey-row{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:62px;padding:8px 0}
+.settings-hotkey-label{display:flex;align-items:center;gap:14px;cursor:pointer;font-size:14px;line-height:1.5;flex:1;min-width:0}
+.settings-hotkey-label input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--orange);cursor:pointer}
+.settings-hotkey-label small{display:block;color:var(--secondary);font-size:12px;line-height:1.6;margin-top:3px}
+.settings-hotkey-row kbd{display:flex;align-items:center;justify-content:center;flex:none;width:168px;min-height:40px;padding:8px 14px;border-radius:6px;background:var(--subtle);border:1px solid var(--border);font:500 13px/1.5 Spoqa,Arial,sans-serif;color:var(--text);white-space:nowrap}
+.settings-hotkey-row.is-disabled kbd{color:var(--secondary)}
+.settings-footnote{font-size:12px;line-height:1.8;color:var(--secondary);margin:20px 0 0;max-width:580px}
+.settings-preference-group{padding:18px 0}
+.settings-preference-group h3,.settings-preference-row h3{font-size:14px;font-weight:500;margin:0}
+.settings-preference-group p,.settings-preference-row p{font-size:12px;color:var(--secondary);line-height:1.7;margin:6px 0 0}
+.settings-theme-options{display:flex;gap:12px;margin-top:22px}
+.settings-theme-option{display:flex;align-items:center;gap:12px;min-width:150px;min-height:56px;padding:14px 18px;border:1px solid var(--strong);border-radius:6px;text-align:left;font-size:14px}
+.settings-theme-option svg{width:18px;height:18px}
+.settings-theme-option[aria-pressed="true"]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.settings-theme-option .lucide-check{margin-left:auto}
+.settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 0;border-bottom:1px solid var(--border)}
+.settings-preference-row .btn{flex:none;font-size:12px}
+.settings-reset-account{margin-top:24px}
+.settings-sidebar button:focus-visible,.settings-content button:focus-visible,.settings-hotkey-label input:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.settings-content [role="tabpanel"]:focus-visible{outline:1px solid var(--strong);outline-offset:4px}
+@media(max-width:1000px){.settings-page{padding:20px}.settings-frame{grid-template-columns:180px minmax(0,1fr)}.settings-content{padding:28px 24px}.settings-sidebar{padding:28px 10px}.settings-hotkey-row kbd{width:128px}.settings-hotkey-row{gap:16px}}
+@media(max-width:680px){.modal.settings-dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}.settings-dialog .settings-frame{display:flex;flex-direction:column;height:auto;max-height:calc(100dvh - 26px);min-height:0}.settings-sidebar{padding:20px 16px 0;border-right:0;border-bottom:1px solid var(--border);flex:none}.settings-sidebar h1{padding:0 32px 0 0;margin-bottom:14px;font-size:20px}.settings-sidebar nav{display:flex;gap:6px;overflow:auto;padding-bottom:10px}.settings-sidebar nav button{flex:none;min-height:44px;padding:10px;border-radius:8px;font-size:12px;gap:6px}.settings-sidebar nav button svg{width:15px;height:15px}.settings-sidebar nav button[aria-current]{background:var(--selection);box-shadow:none}.settings-content{padding:22px 16px;min-height:0}.settings-content-header h2{font-size:20px}.settings-hotkey-row{gap:12px;min-height:64px}.settings-hotkey-row kbd{width:104px;padding:7px;font-size:12px}.settings-hotkey-label{gap:10px;font-size:13px}.settings-hotkey-label small{font-size:11px}.settings-preference-row{align-items:flex-start;flex-direction:column;gap:14px}.settings-theme-option{min-width:0;flex:1;padding:12px}.settings-hotkey-tabs{gap:20px}}

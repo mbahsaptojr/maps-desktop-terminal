@@ -22,6 +22,7 @@
   function restoreDialogFocus(){if(overlay.querySelector('.modal'))document.addEventListener('keydown',trapFocus);}
   function pause() {if(!active||paused)return;paused=true;generation++;clearTimeout(timer);pendingAction=false;restoreDialogFocus();draw();}
   function navigate(s,t) {
+    if((s.page||t.page)==='settings'){if(!overlay.querySelector('.settings-dialog'))MAPSSettings.open();return;}
     if(s.research)MAPSFundamentals.openResearch(state.stock||stocks[0].code,s.research);
     else if(state.page!==(s.page||t.page)){state.page=s.page||t.page;render();}
   }

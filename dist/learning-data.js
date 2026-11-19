@@ -176,11 +176,11 @@
       s('Use the results', 'Save or cancel a draft to return to results. Select result rows to add stocks to a watchlist, edit the screen, or adjust displayed metrics using the existing tools.', '[data-sr-select], [data-sr-edit], [data-sr-addmetric], .sr-main')
     ]),
     t('preferences', 'tools', 'Settings, alerts and display', 'Theme, workspace browsing, source details, local alerts and account boundaries.', 'settings', 'design', [
-      s('Appearance', 'Switch between the existing light and dark themes. Workspace layout preferences use the shared workspace browser.', '.settings-grid [data-action="theme"]', click('.settings-grid [data-action="theme"]')),
-      s('Market data source', 'View source explains whether quotes come from the bundled universe, a dated snapshot or demo values.', '.settings-grid [data-action="market-data"]', click('.settings-grid [data-action="market-data"]'), { reference:ref.data }),
-      s('Price alerts', 'Manage opens the existing local price-alert interface. These reminders do not connect to a live monitoring service.', '.settings-grid [data-action="alerts"]', click('.settings-grid [data-action="alerts"]'), { closeDialog:true }),
+      s('Appearance', 'Choose a light or dark theme. Hotkeys has separate General and Trade groups, with switches to enable shortcuts.', '.settings-content [data-settings-theme]', click('.settings-content [data-settings-theme]'), {prepare:[{click:'[data-settings-section="appearance"]'}]}),
+      s('Market data source', 'View source explains whether quotes come from the bundled universe, a dated snapshot or demo values.', '.settings-content [data-action="market-data"]', click('.settings-content [data-action="market-data"]'), { reference:ref.data,prepare:[{click:'[data-settings-section="help"]'}] }),
+      s('Price alerts', 'Manage opens the existing local price-alert interface. These reminders do not connect to a live monitoring service.', '.settings-content [data-action="alerts"]', click('.settings-content [data-action="alerts"]'), { closeDialog:true,prepare:[{click:'[data-settings-section="workspace"]'}] }),
       s('Local reminder controls', 'Use the dialog’s stock, condition and price controls to add a reminder, or delete an existing one. These actions affect your actual local demo reminders.', '.modal', null),
-      s('Account reset boundary', 'Reset sample account is separate from learning progress and resets trading data. Learning Center’s Reset Learning Progress clears only tutorial progress.', '.settings-grid [data-action="reset-demo"]', null, { closeDialog:true, reference:ref.boundary })
+      s('Account reset boundary', 'Reset sample account is separate from learning progress and resets trading data. Learning Center’s Reset Learning Progress clears only tutorial progress.', '.settings-content [data-action="reset-demo"]', null, { closeDialog:true, reference:ref.boundary,prepare:[{click:'[data-settings-section="help"]'}] })
     ])
   ];
   // Reopen transient panels on Resume/Previous without saving or submitting.
