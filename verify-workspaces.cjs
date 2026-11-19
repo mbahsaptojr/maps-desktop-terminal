@@ -22,10 +22,10 @@ console.log('Passed 50 scenarios / 600 additions: fixed neighbors on add, Market
   const drop=ctx.workspaceDrop(layout,'fund',x,y);assert(drop.valid);assert.equal(drop.kind,'move');assert.equal(drop.rect.x,x);assert.equal(drop.rect.y,y);
   assert.equal(JSON.stringify(drop.widgets.filter(w=>w.id!=='fund')),JSON.stringify(widgets.filter(w=>w.id!=='fund')),'Empty-space move leaves all neighbors fixed');
  }
- const blocked=ctx.workspaceDrop(layout,'chart',9,0);assert.equal(blocked.valid,false);assert.equal(blocked.kind,'blocked');assert.equal(JSON.stringify(blocked.widgets),JSON.stringify(widgets),'A gap too narrow does not relocate the panel elsewhere');
+ const blocked=ctx.workspaceDrop(layout,'chart',9,0);assert.equal(blocked.valid,true);assert.equal(blocked.kind,'nearest');assert.equal(JSON.stringify(blocked.widgets.filter(w=>w.id!=='chart')),JSON.stringify(widgets.filter(w=>w.id!=='chart')),'Nearest placement leaves neighbors stationary');assert(!blocked.widgets.some(w=>w.id!=='chart'&&ctx.overlap(w,blocked.rect)));for(const scale of [{x:1,y:1},{x:90,y:32}])for(let x=0;x<=6;x++)for(let y=0;y<=18;y++){const drop=ctx.workspaceDrop(layout,'chart',x,y,null,12,scale),distance=r=>((r.x-x)*scale.x)**2+((r.y-y)*scale.y)**2;assert(drop.valid);for(let px=0;px<=6;px++)for(let py=0;py<=26;py++){const r={...widgets[0],x:px,y:py};if(!widgets.some(w=>w.id!=='chart'&&ctx.overlap(w,r)))assert(distance(drop.rect)<=distance(r)+1e-8,'Fallback is at least as close as every free grid position')}assert.equal(JSON.stringify(layout),before)}
  const inserted=ctx.workspaceDrop(layout,'chart',6,0,'book');assert.equal(inserted.kind,'insert');assert.equal(inserted.valid,true);
  const empty=ctx.workspaceDrop(layout,'fund',0,9);assert.equal(empty.rect.x,0,'Leaving an occupied target restores the original layout before placing in the gap');assert.equal(JSON.stringify(layout),before,'Every hover is calculated without mutating the original layout');
- console.log('Passed 189 empty-grid positions, stationary neighbors, blocked small gaps and immutable insertion previews.');
+ console.log('Passed 189 empty-grid positions, stationary neighbors, closest available fallback and immutable insertion previews.');
 }
 vm.runInContext(s.slice(s.indexOf('function migrateStatementLayout('),s.indexOf('let store;try{')),ctx);
 const legacy={widgets:[{id:'c',type:'chart',x:0,y:0,w:8,h:9},{id:'f',type:'financials',x:8,y:0,w:4,h:8},{id:'s',type:'statements',x:8,y:8,w:4,h:8},{id:'n',type:'notes',x:0,y:9,w:8,h:7,notes:'Keep this private research text.'}]};
