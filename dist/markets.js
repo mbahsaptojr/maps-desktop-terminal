@@ -26,6 +26,11 @@
   const freqOf = s => Math.round(rand('freq:' + s.code, 1500, 42000));
   const universe = () => stocks.map(s => ({ s, value: valueOf(s), volume: volumeOf(s), freq: freqOf(s), chg: pct(s) }));
 
+  function negoOnly(t){
+    const {clock,weekday}=sessionInfo(t);
+    return !['Sat','Sun'].includes(weekday)&&clock>='16:15:00 WIB'&&clock<'16:30:00 WIB';
+  }
+
   function makeTrade(t = new Date()) {
     const r = rng('rt:' + seq++);
     // When the tape is limited to a list or one stock, bias new trades towards it so the panel keeps flowing.
@@ -37,12 +42,17 @@
     const price = Math.max(1, s.price + Math.round((r() - 0.5) * 6) * tick);
     const lot = Math.max(1, Math.round((r() ** 3) * 6000));
     const m = r();
-    return { id: seq, time: t, code: s.code, price, action: r() > 0.48 ? 'Buy' : 'Sell', lot, value: price * lot * 100, market: m > 0.97 ? 'Nego' : m > 0.955 ? 'Tunai' : 'Regular', chg: (price - s.prev) / s.prev * 100 };
+    return { id: seq, time: t, code: s.code, price, action: r() > 0.48 ? 'Buy' : 'Sell', lot, value: price * lot * 100, market: negoOnly(t)||m > 0.97 ? 'Nego' : m > 0.955 ? 'Tunai' : 'Regular', chg: (price - s.prev) / s.prev * 100 };
   }
   function seedTrades() {
     if (trades.length) return;
-    const now = Date.now();
-    for (let i = 60; i > 0; i--) { const t = makeTrade(new Date(now - i * 1700)); t.seed = true; trades.unshift(t); }
+    const now = new Date();
+    const {clock,weekday}=sessionInfo(now);
+    if(['Sat','Sun'].includes(weekday))now.setTime(now.getTime()-(weekday==='Sat'?1:2)*86400000);
+    const afterClose=['Sat','Sun'].includes(weekday)||clock>='16:30:00 WIB';
+    if(afterClose)now.setUTCHours(9,30,0,0);
+    const interval=afterClose?30000:1700;
+    for (let i = 60; i > 0; i--) { const t = makeTrade(new Date(now.getTime() - i * interval)); t.seed = true; trades.unshift(t); }
   }
   const tapeSourceCodes = source => source?.codes || (source?.list == null ? [] : window.MAPSWatchlists?.codesFor(source.list) || []);
   function tapeSourceLabel(source) {
@@ -74,10 +84,10 @@
   function rtRows() {
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
     const rows = trades.filter(t => (!v.rtPaused || t.id <= pausedAt) && passes(t, codes)).slice(0, 80);
-    if (!rows.length) return `<tr><td colspan="6">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
+    if (!rows.length) return `<tr><td colspan="7">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
-      return `<tr class="${big ? 'mk-big' : ''} ${Date.now() - t.time < 1500 && !t.seed ? 'live-new' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}${t.market !== 'Regular' ? ` <small>${t.market[0]}</small>` : ''}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td></tr>`;
+      return `<tr class="${big ? 'mk-big' : ''} ${Date.now() - t.time < 1500 && !t.seed ? 'live-new' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
     }).join('');
   }
   function runningTrade() {
@@ -85,7 +95,7 @@
     const pause = `<button class="icon-btn" data-mk-pause aria-pressed="${v.rtPaused}" title="${v.rtPaused ? 'Resume' : 'Pause'} stream" aria-label="${v.rtPaused ? 'Resume' : 'Pause'} stream">${icon(v.rtPaused ? 'play' : 'pause')}</button>`;
     const filter = `<button class="icon-btn ${filterActive() ? 'is-on' : ''}" data-mk-filter title="Filter running trade" aria-label="Filter running trade">${icon('sliders-horizontal')}</button>`;
     const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span id="mk-queued">${queued}</span> new trades held. Resume to show them.</div>` : '';
-    return panel('rt', 'Running Trade', '', `${note}<table class="data mk-rt"><thead><tr><th>Time</th><th>Code</th><th>Price</th><th>Action</th><th>Lot</th><th>Val</th></tr></thead><tbody id="mk-rt-body">${rtRows()}</tbody></table>`, source + pause + filter);
+    return panel('rt', 'Running Trade', '', `${note}<table class="data mk-rt"><thead><tr><th>Time</th><th>Code</th><th>Price</th><th>Action</th><th>Lot</th><th>Val</th><th>Market</th></tr></thead><tbody id="mk-rt-body">${rtRows()}</tbody></table>`, source + pause + filter);
   }
 
   function ihsgSeries(offset) {
@@ -472,15 +482,17 @@
   // Live tape: trades keep arriving; while paused they are held and counted, then shown on resume.
   setInterval(() => {
     const live = window.MAPSLive?.on();
-    if (document.hidden || (!live && state.page !== 'markets')) return;
-    if (live) seedTrades();
+    const now=new Date(), finalNego=negoOnly(now);
+    if (document.hidden || (sessionInfo(now).tone !== 'open' && !finalNego) || (!live && state.page !== 'markets')) return;
+    seedTrades();
     const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
     let matched = 0;
-    for (let i = 0; i < n; i++) { const t = makeTrade(); trades.unshift(t); if (passes(t, codes)) matched++; }
+    for (let i = 0; i < n; i++) { const t = makeTrade(now); trades.unshift(t); if (passes(t, codes)) matched++; }
     trades.length = Math.min(trades.length, 400);
     if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
     if (state.page === 'markets') refreshRt();
+    else if(finalNego&&state.page==='trading')window.MAPSWidgets?.refreshMarketTape();
   }, 900);
 
   // ---------- drag panels to reorder ----------
@@ -534,7 +546,7 @@
     document.querySelector(`[data-mk-move="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, insiderRows, recentTrades: () => trades, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

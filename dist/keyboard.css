@@ -24,7 +24,7 @@ body[data-theme="light"] .wm-widget.wm-keyboard-active{outline-color:var(--navy)
 .keyboard-order-tools label{display:grid;gap:7px;font-size:12px;color:var(--secondary)}
 .keyboard-order-tools label:first-child{flex:1}
 .keyboard-order-tools input,.keyboard-order-tools select{height:38px;padding:8px 10px;border:1px solid var(--strong);border-radius:4px;background:var(--canvas);color:var(--text);width:100%;font-size:13px}
-.keyboard-order-tools input:focus-visible,.keyboard-order-tools select:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.keyboard-order-tools input:focus-visible,.keyboard-order-tools select:focus-visible{outline:none;border-color:var(--orange)}
 .keyboard-order-list{max-height:52vh;min-height:160px;overflow:auto}
 .keyboard-order-list .data{min-width:650px}
 .keyboard-order-list .data th:first-child,.keyboard-order-list .data td:first-child{text-align:left}

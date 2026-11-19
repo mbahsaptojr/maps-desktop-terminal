@@ -135,13 +135,13 @@
 .po-market-table tfoot td{font-size:10px;font-weight:500;background:var(--subtle)}
 .po-book td:has(button){padding:0}
 .po-book td button{display:block;width:100%;padding:11px 8px;text-align:right;font-size:12px;border-radius:0}
-.po-book td:nth-child(2) button{color:var(--up)}
-.po-book td:nth-child(3) button{color:var(--down)}
+.po-book-wide td:nth-child(3) button{color:var(--up)}
+.po-book-wide td:nth-child(4) button{color:var(--down)}
 .po-book .po-bid-depth,.po-book .po-ask-depth{position:relative}
 .po-book td>span{position:absolute;inset:2px 0 2px auto;background:var(--up-bg);z-index:0}
 .po-book .po-ask-depth>span{left:0;right:auto;background:var(--down-bg)}
 .po-book td b{position:relative;font-weight:400}
-.po-market-content>.book-depth{flex-shrink:0;border-top:1px solid var(--border)}
+.po-market-content>.book-depth{flex-shrink:0}
 .po-market-content .book-total{font-size:11px}
 .po-book-mobile,.po-tape-mobile{display:none}
 .po-order-modal button:focus-visible,.po-order-modal input:focus-visible,.po-order-modal select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
@@ -215,6 +215,7 @@
  .po-tape-mobile strong>span{font-size:9px}
  .po-tape-mobile small{display:block;font-size:9px;line-height:16px;color:var(--secondary)}
  .po-market-content .book-total{display:flex;flex-direction:column;font-size:9px;gap:3px;padding:7px 6px}
+ .po-market-content .buy-sell-ratio{margin-inline:6px}
  .po-market-content .book-depth{padding-top:6px}
 }
 
@@ -291,6 +292,7 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
  .po-tape-mobile strong>span{font-size:9px}
  .po-tape-mobile small{display:block;font-size:9px;line-height:16px;color:var(--secondary)}
  .po-market-content .book-total{display:flex;flex-direction:column;font-size:9px;gap:3px;padding:7px 6px}
+ .po-market-content .buy-sell-ratio{margin-inline:6px}
  .po-market-content .book-depth{padding-top:6px}
 
 #ft-dock .po-order-dock{padding:12px}#ft-dock .po-order-layout{height:auto;min-height:0;gap:10px}
@@ -408,6 +410,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  #ft-dock .po-order-fields>.form-field{grid-template-columns:1fr}
  #ft-dock .po-market-table td,#ft-dock .po-market-table th{padding-left:3px;padding-right:3px}
  #ft-dock .po-market-content .book-total{padding-left:4px;padding-right:4px}
+ #ft-dock .po-market-content .buy-sell-ratio{margin-inline:4px}
  #ft-dock .ft-dock .ft-market{flex-wrap:wrap}
  #ft-dock .ft-dock .ft-controls{grid-template-columns:1fr}
  #ft-dock .ft-dock .ft-mode{max-width:100%;flex-wrap:wrap}

@@ -185,7 +185,7 @@
 
   // ---------- live updates in place (ladder rows keep their price levels) ----------
   setInterval(() => {
-    if (dragging) return;
+    if (dragging || sessionInfo().tone !== 'open') return;
     document.querySelectorAll('[data-ft-key]').forEach(el => {
       const k = get(el.dataset.ftKey), s = st(el.dataset.ftCode); if (!s || !k.loaded) return;
       if (el.contains(document.activeElement) && document.activeElement.matches('input')) return;

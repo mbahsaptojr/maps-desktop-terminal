@@ -60,7 +60,7 @@
     return t;
   }
   function tick() {
-    if (!enabled || document.hidden) return;
+    if (!enabled || document.hidden || sessionInfo().tone !== "open") return;
     tickCount++;
     const changed = [];
     const n = 5 + Math.floor(Math.random() * 5);

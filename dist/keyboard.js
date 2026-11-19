@@ -58,6 +58,7 @@
   orderQuery='';orderStatusFilter='All';
   modal('Orders',`<div class="keyboard-order-tools"><label for="keyboard-order-query">Find an order<input id="keyboard-order-query" type="search" placeholder="Stock or order ID" autocomplete="off"></label><label for="keyboard-order-status">Status<select id="keyboard-order-status">${['All','Open','Done','Rejected','Withdrawn','Ammend'].map(value=>`<option>${value}</option>`).join('')}</select></label></div><div class="table-wrap keyboard-order-list" data-keyboard-order-list></div><div class="keyboard-order-footer"><span data-keyboard-order-count role="status"></span><button class="btn" data-keyboard-order-refresh>${icon('refresh-cw')}Refresh</button></div>`,'',true);
   overlay.querySelector('.modal').classList.add('keyboard-orders-modal');paintOrders();
+  overlay.querySelector('#keyboard-order-query').focus({preventScroll:true});
  }
  document.addEventListener('input',e=>{if(e.target.id==='keyboard-order-query'){orderQuery=e.target.value;paintOrders()}});
  document.addEventListener('change',e=>{if(e.target.id==='keyboard-order-status'){orderStatusFilter=e.target.value;paintOrders()}});
@@ -141,12 +142,6 @@
   const search=document.querySelector('.global-search .key');if(search){search.textContent=keys(bindings[0]);search.hidden=!isEnabled('stock')}
   const searchButton=document.querySelector('.global-search');
   if(isEnabled('stock'))searchButton?.setAttribute('aria-keyshortcuts',isMac?'Meta+K':'Control+K');else searchButton?.removeAttribute('aria-keyshortcuts');
-  const actionsSlot=document.querySelector('.top-actions');
-  if(actionsSlot&&!actionsSlot.querySelector('[data-action="keyboard-commands"]')){
-   actionsSlot.insertAdjacentHTML('afterbegin',`<button class="icon-btn" data-action="keyboard-commands" aria-label="Search actions" title="Search actions (${keys(bindings[1])})" aria-keyshortcuts="${isMac?'Meta':'Control'}+Shift+K">${icon(isMac?'command':'keyboard')}</button>`);icons();
-  }
-  const commandButton=actionsSlot?.querySelector('[data-action="keyboard-commands"]');
-  if(commandButton){commandButton.title='Search actions'+(isEnabled('commands')?' ('+keys(bindings[1])+')':'');if(isEnabled('commands'))commandButton.setAttribute('aria-keyshortcuts',`${isMac?'Meta':'Control'}+Shift+K`);else commandButton.removeAttribute('aria-keyshortcuts')}
   for(const button of document.querySelectorAll('[data-wm-max]'))button.title=button.getAttribute('aria-label')+(isEnabled('maximize')?' ('+keys(bindings.find(b=>b.id==='maximize'))+')':'');
  };
  window.MAPSWidgets.afterRender();
