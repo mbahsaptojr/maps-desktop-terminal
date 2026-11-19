@@ -332,4 +332,6 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
  .workspace-launcher-modal .wm-widget-choice{min-height:48px}
 }
 
-.widget-canvas>.wm-widget.wm-reorder-lifted{z-index:2}
+.widget-canvas{isolation:isolate}
+.widget-canvas>.wm-widget:not(.wm-maximized){z-index:var(--wm-stack,0)}
+.widget-canvas>.wm-widget.wm-reorder-lifted{z-index:2147483647;opacity:1}
