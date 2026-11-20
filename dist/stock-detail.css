@@ -11,6 +11,17 @@
 .sd-watchlist .wl-group-btn{max-width:120px;font-size:10px}.sd-watchlist .stock-row{padding:12px 10px;gap:10px}.sd-watchlist .stock-code{min-width:0;flex:1}.sd-watchlist .stock-code>span{min-width:0}.sd-watchlist .stock-code small{max-width:115px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.sd-watchlist .hub-logo{height:29px;width:29px;flex-basis:29px}.sd-watchlist .wl-px{flex:none;font-size:11px}.sd-watchlist .wl-px small{font-size:9px}.sd-watchlist .wl-pop{max-height:75%;overflow:auto}
 .sd-hide-list{display:flex;align-items:center;justify-content:center;gap:7px;font-size:10px;color:var(--secondary);height:30px;flex:none}.sd-hide-list svg{width:13px;height:13px}
 .sd-center{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}.sd-center>.panel{grid-column:auto;grid-row:auto;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}.sd-detail-panel{flex:1 1 66%}.sd-account{flex:0 1 30%;min-height:205px!important}
+.sd-center:has(>.sd-account-rail),.sd-resizable .sd-center:has(>.sd-account-rail){row-gap:0}
+.sd-account-rail{position:relative;height:0;min-width:0;flex:none}
+.sd-account-rail+.sd-account{margin-top:10px}
+.sd-account-hidden .sd-account-rail{height:12px}
+.sd-account-toggle{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);z-index:9;isolation:isolate;display:grid;place-items:center;width:44px;max-width:100%;height:16px;padding:0;color:var(--secondary);cursor:pointer}
+.sd-account-toggle::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--subtle) 76%,transparent);backdrop-filter:blur(8px);border-radius:999px;border:1px solid var(--border);pointer-events:none}
+.sd-account-toggle svg{width:11px;height:11px}
+.sd-account-toggle:hover:not(:disabled){background:transparent;color:var(--text)}
+.sd-account-toggle:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.sd-center>.sd-account[hidden]{display:none}
+.sd-account-hidden .sd-detail-panel{flex:1 1 auto}
 .sd-tabbar{display:flex;align-items:center;border-bottom:1px solid var(--border);height:42px;flex:none;min-width:0;gap:0;padding:0 12px}.sd-tabbar>.icon-btn{flex:none;color:var(--secondary);width:20px;height:26px;border-radius:4px}.sd-tabbar>.icon-btn svg{height:13px;width:13px}
 .sd-tabs{display:flex;align-items:stretch;gap:18px;overflow:auto;flex:1;min-width:0;scrollbar-width:none;height:100%;scroll-behavior:smooth}.sd-tabs::-webkit-scrollbar{display:none}.sd-tabs>button{position:relative;white-space:nowrap;flex:none;padding:0 0 1px;font-size:11px;color:var(--secondary);border-bottom:2px solid transparent;border-radius:0;background:transparent!important}.sd-tabs>button.active{color:var(--orange);border-bottom-color:var(--orange);font-weight:700}
 .sd-detail-content,.sd-account-content,.sd-market-content,.sd-activity-content{overflow:auto;min-height:0;flex:1;position:relative}.sd-detail-content:not(.is-chart){padding:14px}.sd-detail-content.is-chart{display:flex;flex-direction:column;overflow:hidden}.sd-chart{flex:1;min-height:260px;position:relative;width:100%}.sd-detail-content .wm-chart-toolbar{height:31px}

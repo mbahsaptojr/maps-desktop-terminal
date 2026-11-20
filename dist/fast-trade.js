@@ -116,7 +116,7 @@
     let head = variant === 'mobile'
       ? `<div class="ft-m-top"><button class="icon-btn small" data-ft-mobile-close aria-label="Kembali">${icon('arrow-left')}</button>${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button><span data-ft-live-px>${fmt(s.price)} ${changeText(s)}</span></div><button class="icon-btn small" data-ft-info="${s.code}" aria-label="Info saham">${icon('info')}</button></div><div class="ft-m-tabs" role="tablist">${['Beli', 'Jual', 'Fast'].map(t => `<button role="tab" class="${k.tab === t ? 'active' : ''}" aria-selected="${k.tab === t}" data-ft-tab="${t}">${t}</button>`).join('')}</div>`
       : `<div class="ft-head"><div class="ft-title">${icon('zap')}<strong>Fast Trade</strong></div><div class="hub-row"><button class="icon-btn small ${k.settings ? 'active' : ''}" data-ft-settings aria-label="Pengaturan Fast Trade" aria-expanded="${k.settings}">${icon('settings')}</button>${variant === 'dock' ? `<button class="icon-btn small" data-ft-expand aria-pressed="${dockMax}" aria-label="${dockMax ? 'Kecilkan panel' : 'Perluas panel'}" title="${dockMax ? 'Kecilkan (Esc)' : 'Perluas panel'}">${icon(dockMax ? 'minimize-2' : 'maximize-2')}</button><button class="icon-btn small" data-ft-close aria-label="Tutup Fast Trade">${icon('x')}</button>` : ''}</div></div>
-         <div class="ft-identity">${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button><span>${esc(s.name)}</span></div><div class="ft-px" data-ft-live-px>${fmt(s.price)} ${changeText(s)}</div></div>`;
+         <div class="ft-identity">${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button></div><div class="ft-px" data-ft-live-px>${fmt(s.price)} ${changeText(s)}</div></div>`;
     if(variant==='dock'){const change=s.price-s.prev;head=`<div class="po-stock-quote"><div class="po-stock-name"><span data-ft-stock-slot>${MAPSStockPicker.trigger(code,'Search Fast Trade stock','data-ft-stock-search="open"')}</span></div><div class="po-stock-price" data-ft-live-px><strong>${fmt(s.price)}</strong><span class="${cls(change)}">${change>=0?'+':''}${fmt(change)} (${signed(pct(s))})</span></div><button class="icon-btn" data-ft-golast aria-label="Reset Fast Trade price" title="Reset Fast Trade price">${icon('rotate-ccw')}</button></div>`}
     if (variant === 'mobile' && k.tab !== 'Fast') return `<div class="ft ft-mobile" data-ft-key="${key}" data-ft-code="${code}">${head}<div class="empty"><strong>Form ${k.tab.toLowerCase()} standar</strong><p>Tab ini memakai tiket order biasa. Fast Trade ada di tab Fast.</p><button class="btn ${k.tab === 'Beli' ? 'buy' : 'sell'}" data-ft-ticket="${k.tab === 'Beli' ? 'Buy' : 'Sell'}">Buka tiket ${k.tab.toLowerCase()}</button></div></div>`;
     const lotBad = k.err === 'lot';
@@ -175,9 +175,10 @@
     });
   }
   function goLastVisibility(el) {
-    const sc = el.querySelector('[data-ft-scroll]'), btn = el.querySelector('[data-ft-golast]'), last = sc?.querySelector('.ft-row.last'); if (!btn) return;
+    const sc = el.querySelector('[data-ft-scroll]'), btn = el.querySelector('.ft-golast'), last = sc?.querySelector('.ft-row.last'); if (!sc || !btn) return;
     const head = sc.querySelector('thead')?.offsetHeight || 0;
-    btn.hidden = !!last && last.offsetTop >= sc.scrollTop + head && last.offsetTop + last.offsetHeight <= sc.scrollTop + sc.clientHeight;
+    const foot = sc.querySelector('tfoot')?.offsetHeight || 0;
+    btn.hidden = !!last && last.offsetTop >= sc.scrollTop + head && last.offsetTop + last.offsetHeight <= sc.scrollTop + sc.clientHeight - foot;
   }
   const baseRender = window.render;
   window.render = function () { baseRender(); paintOuter(); icons(); restoreScroll(); };

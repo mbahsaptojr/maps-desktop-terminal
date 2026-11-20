@@ -104,7 +104,7 @@
   }
   document.addEventListener('click',e=>{if(e.target.closest('[data-ba-stock-search]'))openStockSearch('stock');else if(e.target.closest('[data-ba-add-series]'))openStockSearch('series')});
   function stockHeader(s) {
-    return `<div class="ba-stock-head">${logo(s)}<div><div class="hub-row"><strong>${s.code}</strong><span class="tag">${esc(s.sector)}</span></div><span class="hub-note">${esc(s.name)}</span></div><div class="ba-stock-price">${H.changeCell(s)}<small>Simulated quote · broker history below is fixed</small></div><span class="ba-stock-picker" data-ba-stock-slot>${MAPSStockPicker.trigger(s.code,'Search Broker stock','data-ba-stock-search')}</span><button class="btn small" data-hub-stock="${s.code}">${icon('ellipsis')}Actions</button></div>`;
+    return `<div class="ba-stock-head">${logo(s)}<div><div class="hub-row"><strong>${s.code}</strong><span class="tag">${esc(s.sector)}</span></div></div><div class="ba-stock-price">${H.changeCell(s)}<small>Simulated quote · broker history below is fixed</small></div><span class="ba-stock-picker" data-ba-stock-slot>${MAPSStockPicker.trigger(s.code,'Search Broker stock','data-ba-stock-search')}</span><button class="btn small" data-hub-stock="${s.code}">${icon('ellipsis')}Actions</button></div>`;
   }
   function brokerTotals(code, days) {
     return H.brokers.map(b => ({ b, a: H.aggregate(b.code, code, days, filters()) }));

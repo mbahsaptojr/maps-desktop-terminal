@@ -120,7 +120,7 @@
     const body = rows.length ? rows.map(s => {
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
       const badge = H.hash('susp' + s.code) % 23 === 0 && l.id === 'portfolio' ? '<span class="tag wl-badge">SUSPEND</span>' : '';
-      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''} ${complete ? 'complete' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}${s.code}${badge}</strong><small>${esc(s.name)}</small>${complete ? `<small>Vol ${esc(s.volume)} · Val ${esc(s.value)}</small>` : ''}</span></span>${complete ? H.sparkline(H.closes(s.code).slice(-20), { w: 54, h: 20 }) : ''}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
+      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''} ${complete ? 'complete' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}${s.code}${badge}</strong>${complete ? `<small>Vol ${esc(s.volume)} · Val ${esc(s.value)}</small>` : ''}</span></span>${complete ? H.sparkline(H.closes(s.code).slice(-20), { w: 54, h: 20 }) : ''}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
     }).join('') : `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${l.id === 'portfolio' ? 'Holdings appear here after your first buy.' : 'Add your favorite stocks and monitor them here.'}</span>${g ? `<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>` : ''}</div>`;
     return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
@@ -195,7 +195,7 @@
   function keystats(code) {
     const s = H.stockBy(code), f = window.MAPSFundamentals?.get?.(code);
     const line = (k, val) => `<div class="hub-row wl-ks"><span>${k}</span><b>${val}</b></div>`;
-    modal(code + ' · Keystats', `<div class="hub-row">${H.logo(s)}<div><strong>${s.code}</strong><div class="hub-note">${esc(s.name)} · ${esc(s.sector)}</div></div><div class="grow"></div>${H.changeCell(s)}</div>
+    modal(code + ' · Keystats', `<div class="hub-row">${H.logo(s)}<div><strong>${s.code}</strong><div class="hub-note">${esc(s.sector)}</div></div><div class="grow"></div>${H.changeCell(s)}</div>
       <h3 class="ba-sub">Valuation</h3>${line('Current PE Ratio (TTM)', fmt(s.pe, 2))}${line('Current Price to Book Value', fmt(s.pb, 2))}${line('Market Cap', esc(s.cap))}
       <h3 class="ba-sub">Profitability</h3>${line('Return on Equity (TTM)', fmt(s.roe, 2) + '%')}${line('Dividend Yield (demo)', fmt(H.rand('dy' + s.code, 0, 7), 2) + '%')}
       <h3 class="ba-sub">Trading</h3>${line('Open / High / Low', `${fmt(s.open)} / ${fmt(s.high)} / ${fmt(s.low)}`)}${line('Volume / Value', `${esc(s.volume)} / ${esc(s.value)}`)}<p class="hub-note">${f ? 'Uploaded fundamentals are available in Research.' : 'Snapshot values from the bundled sample data.'}</p>`,
