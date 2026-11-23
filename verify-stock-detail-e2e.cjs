@@ -24,16 +24,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const book=document.querySelector('.sd-book-panel'), tape=document.querySelector('.sd-activity-panel');
    const column=book.parentElement, broker=tape.nextElementSibling;
    const orderRows=book.querySelector('.sd-orderbook-rows .sd-table-wrap');
+   const prices=[...orderRows.querySelectorAll('tbody tr')];
+   const visiblePrices=()=>prices.filter(row=>row.getBoundingClientRect().top>=orderRows.querySelector('thead th').getBoundingClientRect().bottom-.5&&row.getBoundingClientRect().bottom<=orderRows.getBoundingClientRect().bottom+.5);
+   const visibleCount=visiblePrices().length;
+   orderRows.scrollTop=orderRows.scrollHeight;
+   const canReachLastPrice=visiblePrices().includes(prices.at(-1));
+   orderRows.scrollTop=0;
    const watchHeight=watchRows.clientHeight;
    const before=heading.getBoundingClientRect().top;
    workspace.scrollTop=100;
    watchRows.scrollTop=100;
    return {pageFixed:workspace.scrollTop===0&&heading.getBoundingClientRect().top===before,
-    watchScrolls:watchRows.scrollTop>0&&watchRows.clientHeight===watchHeight, priceLevels:orderRows.querySelectorAll("tbody tr").length, tapeAfterBook:book.nextElementSibling===tape,
+    watchScrolls:watchRows.scrollTop>0&&watchRows.clientHeight===watchHeight, visibleCount, canReachLastPrice, tapeAfterBook:book.nextElementSibling===tape,
     marketScrolls:column.scrollHeight>column.clientHeight, brokerAfterTape:broker.getAttribute('aria-label')==='Broker Summary',
     marketResizeHandles:document.querySelectorAll('[data-sd-resize=market-row]').length};
   });
-  assert.deepEqual(layout,{pageFixed:true,watchScrolls:true,priceLevels:10,tapeAfterBook:true,marketScrolls:true,brokerAfterTape:true,marketResizeHandles:0});
+  assert.deepEqual(layout,{pageFixed:true,watchScrolls:true,visibleCount:10,canReachLastPrice:true,tapeAfterBook:true,marketScrolls:true,brokerAfterTape:true,marketResizeHandles:0});
   cardHeights.push(await marketCards.locator(':scope > section').evaluateAll(cards=>cards.map(card=>card.offsetHeight)));
  }
  assert.deepEqual(cardHeights[0],cardHeights[1],'Market cards keep their heights at both viewport sizes');
@@ -44,6 +50,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await marketCards.getByRole('heading',{name:'Broker Summary',exact:true}).scrollIntoViewIfNeeded();
  assert(await marketCards.evaluate(el=>el.scrollTop>0),'Scroll reaches Broker Summary');
+ const summary=marketCards.getByRole('region',{name:'Broker Summary',exact:true});
+ assert.doesNotMatch(await summary.innerText(),/Simulated broker activity/);
+ assert.equal(await summary.getByRole('meter',{name:'Broker Action'}).count(),1);
+ assert.doesNotMatch(await summary.innerText(),/The gap was/);
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
  await page.setViewportSize({width:1600,height:1050});

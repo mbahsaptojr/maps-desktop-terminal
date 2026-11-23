@@ -46,7 +46,6 @@ body[data-theme=light] .ba-page{color-scheme:light}
 .ba-page .ba-sub{font-size:12px;font-weight:600;margin:0 0 12px}
 .ba-page .ba-gauge{padding:8px 2px 4px}
 .ba-page .ba-gauge-labels{font-size:10px;margin:8px 0 12px}
-.ba-page .ba-gauge>strong{font-size:16px;line-height:1.5}
 .ba-method{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);font-size:11px;color:var(--secondary);line-height:1.7}
 .ba-method summary{cursor:pointer;color:var(--body)}
 .ba-method p{margin-top:8px}
