@@ -8,14 +8,49 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const account=()=>page.evaluate(()=>JSON.stringify({cash:state.cash,orders:state.orders,executions:state.executions,holdings:state.holdings})),beforeAccount=await account();
  await page.locator('[data-page="markets"]').click();const target=await page.locator('.mk-discover [data-hub-stock]').first().getAttribute('data-hub-stock');await page.locator(`.mk-discover [data-hub-stock="${target}"]`).first().click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),target);assert.deepEqual(await workspace(),baseline);
  await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);await page.locator('[data-sd-frame="1W"]').click();await page.locator('.sd-chart iframe').waitFor();const frame=await page.locator('.sd-chart iframe').elementHandle();
- const details=page.getByRole('tablist',{name:'Details',exact:true});for(const label of ['Broker Summary','Order Queue','Done Details','Insider','News','Profile','Corp Action','Key Stats','Analysis','Financial','Seasonality']){await details.getByRole('tab',{name:label,exact:true}).press('Enter');assert((await page.locator('.sd-detail-content').innerText()).length>0,label)}
+ const details=page.getByRole('tablist',{name:'Details',exact:true});for(const label of ['Broker Summary','Order Queue','Done Details','Insider','News','Profile','Corp Action','Key Stats','Analysis','Financial','Seasonality','Broker Flow','Broker Distribution','Inventory Analysis']){await details.getByRole('tab',{name:label,exact:true}).press('Enter');assert((await page.locator('.sd-detail-content').innerText()).length>0,label)}
  await details.getByRole('tab',{name:'Financial',exact:true}).click();await page.locator('[data-report-kind="balance"]').click();await page.locator('[data-report-frequency="quarterly"]').click();assert.match(await page.locator('.sd-detail-content').innerText(),/Neraca/);assert.deepEqual(await workspace(),baseline,'Report filters do not dirty workspace');
  await details.getByRole('tab',{name:'Chart',exact:true}).click();assert(await frame.evaluate(el=>el.isConnected),'Chart frame is retained between tabs');assert.equal(await page.locator('[data-sd-frame="1W"]').getAttribute('aria-pressed'),'true');
- for(const group of [{name:'Market',tabs:['Order Queue','Done Details','Trade Book','Orderbook']},{name:'Activity',tabs:['Broker Summary','Broker Flow','Broker Distribution','Inventory Analysis','Running Trade']},{name:'Account',tabs:['Orders','History','Assets']}])for(const tab of group.tabs)await page.getByRole('tablist',{name:group.name,exact:true}).getByRole('tab',{name:tab,exact:true}).click();
+ for(const group of [{name:'Market',tabs:['Order Queue','Done Details','Trade Book','Orderbook']},{name:'Account',tabs:['Orders','History','Assets']}])for(const tab of group.tabs)await page.getByRole('tablist',{name:group.name,exact:true}).getByRole('tab',{name:tab,exact:true}).click();
+ await page.locator('.sd-watchlist [data-wl-menu="groups"]').click();
+ await page.locator('.sd-watchlist [data-wl-pick="all"]').click();
+ const marketCards=page.getByRole('complementary',{name:'Market cards'});
+ const cardHeights=[];
+ for(const height of [1050,650]){
+  await page.setViewportSize({width:1600,height});
+  const layout=await page.evaluate(()=>{
+   const workspace=document.querySelector('#workspace'), heading=document.querySelector('.sd-heading');
+   const watchRows=document.querySelector('.sd-watchlist .watch-rows');
+   const book=document.querySelector('.sd-book-panel'), tape=document.querySelector('.sd-activity-panel');
+   const column=book.parentElement, broker=tape.nextElementSibling;
+   const orderRows=book.querySelector('.sd-orderbook-rows .sd-table-wrap');
+   const watchHeight=watchRows.clientHeight;
+   const before=heading.getBoundingClientRect().top;
+   workspace.scrollTop=100;
+   watchRows.scrollTop=100;
+   return {pageFixed:workspace.scrollTop===0&&heading.getBoundingClientRect().top===before,
+    watchScrolls:watchRows.scrollTop>0&&watchRows.clientHeight===watchHeight, priceLevels:orderRows.querySelectorAll("tbody tr").length, tapeAfterBook:book.nextElementSibling===tape,
+    marketScrolls:column.scrollHeight>column.clientHeight, brokerAfterTape:broker.getAttribute('aria-label')==='Broker Summary',
+    marketResizeHandles:document.querySelectorAll('[data-sd-resize=market-row]').length};
+  });
+  assert.deepEqual(layout,{pageFixed:true,watchScrolls:true,priceLevels:10,tapeAfterBook:true,marketScrolls:true,brokerAfterTape:true,marketResizeHandles:0});
+  cardHeights.push(await marketCards.locator(':scope > section').evaluateAll(cards=>cards.map(card=>card.offsetHeight)));
+ }
+ assert.deepEqual(cardHeights[0],cardHeights[1],'Market cards keep their heights at both viewport sizes');
+ const marketWidth=await marketCards.evaluate(el=>el.offsetWidth);
+ await page.getByRole('separator',{name:'Resize market column'}).press('ArrowLeft');
+ assert(await marketCards.evaluate(el=>el.offsetWidth)>marketWidth,'Horizontal resize widens the market column');
+ assert.deepEqual(await marketCards.locator(':scope > section').evaluateAll(cards=>cards.map(card=>card.offsetHeight)),cardHeights[1]);
+
+ await marketCards.getByRole('heading',{name:'Broker Summary',exact:true}).scrollIntoViewIfNeeded();
+ assert(await marketCards.evaluate(el=>el.scrollTop>0),'Scroll reaches Broker Summary');
+ await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
+ await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
+ await page.setViewportSize({width:1600,height:1050});
  await page.locator('.sd-heading-actions [data-sd-order="Buy"]').click();assert.equal(await page.locator('[data-po-stock-search] span').textContent(),'BBCA');await page.locator('[data-action="portfolio-review"]').click();await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-trade-close]').click();assert.equal(await account(),beforeAccount,'Review does not submit an order');
  await page.locator('[data-page="news"]').click();const tag=page.locator('[data-news-stock]').first(),code=await tag.getAttribute('data-news-stock');await tag.click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),code);
  await page.locator('[data-page="trading"]').click();assert.equal(await page.locator('[data-classic-slot="first"][data-widget-type="ticket"] [data-ticket-field="ticket-lot"]').inputValue(),'7');assert.deepEqual(await workspace(),baseline);await page.locator('[data-page="watchlist"]').click();await page.locator('.wl-row[data-stock="BBRI"]').click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BBRI');
  await page.reload();await page.locator('[data-sd-page]').waitFor();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BBRI');await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/stock-detail-mobile-e2e.png'});
  const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto('http://127.0.0.1:4173/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
- console.log('Passed detail routing, twelve tabs, right/account groups, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
+ console.log('Passed detail routing, detail, market and account tabs, fixed desktop layout, standalone running trade, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
