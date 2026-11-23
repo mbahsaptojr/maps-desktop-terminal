@@ -111,6 +111,41 @@
     });
     return true;
   }
+  // Book levels occupy fixed slots. Update text and price-action attributes
+  // in those slots without replacing the table or triggering quote flashes.
+  function syncBook(host, html) {
+    const active = document.activeElement;
+    if (!host || document.querySelector('.wm-dragging') ||
+        (host.contains(active) && active.matches('button, input, select, textarea, a'))) return;
+    const range = document.createRange();
+    range.selectNodeContents(host);
+    syncBookChildren(host, range.createContextualFragment(html));
+  }
+
+  function syncBookChildren(host, incoming) {
+    const current = [...host.childNodes];
+    const next = [...incoming.childNodes];
+    next.forEach((node, i) => {
+      const old = current[i];
+      if (!old) {
+        host.append(node);
+      } else if (old.nodeName !== node.nodeName) {
+        old.replaceWith(node);
+      } else if (old.nodeType === Node.TEXT_NODE) {
+        if (old.data !== node.data) old.data = node.data;
+      } else if (old.nodeType === Node.ELEMENT_NODE) {
+        for (const name of old.getAttributeNames()) {
+          if (!node.hasAttribute(name)) old.removeAttribute(name);
+        }
+        for (const { name, value } of node.attributes) {
+          if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+        }
+        syncBookChildren(old, node);
+      }
+    });
+    current.slice(next.length).forEach(node => node.remove());
+  }
+
   // Tape entries are immutable. Reuse their nodes while inserting new trades
   // and dropping the oldest entries outside each view's history window.
   function syncTape(host, html) {
@@ -178,8 +213,8 @@
   }
   function paint(changed) {
     paintQuotes(changed);
-    window.MAPSPortfolio?.refreshRunningTrades();
-    window.MAPSStockDetail?.refreshRunningTrades();
+    window.MAPSPortfolio?.refreshMarketData();
+    window.MAPSStockDetail?.refreshMarketData();
     if (state.page === 'trading') window.MAPSWidgets?.liveRefresh?.(changed);
     if (state.page === 'markets' && tickCount % 2 === 0) patchFrom(['.mk-ihsg .mk-body', '.mk-discover .mk-body', '.mk-global .mk-body', '.mk-overview .mk-body']);
     if (state.page === 'trading' && tickCount % 2 === 0 && document.querySelector('.hub-widget')) {
@@ -213,6 +248,7 @@
     badge,
     patch,
     syncTape,
+    syncBook,
     flash,
     drift: key => { if (!drifts.has(key)) drifts.set(key, 0); return enabled ? drifts.get(key) : 0; },
     lastMove: code => lastMove.get(code),

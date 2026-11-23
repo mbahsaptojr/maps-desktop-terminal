@@ -190,9 +190,14 @@
     document.querySelectorAll('[data-ft-key]').forEach(el => {
       const k = get(el.dataset.ftKey), s = st(el.dataset.ftCode); if (!s || !k.loaded) return;
       if (el.contains(document.activeElement) && document.activeElement.matches('input')) return;
-      const px = el.querySelector('[data-ft-live-px]'); if (px) { const before = px.textContent; px.innerHTML = k.variant==='dock'?`<strong>${fmt(s.price)}</strong><span class="${cls(s.price-s.prev)}">${s.price-s.prev>=0?'+':''}${fmt(s.price-s.prev)} (${signed(pct(s))})</span>`:`${fmt(s.price)} ${changeText(s)}`; if (before !== px.textContent) window.MAPSLive?.flash(px, MAPSLive.lastMove(s.code)?.dir || 0); }
-      const body = el.querySelector('[data-ft-rows]'); if (body) body.innerHTML = rows(s, k);
-      const tot = el.querySelector('[data-ft-totals]'); if (tot) tot.innerHTML = totals(s, k);
+      const px = el.querySelector('[data-ft-live-px]');
+      if (px) MAPSLive.syncBook(px, k.variant==='dock'
+        ? `<strong>${fmt(s.price)}</strong><span class="${cls(s.price-s.prev)}">${s.price-s.prev>=0?'+':''}${fmt(s.price-s.prev)} (${signed(pct(s))})</span>`
+        : `${fmt(s.price)} ${changeText(s)}`);
+      const body = el.querySelector('[data-ft-rows]');
+      if (body) MAPSLive.syncBook(body, rows(s, k));
+      const tot = el.querySelector('[data-ft-totals]');
+      if (tot) MAPSLive.syncBook(tot, totals(s, k));
       const balance=el.querySelector('[data-ft-balance]');if(balance)balance.textContent=rp(Math.max(0,limit()));
       const rt = el.querySelector('[data-ft-rt-list]'); if (rt) MAPSLive.syncTape(rt, tape(s));
       goLastVisibility(el);

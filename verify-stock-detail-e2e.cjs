@@ -3,7 +3,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const browser=await chromium.launch({headless:true,channel:'chrome'});try{
  const context=await browser.newContext({viewport:{width:1600,height:1050},reducedMotion:'reduce'});await context.addInitScript(()=>sessionStorage.setItem('maps-demo-login-v1','1'));
  const mock=route=>route.fulfill({contentType:'application/javascript',body:`{const f=document.createElement('iframe');f.srcdoc='<html><body>TradingView fixture</body></html>';document.currentScript.parentElement.querySelector('.tradingview-widget-container__widget').appendChild(f)}`});await context.route('https://s3.tradingview.com/**',mock);
- const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await authenticate(context);await page.goto('http://127.0.0.1:4173');await page.locator('[data-page=trading]').click();await page.locator('[data-classic-slot="first"][data-widget-type="ticket"] [data-ticket-field="ticket-lot"]').fill('7');
+ const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await authenticate(context);await page.goto('http://127.0.0.1:4173');await page.locator('[data-page=trading]').click();
+ const initiallyActive=page.locator('.wm-widget.wm-keyboard-active');
+ assert.equal(await initiallyActive.evaluate(el=>getComputedStyle(el).outlineStyle),'none','The default active panel has no visible outline when a workspace opens');
+ const bookWidget=page.locator('[data-widget-type="orderbook"]').first();
+ const widgetFrame=()=>bookWidget.evaluate(el=>[getComputedStyle(el).borderColor,getComputedStyle(el).boxShadow]);
+ const frameBeforeHover=await widgetFrame();
+ await bookWidget.locator('.book-rows').hover();
+ assert.deepEqual(await widgetFrame(),frameBeforeHover,'A workspace widget has no frame highlight on hover');
+ assert.equal(await bookWidget.evaluate(el=>{el.focus({preventScroll:true});return getComputedStyle(el).outlineStyle}),'none','Opening or focusing a widget does not outline its frame');
+
+ const bookUpdate=await page.evaluate(()=>{
+  const tile=document.querySelector('[data-widget-type="orderbook"]');
+  const row=tile.querySelector('tbody tr'),price=row.querySelector('button[data-price]');
+  const oldPrice=price.dataset.price;
+  const changed=stocks.filter(stock=>stock.price>1).map(stock=>[stock,stock.price]);
+  try {
+   for(const [stock,previous] of changed)stock.price=MAPSDemoTrading.stepPrice(previous,1);
+   MAPSWidgets.liveRefresh([]);
+   return {rowStable:tile.querySelector('tbody tr')===row,
+    priceStable:row.querySelector('button[data-price]')===price,
+    priceUpdated:price.dataset.price!==oldPrice,
+    noFlash:!row.querySelector('.live-up,.live-down,.live-flat')};
+  } finally {
+   for(const [stock,previous] of changed)stock.price=previous;
+   MAPSWidgets.liveRefresh([]);
+  }
+ });
+ assert.deepEqual(bookUpdate,{rowStable:true,priceStable:true,priceUpdated:true,noFlash:true});
+ await page.locator('[data-classic-slot="first"][data-widget-type="ticket"] [data-ticket-field="ticket-lot"]').fill('7');
  const workspace=()=>page.evaluate(()=>({layouts:localStorage.getItem('maps-workspaces-v2'),stock:state.stock,price:state.price,lot:state.lot,dirty:state.ticketDirty}));const baseline=await workspace();
  const account=()=>page.evaluate(()=>JSON.stringify({cash:state.cash,orders:state.orders,executions:state.executions,holdings:state.holdings})),beforeAccount=await account();
  await page.locator('[data-page="markets"]').click();const target=await page.locator('.mk-discover [data-hub-stock]').first().getAttribute('data-hub-stock');await page.locator(`.mk-discover [data-hub-stock="${target}"]`).first().click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),target);assert.deepEqual(await workspace(),baseline);
@@ -54,17 +82,43 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.doesNotMatch(await summary.innerText(),/Simulated broker activity/);
  assert.equal(await summary.getByRole('meter',{name:'Broker Action'}).count(),1);
  assert.doesNotMatch(await summary.innerText(),/The gap was/);
+ const priceRow=page.locator('.sd-orderbook-rows tbody tr').nth(1);
+ await priceRow.locator('.sd-price').first().hover();
+ const rowBackgrounds=await priceRow.locator('td').evaluateAll(cells=>cells.map(cell=>getComputedStyle(cell).backgroundColor));
+ const idleBackground=await page.locator('.sd-orderbook-rows tbody tr').first().locator('td').first().evaluate(cell=>getComputedStyle(cell).backgroundColor);
+ assert(rowBackgrounds.every(color=>color===rowBackgrounds[0]&&color!==idleBackground),'Price hover highlights every cell in its row');
+ const tapeRow=page.locator('[data-sd-tape] tbody tr[data-trade-id]').first();
+ await tapeRow.hover();
+ const tapeBackgrounds=await tapeRow.locator('td').evaluateAll(cells=>cells.map(cell=>getComputedStyle(cell).backgroundColor));
+ assert.deepEqual(tapeBackgrounds,Array(tapeBackgrounds.length).fill(rowBackgrounds[0]),'Running Trade uses the same full-row hover as Orderbook');
+ const depthUpdate=await page.evaluate(()=>{
+  const row=document.querySelector('.sd-orderbook-rows tbody tr:nth-child(2)');
+  const before=[...row.cells].map(cell=>cell.textContent);
+  const originalLot=MAPSLive.lot;
+  try {
+   MAPSLive.lot=(code,level,base)=>base+1600;
+   MAPSStockDetail.refreshMarketData();
+   const after=[...row.cells].map(cell=>cell.textContent);
+   return {rowStable:document.querySelector('.sd-orderbook-rows tbody tr:nth-child(2)')===row,
+    depthChanged:[0,1,4,5].every(i=>before[i]!==after[i]),
+    pricesStable:[2,3].every(i=>before[i]===after[i])};
+  } finally {
+   MAPSLive.lot=originalLot;
+   MAPSStockDetail.refreshMarketData();
+  }
+ });
+ assert.deepEqual(depthUpdate,{rowStable:true,depthChanged:true,pricesStable:true});
  const stream=await page.evaluate(()=>{
   const body=document.querySelector('[data-sd-tape] tbody'),previous=body.firstElementChild;
   const tape=MAPSLive.tape('BBCA'),inserted={...tape[0],id:'test-trade',time:new Date()};
   tape.unshift(inserted);
-  MAPSStockDetail.refreshRunningTrades();
+  MAPSStockDetail.refreshMarketData();
   const stable=body.children[1]===previous;
   const newAtTop=body.firstElementChild.dataset.tradeId==='test-trade';
-  MAPSStockDetail.refreshRunningTrades();
+  MAPSStockDetail.refreshMarketData();
   const noDuplicates=body.querySelectorAll('[data-trade-id="test-trade"]').length===1;
   tape.shift();
-  MAPSStockDetail.refreshRunningTrades();
+  MAPSStockDetail.refreshMarketData();
   return {stable,newAtTop,noDuplicates};
  });
  assert.deepEqual(stream,{stable:true,newAtTop:true,noDuplicates:true});

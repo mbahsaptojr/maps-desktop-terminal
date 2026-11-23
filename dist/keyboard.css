@@ -1,5 +1,3 @@
-.wm-widget.wm-keyboard-active{outline:1px solid var(--orange);outline-offset:-1px}
-body[data-theme="light"] .wm-widget.wm-keyboard-active{outline-color:var(--navy)}
 .global-search .key[hidden]{display:none}
 .keyboard-note{color:var(--secondary);font-size:12px;line-height:1.7;margin:12px 0}
 .keyboard-table-wrap{overflow:auto}

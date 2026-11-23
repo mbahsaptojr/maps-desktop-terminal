@@ -6,7 +6,7 @@
  const bindings=[
   {id:'stock',name:'Search stocks',key:'K',description:'Find a stock by symbol or company.'},
   {id:'commands',name:'Search actions',key:'K',shift:true,description:'Find actions, pages and open workspaces.'},
-  {id:'maximize',name:'Maximize / restore panel',key:'F',shift:true,description:'Use the highlighted workspace panel.'},
+  {id:'maximize',name:'Maximize / restore panel',key:'F',shift:true,description:'Use the active workspace panel.'},
   {id:'buy',name:'Open Buy window',key:'B',description:'Open Buy from any page using your last selected stock.'},
   {id:'sell',name:'Open Sell window',key:'S',description:'Open Sell from any page using your last selected stock.'},
   {id:'orders',name:'Open Orders',key:'O',description:'View orders in a window without leaving the page.'},

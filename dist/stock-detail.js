@@ -18,12 +18,13 @@
  function tradebook(){const agg=new Map();for(const t of tape()){if(!agg.has(t.price))agg.set(t.price,{buy:0,sell:0});agg.get(t.price)[t.side==='Buy'?'buy':'sell']+=t.lot}return table(['Price','Buy lot','Sell lot','Total'],[...agg].sort((a,b)=>b[0]-a[0]).map(([p,q])=>[fmt(p),`<span class="up">${fmt(q.buy)}</span>`,`<span class="down">${fmt(q.sell)}</span>`,fmt(q.buy+q.sell)]))}
  function book(){
   const s=by(ui.code);
+  const lot=(level,base)=>window.MAPSLive?.lot(s.code,level,base)??base;
   let bidTotal=0,askTotal=0,bid=s.price,ask=s.price;
   const rows=Array.from({length:20},(_,i)=>{
    bid=bid>1?MAPSDemoTrading.stepPrice(bid,-1):null;
    if(i>0)ask=MAPSDemoTrading.stepPrice(ask,1);
-   const bl=bid===null?0:Math.round(H.rand(s.code+'bl'+i,500,8000));
-   const al=Math.round(H.rand(s.code+'al'+i,500,8000));
+   const bl=bid===null?0:lot(i,Math.round(H.rand(s.code+'bl'+i,500,8000)));
+   const al=lot(i+20,Math.round(H.rand(s.code+'al'+i,500,8000)));
    bidTotal+=bl;askTotal+=al;
    return [bid===null?'—':bookFrequency(bl,i===0),bid===null?'—':fmt(bl),
     bid===null?'—':`<button class="up sd-price" data-sd-order="Sell" data-sd-price="${bid}">${fmt(bid)}</button>`,
@@ -92,10 +93,18 @@
  function afterRender(){window.MAPSDetailLayout?.mount();afterRenderTabs()}
  function afterRenderTabs(){document.querySelectorAll('.sd-page .sd-table-wrap,.sd-page .table-wrap').forEach(el=>{const host=el.closest('.sd-detail-content,.sd-market-content,.sd-activity-content,.sd-account-content');if(!host||el.closest('.sd-action-card')||el.closest('.sd-orderbook-rows'))return;const available=host.clientHeight-el.offsetTop-12;el.style.maxHeight=Math.max(110,available)+'px'});document.querySelectorAll('.sd-detail-content,.sd-market-content,.sd-activity-content,.sd-account-content').forEach(el=>el.classList.toggle('sd-has-empty',!!el.querySelector('.hub-empty,.empty')&&!el.querySelector('table,.fund-widget-metrics')));document.querySelectorAll('.sd-tabs').forEach(el=>{const sync=()=>{const left=el.previousElementSibling,right=el.nextElementSibling,fits=el.scrollWidth<=el.parentElement.clientWidth-24;left.hidden=fits||el.scrollLeft<2;right.hidden=fits||el.scrollLeft+el.clientWidth>=el.scrollWidth-2;left.disabled=left.hidden;right.disabled=right.hidden};el.onscroll=sync;sync()})}
  document.addEventListener('keydown',e=>{const tab=e.target.closest('.sd-tabs>[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const items=[...tab.parentElement.children],i=items.indexOf(tab),j=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length,group=items[j].dataset.sdTab,value=items[j].dataset.value;items[j].click();document.querySelector(`.sd-tabs [data-sd-tab="${group}"][data-value="${value}"]`)?.focus()});
- window.MAPSStockDetail={open,page,reportView,afterRender,afterRenderTabs,refreshRunningTrades,code:()=>ui.code};
+ window.MAPSStockDetail={open,page,reportView,afterRender,afterRenderTabs,refreshMarketData,code:()=>ui.code};
  if(MAPSDemoLogin.isLoggedIn()){if(!location.hash)open(ui.code,true);else route()}
- setInterval(()=>{if(state.page!=='watchlist'||document.hidden||sessionInfo().tone!=='open')return;const s=by(ui.code);document.querySelectorAll(`[data-sd-change="${s.code}"]`).forEach(el=>{el.className=H.tone(pct(s));el.textContent=H.signed(s.price-s.prev,0)+' ('+H.signedPct(pct(s))+')'});const bookHost=document.querySelector('[data-sd-market]');if(ui.book==='Orderbook'&&bookHost&&!bookHost.contains(document.activeElement)){const old=bookHost.querySelector('.sd-orderbook-rows>.sd-table-wrap'),top=old?.scrollTop||0,left=old?.scrollLeft||0;bookHost.innerHTML=book();const next=bookHost.querySelector('.sd-orderbook-rows>.sd-table-wrap');next.scrollTop=top;next.scrollLeft=left}},1600);
- function refreshRunningTrades(){
+ function refreshMarketData(){
+  if(state.page!=='watchlist')return;
+  const s=by(ui.code);
+  document.querySelectorAll('[data-sd-change]').forEach(el=>{
+   el.className=H.tone(pct(s));
+   el.textContent=H.signed(s.price-s.prev,0)+' ('+H.signedPct(pct(s))+')';
+  });
+  const bookHost=document.querySelector('[data-sd-market]');
+  if(ui.book==='Orderbook'&&bookHost)MAPSLive.syncBook(bookHost,book());
+
   const host=document.querySelector('[data-sd-tape] tbody');
   if(!host||ui.paused)return;
   const next=document.createElement('template');
