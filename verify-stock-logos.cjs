@@ -10,6 +10,8 @@ assert.equal(d.count, 839, 'Every CSV row with a logo URL is kept');
 assert.deepEqual([...d.withoutLogo], ['BACH', 'EMMI', 'MKNT']);
 assert(Object.values(d.logos).every(slug => /^[a-z0-9-]+$/.test(slug)), 'Slugs are safe for a URL path');
 assert.equal(L.url('BBCA'), 'assets/logos/bank-central-asia.svg', 'Logos are served locally');
+assert.equal(L.url('BMRI'), 'assets/stocks/BMRI.png', 'BMRI uses the solid local Mandiri badge');
+assert(fs.existsSync('dist/'+L.url('BMRI')));
 assert.equal(L.url('BACH'), null, 'Missing logos fall back to the monogram');
 assert.equal(L.img('ZZZZ'), '');
 assert.match(L.img('BBCA'), /^<img class="logo-img" src="assets\/logos\/bank-central-asia\.svg" alt=""[^>]*onerror=/);

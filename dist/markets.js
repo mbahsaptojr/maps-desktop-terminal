@@ -153,8 +153,8 @@
 
   // Papan Khusus membership is demo metadata with an effective date, not an official list.
   const SPECIAL = ['Day Trade', 'Trading Limit', 'UMA', 'Suspended', 'Unsuspended', 'FCA', 'FCA Out', 'Notasi Khusus'];
-  // These event categories have no supplied demo records; keep them empty instead of generating memberships.
-  const specialEvents = { UMA: [], Unsuspended: [], 'FCA Out': [] };
+  // Use explicit memberships for demo suspension and event badges.
+  const specialEvents = { Suspended: ['MKNT'], UMA: [], Unsuspended: [], 'FCA Out': [] };
   const specialMembers = cat => Object.hasOwn(specialEvents,cat) ? stocks.filter(s=>specialEvents[cat].includes(s.code)) : stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
   // Illustrative badge values follow the supplied visual reference; board membership remains the existing demo sample.
   function specialTags(s, cat) {
@@ -166,9 +166,20 @@
     else if(cat==='Unsuspended'){values=['UNSUSPENDED'];kind='resumed'}
     else if(cat==='FCA'||cat==='Notasi Khusus'){values=cat==='FCA'?[...new Set([...notation,'X'])]:notation;kind='notation'}
     else{values=[cat.toUpperCase()];kind='notation'}
-    return values.map(value=>`<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(cat+' '+value)}">${kind==='leverage'?icon('zap'):''}${esc(value)}</span>`).join('');
+    return values.map(value=>stockBadge(value,kind,cat+' '+value)).join('');
   }
-  function issuerTags(s){const seen=new Set();return SPECIAL.filter(cat=>specialMembers(cat).some(row=>row.code===s.code)).flatMap(cat=>specialTags(s,cat).match(/<span[^>]*>.*?<\/span>/g)||[]).filter(tag=>{const label=tag.replace(/<[^>]*>/g,'');if(seen.has(label))return false;seen.add(label);return true}).join('')}
+  function stockBadge(value,kind,label){
+    return `<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(label)}">${kind==='leverage'?icon('zap'):''}${esc(value)}</span>`;
+  }
+  function issuerTags(s,categories=SPECIAL){const seen=new Set();return categories.filter(cat=>specialMembers(cat).some(row=>row.code===s.code)).flatMap(cat=>specialTags(s,cat).match(/<span[^>]*>.*?<\/span>/g)||[]).filter(tag=>{const label=tag.replace(/<[^>]*>/g,'');if(seen.has(label))return false;seen.add(label);return true}).join('')}
+  function watchlistTags(s){
+    if(specialEvents.Suspended.includes(s.code))return specialTags(s,'Suspended');
+    if(/\bcall (?:waran|warrant)\b/i.test(s.name))return stockBadge('C','call-warrant','Call warrant');
+    const leverage={AADI:'4x',WIFI:'2x'}[s.code];
+    if(leverage)return stockBadge(leverage,'leverage','Day trade '+leverage);
+    if(s.code==='ARTI')return stockBadge('!','notation','Special notation');
+    return issuerTags(s,['Day Trade','Trading Limit','FCA','Notasi Khusus']);
+  }
   function specialRow(s,cat){const change=s.price-s.prev;return `<li data-hub-row="${s.code}">${symbolCell(s,'',specialTags(s,cat))}<span class="mk-board-quote"><strong>${fmt(s.price)}</strong><small class="${tone(change)}">${H.signed(change,0)} (${signedPct(pct(s))})</small></span></li>`}
   function discover() {
     const u = universe();
@@ -546,7 +557,7 @@
     document.querySelector(`[data-mk-move="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, watchlistTags, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([
