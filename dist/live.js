@@ -1,8 +1,8 @@
 'use strict';
 /*
- * Live market simulation. Prices move by exchange ticks every ~1.4 s and the screen
+ * Live market simulation. Prices move by exchange ticks every second and the screen
  * updates in place: changed numbers flash (up = red, down = blue, following the app's
- * colour convention), new tape rows slide in, orderbooks re-draw their depth.
+ * colour convention), new trades are inserted in place, orderbooks re-draw their depth.
  *
  * Nothing here is a real feed. The simulation:
  *  - can be paused from the topbar pill (remembered in this browser),
@@ -111,6 +111,39 @@
     });
     return true;
   }
+  // Tape entries are immutable. Reuse their nodes while inserting new trades
+  // and dropping the oldest entries outside each view's history window.
+  function syncTape(host, html) {
+    if (!host || document.querySelector('.wm-dragging')) return;
+    const range = document.createRange();
+    range.selectNodeContents(host);
+    const next = [...range.createContextualFragment(html).children];
+    const current = [...host.children];
+    if (current.length === next.length && current.every((row, i) => row.dataset.tradeId === next[i].dataset.tradeId)) return;
+
+    const existing = new Map(current.map(row => [row.dataset.tradeId, row]));
+    const wanted = new Set(next.map(row => row.dataset.tradeId));
+    let scroller = host.parentElement;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const anchor = scroller?.scrollTop > 0 ? current.find(row =>
+      wanted.has(row.dataset.tradeId) && row.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top
+    ) : null;
+    const anchorTop = anchor?.getBoundingClientRect().top;
+
+    let cursor = host.firstElementChild;
+    for (const row of next) {
+      const node = existing.get(row.dataset.tradeId) || row;
+      if (node === cursor) cursor = cursor.nextElementSibling;
+      else host.insertBefore(node, cursor);
+    }
+    while (cursor) {
+      const stale = cursor;
+      cursor = cursor.nextElementSibling;
+      stale.remove();
+    }
+    if (anchor) scroller.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+  }
+
   // Re-render the current page offscreen and patch only the listed regions, pairwise.
   function patchFrom(selectors) {
     if (document.querySelector('#overlay .modal')) return;
@@ -145,6 +178,8 @@
   }
   function paint(changed) {
     paintQuotes(changed);
+    window.MAPSPortfolio?.refreshRunningTrades();
+    window.MAPSStockDetail?.refreshRunningTrades();
     if (state.page === 'trading') window.MAPSWidgets?.liveRefresh?.(changed);
     if (state.page === 'markets' && tickCount % 2 === 0) patchFrom(['.mk-ihsg .mk-body', '.mk-discover .mk-body', '.mk-global .mk-body', '.mk-overview .mk-body']);
     if (state.page === 'trading' && tickCount % 2 === 0 && document.querySelector('.hub-widget')) {
@@ -177,6 +212,7 @@
     on: () => enabled,
     badge,
     patch,
+    syncTape,
     flash,
     drift: key => { if (!drifts.has(key)) drifts.set(key, 0); return enabled ? drifts.get(key) : 0; },
     lastMove: code => lastMove.get(code),
@@ -198,6 +234,6 @@
       return Math.max(1, Math.round(base * (1 + w)));
     }
   };
-  setInterval(tick, 1400);
+  setInterval(tick, 1000);
   if (enabled) render();
 })();

@@ -654,11 +654,8 @@
 @keyframes live-flash-up{0%{background:#e05c6055;box-shadow:0 0 0 2px #e05c6040}100%{background:transparent;box-shadow:0 0 0 2px transparent}}
 @keyframes live-flash-down{0%{background:#4789e555;box-shadow:0 0 0 2px #4789e540}100%{background:transparent;box-shadow:0 0 0 2px transparent}}
 @keyframes live-flash-flat{0%{background:#f5822040}100%{background:transparent}}
-tr.live-new td{animation:live-row-in .9s ease-out 1 both}
-html[data-order-book-session="closed"] tr.live-new td{animation:none}
-@keyframes live-row-in{0%{background:#f5822033;transform:translateY(-4px);opacity:.2}35%{opacity:1;transform:none}100%{background:transparent}}
 .trending-stock .live-up,.trending-stock .live-down{padding:0 2px}
-@media (prefers-reduced-motion:reduce){.live-up,.live-down,.live-flat,tr.live-new td{animation:none}.live-pill.on .live-dot,.wm-tape-caption .live-dot{animation:none}}
+@media (prefers-reduced-motion:reduce){.live-up,.live-down,.live-flat{animation:none}.live-pill.on .live-dot,.wm-tape-caption .live-dot{animation:none}}
 
 /* Broker picker v2 */
 .ba-search{height:30px;width:240px}

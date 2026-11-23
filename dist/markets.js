@@ -84,10 +84,10 @@
   function rtRows() {
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
     const rows = trades.filter(t => (!v.rtPaused || t.id <= pausedAt) && passes(t, codes)).slice(0, 80);
-    if (!rows.length) return `<tr><td colspan="7">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
+    if (!rows.length) return `<tr data-trade-id="empty"><td colspan="7">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
-      return `<tr class="${big ? 'mk-big' : ''} ${Date.now() - t.time < 1500 && !t.seed ? 'live-new' : ''}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
+      return `<tr class="${big ? 'mk-big' : ''}" data-trade-id="${t.id}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
     }).join('');
   }
   function runningTrade() {
@@ -448,7 +448,7 @@
       <p class="hub-note">Display thresholds hide small trades. Highlight thresholds only emphasise large ones.</p></form>`,
       '<button class="btn" data-mk-filter-reset>Reset</button><button class="btn primary" data-mk-filter-apply>Apply</button>');
   }
-  function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { body.innerHTML = rtRows(); icons(); } }
+  function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { MAPSLive.syncTape(body, rtRows()); icons(); } }
 
   document.addEventListener('click', e => {
     const t = e.target;
@@ -490,10 +490,10 @@
     let matched = 0;
     for (let i = 0; i < n; i++) { const t = makeTrade(now); trades.unshift(t); if (passes(t, codes)) matched++; }
     trades.length = Math.min(trades.length, 400);
-    if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; return; }
-    if (state.page === 'markets') refreshRt();
-    else if(finalNego&&state.page==='trading')window.MAPSWidgets?.refreshMarketTape();
-  }, 900);
+    if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; }
+    else if (state.page === 'markets') refreshRt();
+    if(state.page==='trading')window.MAPSWidgets?.refreshMarketTape();
+  }, 1000);
 
   // ---------- drag panels to reorder ----------
   let move = null;

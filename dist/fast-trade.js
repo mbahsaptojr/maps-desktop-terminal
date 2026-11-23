@@ -137,7 +137,7 @@
   }
   function tape(s) {
     const t = window.MAPSLive ? MAPSLive.tape(s.code, 12).slice(0, 12) : [];
-    return t.map(x => `<li><time>${x.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</time><b class="${x.side === 'Buy' ? 'up' : 'down'}">${fmt(x.price)}</b><span>${fmt(x.lot)}</span><em>${x.side === 'Buy' ? 'B' : 'S'}</em></li>`).join('') || '<li class="muted">Belum ada transaksi.</li>';
+    return t.map(x => `<li data-trade-id="${x.id}"><time>${x.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</time><b class="${x.side === 'Buy' ? 'up' : 'down'}">${fmt(x.price)}</b><span>${fmt(x.lot)}</span><em>${x.side === 'Buy' ? 'B' : 'S'}</em></li>`).join('') || '<li class="muted" data-trade-id="empty">Belum ada transaksi.</li>';
   }
 
   // ---------- dock and mobile preview (outside #app, refreshed after every render) ----------
@@ -194,10 +194,10 @@
       const body = el.querySelector('[data-ft-rows]'); if (body) body.innerHTML = rows(s, k);
       const tot = el.querySelector('[data-ft-totals]'); if (tot) tot.innerHTML = totals(s, k);
       const balance=el.querySelector('[data-ft-balance]');if(balance)balance.textContent=rp(Math.max(0,limit()));
-      const rt = el.querySelector('[data-ft-rt-list]'); if (rt) rt.innerHTML = tape(s);
+      const rt = el.querySelector('[data-ft-rt-list]'); if (rt) MAPSLive.syncTape(rt, tape(s));
       goLastVisibility(el);
     });
-  }, 1400);
+  }, 1000);
 
   // ---------- actions ----------
   const keyOf = t => t.closest('[data-ft-key]')?.dataset.ftKey;

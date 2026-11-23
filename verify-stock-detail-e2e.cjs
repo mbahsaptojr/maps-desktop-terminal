@@ -54,6 +54,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.doesNotMatch(await summary.innerText(),/Simulated broker activity/);
  assert.equal(await summary.getByRole('meter',{name:'Broker Action'}).count(),1);
  assert.doesNotMatch(await summary.innerText(),/The gap was/);
+ const stream=await page.evaluate(()=>{
+  const body=document.querySelector('[data-sd-tape] tbody'),previous=body.firstElementChild;
+  const tape=MAPSLive.tape('BBCA'),inserted={...tape[0],id:'test-trade',time:new Date()};
+  tape.unshift(inserted);
+  MAPSStockDetail.refreshRunningTrades();
+  const stable=body.children[1]===previous;
+  const newAtTop=body.firstElementChild.dataset.tradeId==='test-trade';
+  MAPSStockDetail.refreshRunningTrades();
+  const noDuplicates=body.querySelectorAll('[data-trade-id="test-trade"]').length===1;
+  tape.shift();
+  MAPSStockDetail.refreshRunningTrades();
+  return {stable,newAtTop,noDuplicates};
+ });
+ assert.deepEqual(stream,{stable:true,newAtTop:true,noDuplicates:true});
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
  await page.setViewportSize({width:1600,height:1050});
