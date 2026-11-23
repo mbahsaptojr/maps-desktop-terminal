@@ -181,7 +181,7 @@
 
   // Re-render the current page offscreen and patch only the listed regions, pairwise.
   function patchFrom(selectors) {
-    if (document.querySelector('#overlay .modal')) return;
+    if (document.querySelector('#overlay .modal, .hub-menu')) return;
     const tmp = document.createElement('div');
     try { tmp.innerHTML = page(); } catch { return; }
     selectors.forEach(sel => {

@@ -335,29 +335,37 @@
     ['Broker Summary', 'users', 'broker'], ['Stock Activity', 'chart-network', 'stock-activity'], ['Stream', 'messages-square', 'stream'], null,
     ['Add to Watchlist', 'star', 'watch'], ['Set Price Alert', 'bell', 'alert']
   ];
-  let menuEl = null, menuExtras = [];
-  function closeMenu() { menuEl?.remove(); menuEl = null; menuExtras = []; }
+  let menuEl = null, menuExtras = [], menuAnchor = null;
+  function closeMenu(restoreFocus = false) { menuEl?.remove(); menuEl = null; menuExtras = []; if(restoreFocus===true)menuAnchor?.focus?.({preventScroll:true}); menuAnchor = null; }
   // `extras` = [{label, icon, run}] shown above the shared items (e.g. Pin/Remove in a watchlist).
-  function openMenu(code, anchor, extras = []) {
+  function openMenu(code, anchor, extras = [], items = menuItems) {
     closeMenu();
     const s = stockBy(code); if (!s) return;
-    menuExtras = extras;
+    menuExtras = extras; menuAnchor = anchor;
     menuEl = document.createElement('div');
     menuEl.className = 'hub-menu'; menuEl.setAttribute('role', 'menu'); menuEl.setAttribute('aria-label', code + ' actions');
     menuEl.innerHTML = `<div class="hub-menu-head">${logo(s)}<div><strong>${s.code}</strong><span>${esc(s.name)}</span></div></div>`
       + extras.map((x, i) => `<button role="menuitem" data-hub-extra="${i}">${icon(x.icon)}${esc(x.label)}</button>`).join('') + (extras.length ? '<hr>' : '')
-      + menuItems.map(item => item ? `<button role="menuitem" data-hub-menu="${item[2]}" data-code="${code}">${icon(item[1])}${item[0]}</button>` : '<hr>').join('');
+      + items.map(item => item ? `<button role="menuitem" data-hub-menu="${item[2]}" data-code="${code}">${icon(item[1])}${item[0]}</button>` : '<hr>').join('');
     document.body.appendChild(menuEl); icons();
-    const r = anchor.getBoundingClientRect(), mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
-    menuEl.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.left)) + 'px';
-    menuEl.style.top = Math.max(8, r.bottom + mh + 8 > innerHeight ? r.top - mh - 4 : r.bottom + 4) + 'px';
-    menuEl.querySelector('button')?.focus();
+    positionMenu();
+    menuEl?.querySelector('button')?.focus({preventScroll:true});
+  }
+  function positionMenu() {
+    if(!menuEl)return;
+    if(menuAnchor.isConnected===false){closeMenu();return}
+    const r=menuAnchor.getBoundingClientRect(),mw=menuEl.offsetWidth,mh=menuEl.offsetHeight;
+    if(r.bottom<0||r.top>innerHeight){closeMenu();return}
+    menuEl.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.left))+'px';
+    menuEl.style.top=Math.max(8,Math.min(innerHeight-mh-8,r.bottom+mh+8>innerHeight?r.top-mh-4:r.bottom+4))+'px';
   }
   const menuHandlers = {
     buy: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Buy') : selectStock(code, true),
     sell: code => window.MAPSPortfolio ? MAPSPortfolio.open(code, 'Sell') : selectStock(code, true),
     fast: code => window.MAPSFastTrade?.open(code),
     workspace: code => selectStock(code, true),
+    'stock-details': code => window.MAPSStockDetail?.open(code),
+    position: code => positionDetail(code),
     research: code => { if (window.MAPSFundamentals?.openResearch) MAPSFundamentals.openResearch(code); else { state.page = 'research'; render(); } },
     broker: code => window.MAPSBroker?.openStock(code),
     'stock-activity': code => window.MAPSBroker?.openStock(code),
@@ -380,7 +388,7 @@
     const extra = e.target.closest('[data-hub-extra]');
     if (extra) { const run = menuExtras[Number(extra.dataset.hubExtra)]?.run; closeMenu(); run?.(); return; }
     const item = e.target.closest('[data-hub-menu]');
-    if (item) { const { hubMenu, code } = item.dataset; closeMenu(); if (item.closest('#overlay')) closeModal(); menuHandlers[hubMenu]?.(code); return; }
+    if (item) { const { hubMenu, code } = item.dataset; closeMenu(true); if (item.closest('#overlay')) closeModal(); menuHandlers[hubMenu]?.(code); return; }
     const trigger = e.target.closest('[data-hub-stock]');
     if (trigger) { e.preventDefault(); e.stopPropagation(); if(window.MAPSStockDetail)MAPSStockDetail.open(trigger.dataset.hubStock);else openMenu(trigger.dataset.hubStock, trigger); return; }
     if (menuEl && !e.target.closest('.hub-menu')) closeMenu();
@@ -392,14 +400,14 @@
   });
   document.addEventListener('keydown', e => {
     if (!menuEl) return;
-    if (e.key === 'Escape') { closeMenu(); return; }
+    if (e.key === 'Escape') { closeMenu(true); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const items = [...menuEl.querySelectorAll('button')], i = items.indexOf(document.activeElement);
       items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); e.preventDefault();
     }
   });
   window.addEventListener('resize', closeMenu);
-  document.addEventListener('scroll', closeMenu, true);
+  document.addEventListener('scroll', positionMenu, true);
 
   window.MAPSHub = {
     hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
