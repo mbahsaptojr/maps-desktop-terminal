@@ -54,6 +54,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator(`[data-wl-add="${newCode}"]`).click();
  assert(await page.evaluate(code=>MAPSWatchlists.codesFor('all').includes(code)&&MAPSWatchlists.codesFor(MAPSWatchlists.DEFAULT).includes(code),newCode));
  await page.getByRole('button',{name:'Close search'}).click();
+ await page.evaluate(code=>MAPSWatchlists.add('banks',code),newCode);
+ await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).click({button:'right'});
+ await page.getByRole('menuitem',{name:'Remove from All Watchlist'}).click();
+ assert(await page.evaluate(code=>MAPSWatchlists.lists().every(list=>list.id==='portfolio'||!list.codes.includes(code)),newCode));
+ assert.equal(await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).count(),0);
+
 
  const marketCards=page.getByRole('complementary',{name:'Market cards'});
  const cardHeights=[];
@@ -155,17 +161,67 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  });
  for(const [code,badge] of [['AADI','4x'],['WIFI','2x'],['MKNT','SUSPENDED']]){
   const row=page.locator(`.sd-watchlist [data-wl-row="${code}"]`);
-  assert.equal(await row.locator('.mk-board-tag').textContent(),badge);
+  assert.equal(await row.locator(badge==='SUSPENDED'?'.mk-board-tag.suspended':'.mk-board-tag.leverage').textContent(),badge);
   assert.equal(await row.locator('.wl-name').textContent(),await page.evaluate(code=>stock(code).name,code));
  }
  assert.equal(await page.locator('.sd-watchlist .mk-board-tag.suspended').count(),1);
  const issuer=page.locator('.sd-heading');
  await page.evaluate(()=>MAPSStockDetail.open('BMRI'));
- assert.equal(await issuer.locator('.sd-stock-title > .hub-logo img').getAttribute('src'),'assets/stocks/BMRI.png');
+ assert.equal(await issuer.locator('.sd-stock-title > .hub-logo img').getAttribute('src'),'assets/stocks/figma/BMRI.png');
  assert.equal(await issuer.locator('.mk-board-tag.suspended').count(),0);
  await page.evaluate(()=>MAPSStockDetail.open('MKNT'));
  assert.equal(await issuer.locator('.mk-board-tag.suspended').textContent(),'SUSPENDED');
  assert.deepEqual(await page.evaluate(()=>stocks.filter(s=>MAPSMarkets.isSuspended(s.code)).map(s=>s.code)),['MKNT']);
+ await page.evaluate(()=>MAPSStockDetail.open('MTFN'));
+ assert.deepEqual(await issuer.locator('[data-sd-notation]').allTextContents(),['E • L • Y • X']);
+ await issuer.getByRole('button',{name:'Notasi Khusus E, L, Y, X'}).click();
+ const notation=page.getByRole('dialog',{name:'Notasi Khusus · MTFN'});
+ assert.match(await notation.textContent(),/Papan Pemantauan Khusus/);
+ assert.deepEqual(await notation.locator('li > strong').allTextContents(),['E','L','Y','X']);
+ assert.equal(await issuer.locator('[data-sd-stock-types]').count(),1);
+ assert.equal(await notation.getByRole('link').count(),0);
+ await notation.getByRole('button',{name:'Close dialog'}).click();
+ await page.evaluate(()=>MAPSStockDetail.open('BNBR'));
+ assert.deepEqual(await issuer.locator('.sd-type-letter').allTextContents(),['M','A']);
+ await page.evaluate(()=>MAPSStockDetail.open('TLKM'));
+ assert.deepEqual(await issuer.locator('.sd-type-letter').allTextContents(),['S','M','D']);
+ await issuer.getByRole('button',{name:/^Stock Type/}).click();
+ const typeLegend=page.getByRole('dialog',{name:'Stock Type · TLKM'});
+ assert.deepEqual(await typeLegend.locator('.sd-type-letter').allTextContents(),['S','M','D']);
+ assert.equal(await typeLegend.getByText('Tercatat',{exact:true}).count(),0);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Stock tag groups fit on a narrow screen');
+ await typeLegend.getByRole('button',{name:'Close dialog'}).click();
+ assert.equal(await issuer.locator('.sd-issuer-tags [data-sd-stock-types]').count(),1);
+ assert.equal(await issuer.getByRole('button',{name:'IDX',exact:true}).count(),0);
+ assert.equal(await issuer.locator('.sd-company-label').textContent(),await page.evaluate(()=>stock('TLKM').name));
+ assert.equal(await issuer.getByRole('button',{name:'Syariah',exact:true}).count(),0);
+ await page.evaluate(()=>{
+  MAPSWatchlists.add(MAPSWatchlists.DEFAULT,'GOTO');
+  MAPSWatchlists.add(MAPSWatchlists.DEFAULT,'MTFN');
+  MAPSStockDetail.open('GOTO');
+ });
+ const gotoWatchRow=page.locator('.sd-watchlist [data-wl-row="GOTO"]');
+ assert.equal(await gotoWatchRow.locator('.mk-board-tag.notation').textContent(),'N');
+ const multipleNotations=page.locator('.sd-watchlist [data-wl-row="MTFN"] .mk-board-tag.notation');
+ assert.equal(await multipleNotations.textContent(),'!');
+ assert.deepEqual(await multipleNotations.evaluate(el=>[el.offsetWidth,el.offsetHeight]),[16,16]);
+ assert.equal(await issuer.locator('[data-sd-notation]').textContent(),'N');
+ assert.equal(await gotoWatchRow.locator('.mk-board-tag.leverage').textContent(),'5x');
+ assert.equal(await gotoWatchRow.locator('.stock-classification.sector').isVisible(),false);
+ assert.equal(await issuer.locator('.stock-classification.sector').isVisible(),true);
+ const holdingBadges=await page.evaluate(()=>{
+  const template=document.createElement('template');
+  template.innerHTML=positionsTable(false,[{code:'GOTO',avg:50,lot:1},{code:'TLKM',avg:60,lot:1}]);
+  return [...template.content.querySelectorAll('.holding-symbol .tag,.holding-symbol .mk-board-tag')].map(tag=>tag.textContent);
+ });
+ assert.deepEqual(holdingBadges,['N'],'Stock holdings show notation only');
+ const actionFilter=page.locator('[data-sd-filter="side"]');
+ await actionFilter.focus();
+ assert.equal(await actionFilter.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+
+ await page.evaluate(()=>MAPSStockDetail.open('TAYS'));
+ assert.equal(await issuer.locator('[data-sd-stock-types]').count(),0);
+
  const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto('http://127.0.0.1:4173/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
  console.log('Passed detail routing, detail, market and account tabs, fixed desktop layout, standalone running trade, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

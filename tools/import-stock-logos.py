@@ -64,9 +64,9 @@ def main():
           'window.MAPS_STOCK_LOGOS=' + body + ';\n'
           '// Logo markup: local image over the ticker monogram; a failed load removes the image.\n'
           'window.MAPSLogos=(()=>{const d=window.MAPS_STOCK_LOGOS;'
-          'const url=code=>code==="BMRI"?"assets/stocks/BMRI.png":d.logos[code]?d.base+d.logos[code]+".svg":null;'
+          'const figma=window.MAPS_FIGMA_STOCK_ICONS;const url=code=>figma&&Object.hasOwn(figma.nodes,code)?figma.base+code+".png":code==="BMRI"?"assets/stocks/BMRI.png":Object.hasOwn(d.logos,code)?d.base+d.logos[code]+".svg":null;'
           "const img=code=>{const u=url(code);return u?`<img class=\"logo-img\" src=\"${u}\" alt=\"\" decoding=\"async\" onerror=\"this.parentNode.classList.remove('has-logo');this.remove()\">`:''};"
-          'return{url,img,has:code=>!!d.logos[code]}})();\n')
+          'return{url,img,has:code=>!!url(code)}})();\n')
     args.output.write_text(js, encoding='utf-8')
     print(f'Wrote {args.output}: {len(logos)} logos in {args.logo_dir}, without logo: {", ".join(missing + failed)}')
 

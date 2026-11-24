@@ -144,7 +144,7 @@
 .po-market-content>.book-depth{flex-shrink:0}
 .po-market-content .book-total{font-size:11px}
 .po-book-mobile,.po-tape-mobile{display:none}
-.po-order-modal button:focus-visible,.po-order-modal input:focus-visible,.po-order-modal select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.po-order-modal button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 @media(min-width:601px) and (max-width:850px){
  .po-order-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px}
  .po-order-fields>.form-field,.po-execution-settings>.form-field{grid-template-columns:1fr;gap:6px}
@@ -457,10 +457,6 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .ft-quick-shortcuts>.ft-sizing-mode{flex:0 0 auto;gap:2px}
 .ft-quick-shortcuts .icon-btn{width:30px;min-width:30px;height:34px}
 
-.po-order-modal .stepper:focus-within,
-.ft-quick-fields input:focus {
-  border-color: var(--orange);
-}
 .po-order-modal .stepper input:focus {
   outline: none;
   box-shadow: none;
@@ -490,7 +486,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock .po-order-form .stepper button{height:36px;min-height:0}
 #ft-dock .po-order-form .stepper button{min-width:0}
 #ft-dock .po-order-form .stepper input{text-align:right}
-#ft-dock .po-order-form .ticket-meta select:focus-visible{outline:none;border-color:var(--orange)}
+
 #ft-dock .po-order-form .po-form-submit{flex:0 0 auto;border-top:0}
 #ft-dock .po-order-form #portfolio-total{font-size:14px!important}
 

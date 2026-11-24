@@ -5,7 +5,7 @@
  *  - The active group and the active stock are separate: switching or emptying a group never clears the analysed stock.
  *  - "All Watchlist" combines every group and adds new stocks to "My watchlist". "Portfolio" mirrors current holdings.
  *  - Sort and pins are stored per group; pinned rows always stay on top in pin order.
- *  - Remove only affects the group being viewed. Deleting a group needs confirmation; "My watchlist" cannot be deleted.
+ *  - Remove in a custom group affects only that group; Remove in All Watchlist clears all group memberships. Deleting a group needs confirmation; "My watchlist" cannot be deleted.
  */
 (() => {
   const H = window.MAPSHub;
@@ -48,8 +48,19 @@
 
   // ---------- mutations ----------
   function add(id, code) { const g = group(id); if (!g || g.codes.includes(code)) return false; g.codes.push(code); save(); return true; }
-  function remove(id, code) { const g = group(id); if (!g) return; g.codes = g.codes.filter(c => c !== code); g.pinned = g.pinned.filter(c => c !== code); save(); }
-  function toggle(id, code) { const g = group(id); if (!g) return; g.codes.includes(code) ? remove(id, code) : add(id, code); }
+  function remove(id, code) {
+    const groups=id==='all'?data.groups:[group(id)].filter(Boolean);
+    if(!groups.length)return;
+    for(const g of groups){
+      g.codes=g.codes.filter(c=>c!==code);
+      g.pinned=g.pinned.filter(c=>c!==code);
+    }
+    save();
+  }
+  function toggle(id, code) {
+    if(codesFor(id).includes(code))remove(id,code);
+    else add(id==='all'?DEFAULT:id,code);
+  }
   function togglePin(id, code) { const g = group(id); if (!g) return; g.pinned = g.pinned.includes(code) ? g.pinned.filter(c => c !== code) : [...g.pinned, code]; save(); }
   function validName(name, exceptId) {
     const n = name.trim();
@@ -110,10 +121,9 @@
     const q=ui.q.trim().toLowerCase(), all=l.id==='all', g=group(all?DEFAULT:l.id);
     const rows=stocks.filter(s=>!q||s.code.toLowerCase().includes(q)||s.name.toLowerCase().includes(q)).slice(0,30);
     const results=rows.map(s=>{
-      const inList=l.codes.includes(s.code), readOnly=all&&inList;
-      const label=readOnly?`${s.code} is already in All Watchlist`:
-        `${inList?'Remove':'Add'} ${s.code} ${inList?'from':'to'} ${g?.name||l.name}`;
-      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · Stock</small></span>${g?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}" ${readOnly?'disabled':''}>${icon(inList?'check':'plus')}</button>`:''}</li>`;
+      const inList=l.codes.includes(s.code);
+      const label=inList?`Remove ${s.code} from ${l.name}`:`Add ${s.code} to ${g?.name||l.name}`;
+      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · Stock</small></span>${g?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
     }).join('');
     return `<div class="wl-pop wl-search" role="dialog" aria-label="Search Stocks">
       <div class="hub-row"><div class="wl-search-field">${icon('search')}<input id="wl-q" type="search" placeholder="Search Stocks" value="${esc(ui.q)}" aria-label="Search Stocks">${ui.q?`<button type="button" class="icon-btn small" data-wl-clear aria-label="Clear search">${icon('circle-x')}</button>`:''}</div><button type="button" class="icon-btn small" data-wl-close aria-label="Close search">${icon('circle-x')}</button></div>
@@ -128,7 +138,7 @@
     const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : ui.menu === 'add' ? addMenu(l) : '';
     const body = rows.length ? rows.map(s => {
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
-      const tags = window.MAPSMarkets?.watchlistTags(s) || '';
+      const tags = window.MAPSMarkets?.listStockTags(s) || '';
       return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''} ${complete ? 'complete' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small>${complete ? `<small>Vol ${esc(s.volume)} · Val ${esc(s.value)}</small>` : ''}</span></span>${complete ? H.sparkline(H.closes(s.code).slice(-20), { w: 54, h: 20 }) : ''}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
     }).join('') : `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${l.id === 'portfolio' ? 'Holdings appear here after your first buy.' : 'Add your favorite stocks and monitor them here.'}</span>${g ? `<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>` : ''}</div>`;
     return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
@@ -162,7 +172,7 @@
     if (t.closest('[data-wl-clear]')) { ui.q=''; rerender(); document.getElementById('wl-q')?.focus(); return; }
     if (t.closest('[data-wl-close]')) { ui.menu=''; rerender(); document.querySelector('[data-wl-menu="add"]')?.focus(); return; }
     const ad = t.closest('[data-wl-add]');
-    if (ad) { const list=active(),code=ad.dataset.wlAdd; if(list.id==='all'){if(!list.codes.includes(code))add(DEFAULT,code)}else toggle(list.id,code); rerender(); document.getElementById('wl-q')?.focus(); return; }
+    if (ad) { toggle(active().id,ad.dataset.wlAdd); rerender(); document.getElementById('wl-q')?.focus(); return; }
     if (t.closest('[data-wl-sort-save]')) { const g = group(active().id); if (g && ui.draftSort) { g.sort = { by: ui.draftSort.by, dir: ui.draftSort.dir }; save(); } ui.menu = ''; ui.draftSort = null; rerender(); return; }
     const ps = t.closest('[data-wl-prompt-save]');
     if (ps) {
@@ -192,8 +202,8 @@
   });
   function rowMenu(code, anchor) {
     const l = active(), g = group(l.id), extras = [];
-    if (g) extras.push({ label: g.pinned.includes(code) ? 'Unpin' : 'Pin to top', icon: g.pinned.includes(code) ? 'pin-off' : 'pin', run: () => { togglePin(g.id, code); rerender(); } },
-      { label: 'Remove from ' + g.name, icon: 'trash-2', run: () => { remove(g.id, code); rerender(); toast(`${code} removed from “${g.name}”.`); } });
+    if(g)extras.push({label:g.pinned.includes(code)?'Unpin':'Pin to top',icon:g.pinned.includes(code)?'pin-off':'pin',run:()=>{togglePin(g.id,code);rerender()}});
+    if(g||l.id==='all')extras.push({label:'Remove from '+l.name,icon:'trash-2',run:()=>{remove(l.id,code);rerender();toast(`${code} removed from “${l.name}”.`)}});
     extras.push({ label: 'Keystats', icon: 'gauge', run: () => keystats(code) });
     H.openMenu(code, anchor, extras);
   }

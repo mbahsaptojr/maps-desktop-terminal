@@ -157,28 +157,38 @@
   const specialEvents = { Suspended: ['MKNT'], UMA: [], Unsuspended: [], 'FCA Out': [] };
   const specialMembers = cat => Object.hasOwn(specialEvents,cat) ? stocks.filter(s=>specialEvents[cat].includes(s.code)) : stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
   // Illustrative badge values follow the supplied visual reference; board membership remains the existing demo sample.
-  function specialTags(s, cat) {
+  const dayTradeBadges={AADI:'4x',GOTO:'5x',WIFI:'2x'};
+  function specialTags(s, cat, badge=(value,kind)=>stockBadge(value,kind,cat+' '+value)) {
     const notation = ({GOTO:['N'],CBRE:['E','X'],GIAA:['E','X'],MENN:['S','Y','X'],LAPD:['E','X']})[s.code] || [['E'],['X'],['L'],['M']][H.hash(s.code)%4];
     let values,kind;
-    if(cat==='Day Trade'){values=['4x'];kind='leverage'}
-    else if(cat==='Trading Limit'){values=['35%'];kind='limit'}
+    if(cat==='Day Trade'){values=[dayTradeBadges[s.code]||'4x'];kind='leverage'}
+    else if(cat==='Trading Limit'){values=['TL'];kind='limit'}
     else if(cat==='Suspended'){values=['SUSPENDED'];kind='suspended'}
     else if(cat==='Unsuspended'){values=['UNSUSPENDED'];kind='resumed'}
     else if(cat==='FCA'||cat==='Notasi Khusus'){values=cat==='FCA'?[...new Set([...notation,'X'])]:notation;kind='notation'}
     else{values=[cat.toUpperCase()];kind='notation'}
-    return values.map(value=>stockBadge(value,kind,cat+' '+value)).join('');
+    return values.map(value=>badge(value,kind,cat)).join('');
   }
   function stockBadge(value,kind,label){
-    return `<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(label)}">${kind==='leverage'?icon('zap'):''}${esc(value)}</span>`;
+    return `<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(label)}">${['leverage','limit'].includes(kind)?icon('zap'):''}${esc(value)}</span>`;
   }
-  function issuerTags(s,categories=SPECIAL){const seen=new Set();return categories.filter(cat=>specialMembers(cat).some(row=>row.code===s.code)).flatMap(cat=>specialTags(s,cat).match(/<span[^>]*>.*?<\/span>/g)||[]).filter(tag=>{const label=tag.replace(/<[^>]*>/g,'');if(seen.has(label))return false;seen.add(label);return true}).join('')}
-  function watchlistTags(s){
-    if(specialEvents.Suspended.includes(s.code))return specialTags(s,'Suspended');
-    if(/\bcall (?:waran|warrant)\b/i.test(s.name))return stockBadge('C','call-warrant','Call warrant');
-    const leverage={AADI:'4x',WIFI:'2x'}[s.code];
-    if(leverage)return stockBadge(leverage,'leverage','Day trade '+leverage);
-    if(s.code==='ARTI')return stockBadge('!','notation','Special notation');
-    return issuerTags(s,['Day Trade','Trading Limit','FCA','Notasi Khusus']);
+  function issuerTags(s,categories=SPECIAL,renderBadge=(value,kind,cat)=>stockBadge(value,kind,cat+' '+value)){
+    const seen=new Set();
+    const uniqueBadge=(value,kind,cat)=>{
+      if(seen.has(value))return '';
+      seen.add(value);
+      return renderBadge(value,kind,cat);
+    };
+    return categories.filter(cat=>(cat==='Day Trade'&&Object.hasOwn(dayTradeBadges,s.code))||specialMembers(cat).some(row=>row.code===s.code))
+      .map(cat=>specialTags(s,cat,uniqueBadge)).join('');
+  }
+  function listNotationBadge(s){
+    const notation=window.MAPS_STOCK_DETAIL_TAGS?.notation.byCode[s.code];
+    return notation?stockBadge(notation.length===1?notation:'!','notation','Notasi Khusus: '+[...notation].join(', ')):'';
+  }
+  function listStockTags(s){
+    const warrant=/\bcall (?:waran|warrant)\b/i.test(s.name)?stockBadge('C','call-warrant','Call warrant'):'';
+    return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+warrant+listNotationBadge(s);
   }
   function specialRow(s,cat){const change=s.price-s.prev;return `<li data-hub-row="${s.code}">${symbolCell(s,'',specialTags(s,cat))}<span class="mk-board-quote"><strong>${fmt(s.price)}</strong><small class="${tone(change)}">${H.signed(change,0)} (${signedPct(pct(s))})</small></span></li>`}
   function discover() {
@@ -557,7 +567,7 @@
     document.querySelector(`[data-mk-move="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, watchlistTags, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, listStockTags, listNotationBadge, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

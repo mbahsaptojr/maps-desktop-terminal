@@ -58,7 +58,7 @@ body[data-theme=dark] .demo-login-page{
 .login-id-field{margin-bottom:20px}
 .login-id-field>label{display:block;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--login-text)}
 .login-input-wrap{display:flex;align-items:center;gap:12px;min-height:52px;border:1px solid var(--login-border);border-radius:9px;padding:0 14px;background:var(--login-card);transition:border-color 160ms,box-shadow 160ms}
-.login-input-wrap:focus-within{border-color:var(--login-button);box-shadow:0 0 0 3px color-mix(in srgb,var(--login-button) 12%,transparent)}
+
 .login-input-wrap:has([aria-invalid=true]){border-color:#d94a4a}
 .login-input-wrap>svg{width:18px;height:18px;flex:none;color:var(--login-muted)}
 .login-input-wrap>input{width:100%;min-width:0;padding:15px 0;background:transparent;border:0;border-radius:0;color:var(--login-text);font-size:14px;line-height:20px;outline:none;box-shadow:none}

@@ -75,3 +75,16 @@
 .sd-detail-content:has(>.ba-card),.sd-activity-content:has(>.ba-card){display:flex;flex-direction:column;overflow:hidden}.sd-detail-content>.sd-filters,.sd-detail-content>.sd-source,.sd-activity-content>.sd-filters{flex:none}.sd-detail-content>.ba-card,.sd-activity-content>.ba-card{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}.sd-page .ba-card>.ba-card-body{flex:1;min-height:0;overflow:auto}
 
 .sd-right :is(.sd-table-wrap,.table-wrap,.ba-table-wrap){overscroll-behavior-y:auto}
+
+.sd-clickable-tag{cursor:pointer;white-space:nowrap}
+.sd-clickable-tag:hover{box-shadow:0 0 0 1px currentColor}
+.sd-stock-types{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);border-radius:5px;padding:2px 3px}
+.sd-type-letter{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:3px;background:var(--subtle);color:var(--text);font-size:10px;font-weight:600}
+.sd-type-legend{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.sd-type-legend li{display:flex;gap:10px;align-items:flex-start}
+.sd-type-legend p{margin:4px 0;color:var(--secondary)}
+
+.sd-company-label{margin-top:3px;color:var(--secondary);font-size:12px}
+
+.sd-notation-legend li{align-items:center;justify-content:center;text-align:center}
+.sd-notation-legend p{margin:0}

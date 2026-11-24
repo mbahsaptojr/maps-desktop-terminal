@@ -85,7 +85,7 @@ node verify-global-markets.cjs
 
 ## Company logos
 
-Stock badges (watchlists, Markets, Broker Analysis, the quote header, search results and stock menus) show company logos from `TradingView_Indonesia_Logo_Emiten.csv`. The importer downloads each TradingView SVG once into `dist/assets/logos/`, so the app serves logos itself and makes no external requests. 836 of the 911 stocks have a logo. The others (including BACH, EMMI and MKNT, which have no logo in the CSV) keep the coloured ticker monogram, which also shows if an image fails to load. SVGs containing script or remote references are rejected. Logos are TradingView/issuer artwork, used here for prototype presentation only. Rebuild with:
+Stock badges use the [Figma Stock Code collection](https://www.figma.com/design/QFmBdNigHPaaGdey0gbJ3L/MAPS-Studio?node-id=63-705). The local PNGs in `dist/assets/stocks/figma/` cover 908 of the 911 tickers in the bundled IDX snapshot. DKHH, ELIT, and ERAL use the existing local TradingView SVGs. Tickers without a matching asset, or images that fail to load, use the ticker monogram. The Figma manifest in `dist/figma-stock-icons.js` records the source node for each of the 976 exported tickers.
 
 ```sh
 python3 tools/import-stock-logos.py --input "/path/to/TradingView_Indonesia_Logo_Emiten.csv"
