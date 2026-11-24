@@ -74,6 +74,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.locator('.sd-watchlist [data-wl-display]').count(),0);
  const spark=page.locator('.sd-watchlist [data-wl-row="BBCA"] .hub-spark');
  assert(await spark.isVisible());
+ const aligned=await page.locator('.sd-watchlist .wl-row').evaluateAll(rows=>{
+  const charts=rows.map(row=>row.querySelector('.hub-spark').getBoundingClientRect());
+  const prices=rows.map(row=>row.querySelector('.wl-px').getBoundingClientRect());
+  return rows.length>1&&charts.every(chart=>Math.abs(chart.left-charts[0].left)<1)
+   &&prices.every(price=>Math.abs(price.right-prices[0].right)<1)
+   &&charts.every((chart,i)=>Math.abs((chart.top+chart.bottom-prices[i].top-prices[i].bottom)/2)<1);
+ });
+ assert(aligned,'Watchlist charts and prices share aligned columns');
+
  const reference= spark.locator('.hub-spark-reference');
  assert.equal(await reference.getAttribute('y1'),await reference.getAttribute('y2'));
  const hideWatchlist=page.getByRole('button',{name:'Hide watchlist',exact:true});
@@ -204,6 +213,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   return {stable,newAtTop,noDuplicates};
  });
  assert.deepEqual(stream,{stable:true,newAtTop:true,noDuplicates:true});
+ const marketScroll=await page.evaluate(()=>{
+  const column=document.querySelector('.sd-right'),tape=MAPSLive.tape('BBCA'),original=tape.slice();
+  try{
+   tape.splice(2);
+   MAPSStockDetail.refreshMarketData();
+   const table=column.querySelector('[data-sd-tape] .sd-table-wrap');
+   column.scrollTop=300;
+   const before=column.scrollTop;
+   tape.unshift({...tape[0],id:'market-scroll-test'});
+   MAPSStockDetail.refreshMarketData();
+   return {before,after:column.scrollTop,tapeFits:table.scrollHeight<=table.clientHeight};
+  }finally{
+   tape.splice(0,tape.length,...original);
+   MAPSStockDetail.refreshMarketData();
+  }
+ });
+ assert(marketScroll.before>0&&marketScroll.tapeFits);
+ assert.equal(marketScroll.after,marketScroll.before,'New trades do not move the market column scroll');
+
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
  await page.setViewportSize({width:1600,height:1050});

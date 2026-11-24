@@ -148,7 +148,7 @@
 
   // Tape entries are immutable. Reuse their nodes while inserting new trades
   // and dropping the oldest entries outside each view's history window.
-  function syncTape(host, html) {
+  function syncTape(host, html, boundary) {
     if (!host || document.querySelector('.wm-dragging')) return;
     const range = document.createRange();
     range.selectNodeContents(host);
@@ -159,11 +159,11 @@
     const existing = new Map(current.map(row => [row.dataset.tradeId, row]));
     const wanted = new Set(next.map(row => row.dataset.tradeId));
     let scroller = host.parentElement;
-    while (scroller && scroller.id !== 'workspace' &&
+    while (scroller && scroller !== boundary && scroller.id !== 'workspace' &&
       (!/auto|scroll/.test(getComputedStyle(scroller).overflowY) || scroller.scrollHeight <= scroller.clientHeight)) {
       scroller = scroller.parentElement;
     }
-    if (scroller?.id === 'workspace') scroller = null;
+    if (scroller === boundary || scroller?.id === 'workspace') scroller = null;
     const anchor = scroller?.scrollTop > 0 ? current.find(row =>
       wanted.has(row.dataset.tradeId) && row.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top
     ) : null;
