@@ -86,5 +86,7 @@
 
 .sd-company-label{margin-top:3px;color:var(--secondary);font-size:12px}
 
-.sd-notation-legend li{align-items:center;justify-content:center;text-align:center}
+.sd-notation-legend li{align-items:center;text-align:left}
 .sd-notation-legend p{margin:0}
+.sd-notation-legend .mk-board-tag{width:16px;height:16px;padding:0}
+.modal:has(.sd-notation-legend) .modal-header [data-action="close"]:focus-visible{outline:none;background:var(--subtle)}
