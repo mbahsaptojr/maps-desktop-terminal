@@ -87,10 +87,10 @@
   P:'Tidak memenuhi persyaratan minimum saham beredar publik (free float).'
  };
  const stockTypes={
-  S:['Sharia','Tercantum dalam Daftar Efek Syariah OJK.'],
-  M:['Margin','Tercantum pada daftar saham margin Ajaib Sekuritas. Ketersediaan mengikuti broker dan akun.'],
-  D:['Day Trade','Konstituen LQ45. Mirae menggunakan daftar ini sebagai acuan akun Day Trade.'],
-  A:['Accelerate','Penanda harga acuan di bawah Rp50 sesuai referensi tampilan.']
+  S:['Sharia','Stocks that can only be purchased with Sharia or Regular accounts.'],
+  M:['Margin','Stocks that can only be purchased with Margin or Regular accounts.'],
+  D:['Day Trade','Stocks that can only be purchased with Day Trade or Regular accounts.'],
+  A:['Accelerate','Stocks priced below Rp50 that can only be purchased with a Regular account.']
  };
  function typesFor(s){
   return Object.keys(stockTypes).filter(code=>code==='A'?(s.livePivot??s.price)>0&&(s.livePivot??s.price)<50:tagData[code].codes.includes(s.code));
