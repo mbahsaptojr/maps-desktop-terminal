@@ -159,7 +159,11 @@
     const existing = new Map(current.map(row => [row.dataset.tradeId, row]));
     const wanted = new Set(next.map(row => row.dataset.tradeId));
     let scroller = host.parentElement;
-    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    while (scroller && scroller.id !== 'workspace' &&
+      (!/auto|scroll/.test(getComputedStyle(scroller).overflowY) || scroller.scrollHeight <= scroller.clientHeight)) {
+      scroller = scroller.parentElement;
+    }
+    if (scroller?.id === 'workspace') scroller = null;
     const anchor = scroller?.scrollTop > 0 ? current.find(row =>
       wanted.has(row.dataset.tradeId) && row.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top
     ) : null;

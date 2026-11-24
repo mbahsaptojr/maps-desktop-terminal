@@ -4,6 +4,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const context=await browser.newContext({viewport:{width:1600,height:1050},reducedMotion:'reduce'});await context.addInitScript(()=>sessionStorage.setItem('maps-demo-login-v1','1'));
  const mock=route=>route.fulfill({contentType:'application/javascript',body:`{const f=document.createElement('iframe');f.srcdoc='<html><body>TradingView fixture</body></html>';document.currentScript.parentElement.querySelector('.tradingview-widget-container__widget').appendChild(f)}`});await context.route('https://s3.tradingview.com/**',mock);
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await authenticate(context);await page.goto('http://127.0.0.1:4173');await page.locator('[data-page=trading]').click();
+ const classicScroll=await page.evaluate(()=>{
+  const workspace=document.querySelector('#workspace');
+  workspace.scrollTop=260;
+  const expected=workspace.scrollTop;
+  const tape=workspace.querySelector('[data-widget-type="market-tape"] tbody');
+  const current=[...tape.children];
+  // A tape update may adjust the tape's own viewport, never the workspace.
+  current.forEach((row,i)=>row.dataset.tradeId='original-'+i);
+  const next='<tr data-trade-id="test-scroll"><td>New trade</td></tr>'+tape.innerHTML;
+  MAPSLive.syncTape(tape,next);
+  const afterTape=workspace.scrollTop;
+  render();
+  return {expected,afterTape,afterRender:document.querySelector('#workspace').scrollTop};
+ });
+ assert(classicScroll.expected>0,'Classic has a scrollable workspace');
+ assert.equal(classicScroll.afterTape,classicScroll.expected);
+ assert.equal(classicScroll.afterRender,classicScroll.expected);
+ for(const type of ['orderbook','ticket']){
+  const widget=page.locator(`[data-widget-type="${type}"]`).first();
+  await widget.locator('[data-wm-search]').click();
+  const query=widget.getByRole('combobox',{name:/stock search/});
+  assert.equal((await query.inputValue()).length,4);
+  assert(await query.evaluate(input=>{
+   const style=getComputedStyle(input);
+   const measure=document.createElement('canvas').getContext('2d');
+   measure.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+   return input.clientWidth>=Math.ceil(measure.measureText(input.value).width)
+    && input.getBoundingClientRect().right<=input.closest('.wm-widget-header').getBoundingClientRect().right;
+  }),type+' fits the full four-character ticker without clipping');
+  await query.press('Escape');
+ }
  const initiallyActive=page.locator('.wm-widget.wm-keyboard-active');
  assert.equal(await initiallyActive.evaluate(el=>getComputedStyle(el).outlineStyle),'none','The default active panel has no visible outline when a workspace opens');
  const bookWidget=page.locator('[data-widget-type="orderbook"]').first();
@@ -53,6 +84,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await stockSearch.fill(newCode);
  await page.locator(`[data-wl-add="${newCode}"]`).click();
  assert(await page.evaluate(code=>MAPSWatchlists.codesFor('all').includes(code)&&MAPSWatchlists.codesFor(MAPSWatchlists.DEFAULT).includes(code),newCode));
+ assert.equal(await page.getByRole('button',{name:'Close search'}).locator('svg.lucide-x').count(),1);
  await page.getByRole('button',{name:'Close search'}).click();
  await page.evaluate(code=>MAPSWatchlists.add('banks',code),newCode);
  await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).click({button:'right'});
@@ -222,6 +254,48 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>MAPSStockDetail.open('TAYS'));
  assert.equal(await issuer.locator('[data-sd-stock-types]').count(),0);
 
+ await page.evaluate(()=>MAPSStockDetail.open('BBCA'));
+ await issuer.getByRole('button',{name:'Sector Banking',exact:true}).click();
+ const sectorDrawer=page.getByRole('dialog',{name:'Banking',exact:true});
+ assert(await sectorDrawer.evaluate(el=>el.classList.contains('ma-drawer')));
+ const bankingCodes=await page.evaluate(()=>stocks.filter(s=>s.sector==='Banking').map(s=>s.code).sort((a,b)=>a.localeCompare(b)));
+ const drawerCodes=await sectorDrawer.locator('[data-detail-stock]').evaluateAll(rows=>rows.map(row=>row.dataset.detailStock));
+ assert.deepEqual(drawerCodes,bankingCodes);
+ assert.equal(await sectorDrawer.locator('[aria-current=true]').getAttribute('data-detail-stock'),'BBCA');
+ assert.equal(await sectorDrawer.locator('.sd-sector-count').textContent(),bankingCodes.length+' stocks');
+ const sectorSearch=sectorDrawer.getByRole('searchbox',{name:'Search sector stocks'});
+ const fixedSectorHeader=await sectorDrawer.evaluate(drawer=>{
+  const query=drawer.querySelector('[data-sd-sector-query]'),count=drawer.querySelector('.sd-sector-count');
+  const results=drawer.querySelector('.sd-sector-results');
+  const headerTop=[query.getBoundingClientRect().top,count.getBoundingClientRect().top];
+  results.scrollTop=200;
+  return results.scrollTop>0&&query.getBoundingClientRect().top===headerTop[0]&&count.getBoundingClientRect().top===headerTop[1];
+ });
+ assert(fixedSectorHeader,'Sector search and count stay visible while the stock list scrolls');
+
+ await sectorSearch.fill('zz-no-result');
+ assert(await sectorDrawer.getByText('No matching stocks').isVisible());
+ const clearSector=sectorDrawer.getByRole('button',{name:'Clear sector search'});
+ assert.equal(await clearSector.locator('svg.lucide-circle-x').count(),1);
+ await clearSector.click();
+ assert.equal(await sectorSearch.inputValue(),'');
+ assert.equal(await clearSector.count(),0);
+ await sectorSearch.fill('BMRI');
+ assert.deepEqual(await sectorDrawer.locator('.sd-sector-stocks li:visible button').evaluateAll(rows=>rows.map(row=>row.dataset.detailStock)),['BMRI']);
+ await sectorDrawer.locator('[data-detail-stock=BMRI]').click();
+ assert.equal(await sectorDrawer.count(),0);
+ assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BMRI');
+ await page.locator('.global-search').click();
+ const globalQuery=page.getByRole('combobox',{name:'Search symbol or company'});
+ const clearGlobal=page.getByRole('button',{name:'Clear stock search'});
+ assert.equal(await clearGlobal.isVisible(),false);
+ await globalQuery.fill('BBCA');
+ assert.equal(await clearGlobal.isVisible(),true);
+ await clearGlobal.click();
+ assert.equal(await globalQuery.inputValue(),'');
+ assert.equal(await clearGlobal.isVisible(),false);
+ assert.equal(await page.getByText('Recent Search',{exact:true}).isVisible(),true);
+ await globalQuery.press('Escape');
  const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto('http://127.0.0.1:4173/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
  console.log('Passed detail routing, detail, market and account tabs, fixed desktop layout, standalone running trade, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

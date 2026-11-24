@@ -90,3 +90,20 @@
 .sd-notation-legend p{margin:0}
 .sd-notation-legend .mk-board-tag{width:16px;height:16px;padding:0}
 .modal:has(.sd-notation-legend) .modal-header [data-action="close"]:focus-visible{outline:none;background:var(--subtle)}
+
+.sd-sector-stocks{list-style:none;padding:0;margin:0}
+.sd-sector-stock.stock-row{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 8px}
+.sd-sector-stock:hover,.sd-sector-stock[aria-current="true"]{background:var(--subtle)}
+.sd-sector-stock .stock-code{display:flex;align-items:center;gap:8px;min-width:0}
+.sd-sector-stock .stock-code>span{min-width:0}
+.sd-sector-stock .stock-code small{max-width:none}
+
+.sd-sector-count{margin:0 0 12px;color:var(--secondary);font-size:12px}
+.sd-sector-search{margin-bottom:8px}
+[data-sd-sector-clear][hidden]{display:none}
+.sd-sector-empty{padding:18px 0;text-align:center}
+
+.ma-drawer:has([data-sd-sector-directory]) .modal-body{display:flex;min-height:0;overflow:hidden}
+[data-sd-sector-directory]{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column}
+[data-sd-sector-directory]>.sd-sector-search{flex:none}
+.sd-sector-results{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}

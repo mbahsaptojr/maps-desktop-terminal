@@ -96,7 +96,6 @@
   return Object.keys(stockTypes).filter(code=>code==='A'?(s.livePivot??s.price)>0&&(s.livePivot??s.price)<50:tagData[code].codes.includes(s.code));
  }
  const issuerTagInfo={
-  'Sector': ['Sektor', 'Sektor usaha yang tercatat di data saham MAPS.'],
   'Day Trade': ['Day Trade', 'Pengali Day Trade pada data demo MAPS.'],
   'Trading Limit': ['Trading Limit', 'Penanda Trading Limit pada data demo MAPS.'],
   'UMA': ['Unusual Market Activity', 'Penanda aktivitas pasar yang tidak biasa.'],
@@ -111,6 +110,22 @@
   return `${infoTag(s.sector||'Equity','sector','Sector')}${issuer}
    ${letters.length?`<button type="button" class="mk-board-tag notation sd-clickable-tag" data-sd-notation aria-haspopup="dialog" aria-label="Notasi Khusus ${letters.join(', ')}">${letters.join(' • ')}</button>`:''}
    ${types.length?`<button type="button" class="sd-stock-types sd-clickable-tag" data-sd-stock-types aria-haspopup="dialog" aria-label="Stock Type: ${types.map(code=>stockTypes[code][0]).join(', ')}">${types.map(code=>`<span class="sd-type-letter" title="${stockTypes[code][0]}">${code}</span>`).join('')}</button>`:''}`;
+ }
+ function openSector(){
+  const selected=by(ui.code),sector=selected.sector||'Equity';
+  const members=stocks.filter(s=>(s.sector||'Equity')===sector).sort((a,b)=>a.code.localeCompare(b.code));
+  const rows=members.map(s=>`<li><button type="button" class="stock-row sd-sector-stock" data-detail-stock="${s.code}" ${s.code===selected.code?'aria-current="true"':''}>
+   <span class="stock-code">${H.logo(s)}<span><strong>${s.code}</strong><small title="${esc(s.name)}">${esc(s.name)}</small></span></span>
+   <span class="wl-px"><b data-live-px="${s.code}">${fmt(s.price)}</b><small class="${H.tone(pct(s))}" data-live-chg="${s.code}">${H.signedPct(pct(s))}</small></span>
+  </button></li>`).join('');
+  portfolioDrawer(esc(sector),`<div data-sd-sector-directory>
+   <p class="sd-sector-count">${fmt(members.length)} ${members.length===1?'stock':'stocks'}</p>
+   <div class="wl-search-field sd-sector-search">${icon('search')}<input type="search" data-sd-sector-query aria-label="Search sector stocks" placeholder="Search ticker or company"><button type="button" class="icon-btn small" data-sd-sector-clear aria-label="Clear sector search" hidden>${icon('circle-x')}</button></div>
+   <div class="sd-sector-results">
+    <ul class="sd-sector-stocks" aria-label="Saham sektor ${esc(sector)}">${rows}</ul>
+    <p class="sd-sector-empty muted" data-sd-sector-empty hidden>No matching stocks</p>
+   </div>
+  </div>`);
  }
  function openNotation(){
   const {byCode}=tagData.notation;
@@ -128,6 +143,11 @@
  function page(){const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);return `<div class="sd-page" data-sd-page data-detail-code="${s.code}"><header class="sd-heading"><div class="sd-stock-title">${H.logo(s)}<div><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div><div class="sd-company-label">${esc(s.name)}</div></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></header><div class="sd-grid ${ui.accountHidden?'sd-account-hidden':''} ${ui.hidden?'sd-list-hidden':''}"><aside class="sd-watchlist" aria-label="Stock watchlist">${MAPSWatchlists.panel(ui.code)}<button class="sd-hide-list" data-sd-hide>${icon('panel-left-close')}Hide watchlist</button></aside><div class="sd-center"><section class="panel sd-detail-panel" aria-label="Issuer details">${tabbar('Details',tabs,ui.tab)}<div class="sd-detail-content ${ui.tab==='Chart'?'is-chart':''}" role="tabpanel" aria-label="${ui.tab}" data-keep-scroll="sd-detail-${ui.tab}" data-fund-code="${ui.code}">${ui.hidden?'<button class="btn small sd-show-list" data-sd-hide>Show watchlist</button>':''}${detailContent()}</div></section><div class="sd-account-rail"><button type="button" class="sd-account-toggle" data-sd-account-toggle aria-controls="sd-account-card" aria-expanded="${!ui.accountHidden}" aria-label="${ui.accountHidden?'Show':'Hide'} Assets, Orders and History" title="${ui.accountHidden?'Show':'Hide'} Assets, Orders and History">${icon(ui.accountHidden?'chevron-up':'chevron-down')}</button></div><section id="sd-account-card" class="panel sd-account" ${ui.accountHidden?'hidden':''} aria-label="Account activity">${tabbar('Account',['Assets','Orders','History'],ui.account)}<div class="sd-account-content" data-keep-scroll="sd-account-${ui.account}">${account()}</div></section></div><aside class="sd-right" aria-label="Market cards" tabindex="0" data-keep-scroll="sd-market-cards"><section class="panel sd-book-panel">${tabbar('Market',['Orderbook','Order Queue','Done Details','Trade Book'],ui.book)}<div class="sd-market-content${ui.book==='Orderbook'?' is-orderbook':''}" data-sd-market data-keep-scroll="sd-book-${ui.book}">${ui.book==='Orderbook'?book():ui.book==='Order Queue'?queue():ui.book==='Done Details'?tapeTable(true):tradebook()}</div></section><section class="panel sd-activity-panel" aria-labelledby="sd-running-title"><div class="panel-header sd-tabbar"><h2 id="sd-running-title" class="panel-title">Running Trade</h2></div><div class="sd-activity-content">${runningTrade()}</div></section>${brokerCards.map(brokerCard).join('')}</aside></div></div>`}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.detailStock){e.preventDefault();e.stopImmediatePropagation();open(d.detailStock);return}
+  if(d.sdSectorClear!==undefined){
+   const query=b.parentElement.querySelector('[data-sd-sector-query]');
+   query.value='';query.focus();query.dispatchEvent(new Event('input',{bubbles:true}));return;
+  }
+  if(d.sdIssuerTag==='Sector'){openSector();return}
   if(d.sdIssuerTag){
    const [title,description]=issuerTagInfo[d.sdIssuerTag];
    modal(title+' · '+ui.code,`<p><strong>${esc(b.textContent.trim())}</strong></p><p>${esc(description)}</p>`);return;
@@ -149,6 +169,19 @@
   if(d.sdAlert!==undefined){modal('Price alert · '+ui.code,`<p class="tiny muted">Local reminder only · no live monitoring.</p><div class="form-field"><label for="sd-alert-price">Target price · IDR</label><input id="sd-alert-price" type="number" min="1" value="${by(ui.code).price}"></div>`,`<button class="btn primary" data-sd-alert-save>Save alert</button>`);return}
   if(d.sdAlertSave!==undefined){const price=Number(document.querySelector('#sd-alert-price').value);if(!(price>0)){toast('Enter a positive price');return}state.alerts.push({code:ui.code,price});closeModal();toast('Local price alert saved');return}
   if(d.sdArticle){const a=MAPS_NEWS_ARTICLES.find(a=>a.id===d.sdArticle);if(a)modal(a.title,`<span class="tag demo">FICTIONAL ARTICLE</span>${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}`,btn('Close','close',''));return} 
+ });
+ document.addEventListener('input',e=>{
+  if(!e.target.matches('[data-sd-sector-query]'))return;
+  const directory=e.target.closest('[data-sd-sector-directory]'),query=e.target.value.trim().toLowerCase();
+  directory.querySelector('[data-sd-sector-clear]').hidden=!e.target.value;
+  let visible=0;
+  for(const row of directory.querySelectorAll('.sd-sector-stocks li')){
+   const stock=by(row.querySelector('[data-detail-stock]').dataset.detailStock);
+   row.hidden=!stock.code.toLowerCase().includes(query)&&!stock.name.toLowerCase().includes(query);
+   if(!row.hidden)visible++;
+  }
+  directory.querySelector('[data-sd-sector-empty]').hidden=visible>0;
+  directory.querySelector('.sd-sector-results').scrollTop=0;
  });
  document.addEventListener('change',e=>{if(e.target.dataset.sdFilter){ui[e.target.dataset.sdFilter]=e.target.value;H.rerender()}});
  document.addEventListener('click',e=>{const target=e.target.closest('[data-news-stock],[data-discovery-stock],[data-detail-stock]');if(target){const code=target.dataset.newsStock||target.dataset.discoveryStock||target.dataset.detailStock;e.preventDefault();e.stopImmediatePropagation();open(code);return}const frame=e.target.closest('[data-analysis-widget="stock-detail-analysis"][data-analysis-frame]');if(frame){e.preventDefault();e.stopImmediatePropagation();ui.analysis=frame.dataset.analysisFrame;H.rerender();return}const nav=e.target.closest('[data-page]');if(nav&&state.page==='watchlist'&&nav.dataset.page!=='watchlist'&&location.hash.startsWith('#watchlist'))history.pushState({mapsPage:nav.dataset.page},'',location.pathname+location.search)},true);

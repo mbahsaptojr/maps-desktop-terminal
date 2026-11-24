@@ -87,12 +87,12 @@ function render(){
  window.MAPSTradingView?.beforeRender();
  document.body.dataset.theme=state.theme;app.innerHTML=shell();icons();bindChart();
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
+ window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
  const next=document.getElementById('workspace');
  if(scroll&&next.querySelector('[data-workspace-id]')?.dataset.workspaceId===scroll.id){
-  next.scrollTo({top:scroll.top,left:scroll.left});
+  next.scrollTo({top:scroll.top,left:scroll.left,behavior:'instant'});
   for(const [id,top] of scroll.panels){const panel=next.querySelector(`[data-widget-id="${id}"]`);const body=panel&&panelScrollBody(panel);if(body)body.scrollTop=top}
  }
- window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
 }
 function sessionInfo(date=new Date()){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));const sec=Number(parts.hour)*3600+Number(parts.minute)*60+Number(parts.second),fri=parts.weekday==='Fri',weekend=['Sat','Sun'].includes(parts.weekday),breakAt=fri?41400:43200,resume=fri?50400:48600;let label='Session Closed',phase='Outside trading hours',next='Next weekday · 08:45 WIB',tone='closed';if(!weekend){if(sec<31500)next='Pre-open · 08:45 WIB';else if(sec<32400){label='Session Open';phase='Pre-opening';next='Session I · 09:00 WIB';tone='open'}else if(sec<breakAt){label='Session Open';phase='Session I';next='Break · '+(fri?'11:30':'12:00')+' WIB';tone='open'}else if(sec<resume){label='Session Break';phase='Midday break';next='Resumes · '+(fri?'14:00':'13:30')+' WIB';tone='break'}else if(sec<57000){label='Session Open';phase='Session II';next='Pre-close · 15:50 WIB';tone='open'}else if(sec<57720){label='Session Open';phase='Closing auction';next='Post-close · 16:02 WIB';tone='open'}else if(sec<58500){label='Session Open';phase='Post-closing';next='Closes · 16:15 WIB';tone='open'}}return {label,phase,next,tone,clock:parts.hour+':'+parts.minute+':'+parts.second+' WIB',weekday:parts.weekday}}
 function footerSessionInfo(date=new Date()){

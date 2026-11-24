@@ -1201,9 +1201,9 @@ body[data-theme=light] .mk-board-tag.leverage{color:#6350c5}body[data-theme=ligh
 
 .wl-search-field{display:flex;align-items:center;flex:1;min-width:0;gap:6px;padding:0 6px;background:var(--subtle);border-radius:8px}
 .wl-search-field>svg{width:14px;height:14px;flex:none;color:var(--secondary)}
-.wl-search .wl-search-field input{flex:1;min-width:0;height:32px;padding:0;background:transparent;border:0;outline:none;box-shadow:none}
-.wl-search input::-webkit-search-cancel-button{display:none}
-.wl-search [data-wl-clear],.wl-search [data-wl-close]{color:var(--secondary);flex:none}
+.wl-search-field input{flex:1;min-width:0;height:32px;padding:0;background:transparent;border:0;outline:none;box-shadow:none}
+.wl-search-field input::-webkit-search-cancel-button{display:none}
+.wl-search-field .icon-btn,.wl-search [data-wl-close]{color:var(--secondary);flex:none}
 .wl-search-empty{min-height:132px;display:grid;place-items:center;text-align:center}
 
 :is(.wl-row,.holding-symbol) .mk-board-tag.notation{width:16px;height:16px;padding:0}
