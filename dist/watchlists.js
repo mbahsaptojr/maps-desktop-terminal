@@ -18,7 +18,7 @@
     let legacy = null;
     try { legacy = JSON.parse(localStorage.getItem('maps-watch-codes') || 'null'); } catch { /* ignore */ }
     data = {
-      active: DEFAULT, display: 'Simple',
+      active: DEFAULT,
       groups: [
         { id: DEFAULT, name: 'My watchlist', favorite: true, codes: Array.isArray(legacy) ? legacy : stocks.slice(0, 8).map(s => s.code), pinned: [], sort: { by: 'Alphabetical', dir: 'Ascending', custom: true } },
         { id: 'banks', name: 'Banks', favorite: false, codes: stocks.filter(s => s.sector === 'Banking').map(s => s.code), pinned: [], sort: { by: 'Price Change (%)', dir: 'Descending' } }
@@ -113,9 +113,14 @@
       ${ui.adding ? `<form class="wl-add-form" data-wl-create><input name="name" placeholder="Watchlist Name" maxlength="${MAX_NAME}" aria-label="Watchlist Name" required><button class="btn small primary">Save</button></form>` : `<button class="btn small wl-add-btn" data-wl-adding>${icon('plus')}Add Watchlist</button>`}</div>`;
   }
   function sortMenu(l) {
-    const g = group(l.id); if (!g) return `<div class="wl-pop">${H.empty('Sorting is fixed for this view')}</div>`;
-    const d = ui.draftSort || { ...g.sort };
-    return `<div class="wl-pop" role="dialog" aria-label="Sort watchlist"><strong class="wl-pop-title">Sort by</strong><div class="wl-sort-list">${SORTS.map(x => `<label><input type="radio" name="wl-sort" value="${x}" ${d.by === x ? 'checked' : ''} data-wl-draft="by">${x}</label>`).join('')}</div><div class="hub-row wl-sort-dir">${['Ascending', 'Descending'].map(x => `<label class="chip-radio"><input type="radio" name="wl-dir" value="${x}" ${d.dir === x ? 'checked' : ''} data-wl-draft="dir">${x}</label>`).join('')}</div><button class="btn small primary" data-wl-sort-save>Save</button><p class="hub-note">Saved for “${esc(g.name)}”. Pinned stocks stay on top.</p></div>`;
+    const g=group(l.id);if(!g)return '';
+    const draft=ui.draftSort||g.sort;
+    const options=(values,selected)=>values.map(value=>`<option ${value===selected?'selected':''}>${esc(value)}</option>`).join('');
+    return `<div class="wl-pop wl-sort" role="dialog" aria-label="Sort watchlist">
+      <label>Sort by<select data-wl-draft="by">${options(SORTS,draft.by)}</select></label>
+      <label>Order<select data-wl-draft="dir">${options(['Ascending','Descending'],draft.dir)}</select></label>
+      <button class="btn small primary" data-wl-sort-save>Save</button>
+    </div>`;
   }
   function addMenu(l) {
     const q=ui.q.trim().toLowerCase(), all=l.id==='all', g=group(all?DEFAULT:l.id);
@@ -131,15 +136,15 @@
     </div>`;
   }
   function panel(selectedCode=state.stock) {
-    const l = active(), rows = sorted(l), g = group(l.id), complete = data.display === 'Complete';
+    const l = active(), rows = sorted(l), g = group(l.id);
     const sortLabel = g ? (g.sort.custom && g.sort.by === 'Alphabetical' && g.id === DEFAULT ? 'Added order' : g.sort.by + (g.sort.dir === 'Descending' ? ' ↓' : ' ↑')) : 'Fixed';
     const head = `<div class="wl-bar"><button class="wl-group-btn" data-wl-menu="groups" aria-expanded="${ui.menu === 'groups'}">${esc(l.name)} <small>${l.codes.length}</small>${icon('chevron-down')}</button><div class="grow"></div>
-      <button class="icon-btn small" data-wl-menu="add" aria-label="Add stock" title="Add New">${icon('plus')}</button><button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}">${icon('arrow-up-down')}</button><button class="icon-btn small ${complete ? 'is-on' : ''}" data-wl-display aria-pressed="${complete}" aria-label="Display mode: ${data.display}" title="Display Mode: ${data.display}">${icon(complete ? 'rows-3' : 'rows-2')}</button></div>`;
+      <button class="icon-btn small" data-wl-menu="add" aria-label="Add stock" title="Add New">${icon('plus')}</button><button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
     const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : ui.menu === 'add' ? addMenu(l) : '';
     const body = rows.length ? rows.map(s => {
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
       const tags = window.MAPSMarkets?.listStockTags(s) || '';
-      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''} ${complete ? 'complete' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small>${complete ? `<small>Vol ${esc(s.volume)} · Val ${esc(s.value)}</small>` : ''}</span></span>${complete ? H.sparkline(H.closes(s.code).slice(-20), { w: 54, h: 20 }) : ''}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
+      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
     }).join('') : `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${l.id === 'portfolio' ? 'Holdings appear here after your first buy.' : 'Add your favorite stocks and monitor them here.'}</span>${g ? `<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>` : ''}</div>`;
     return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
@@ -168,7 +173,6 @@
     const dc = t.closest('[data-wl-delete-confirm]');
     if (dc) { const g = group(dc.dataset.wlDeleteConfirm); data.groups = data.groups.filter(x => x.id !== g.id); if (data.active === g.id) data.active = DEFAULT; save(); closeModal(); rerender(); toast(`Deleted “${g.name}”.`); return; }
     if (t.closest('[data-wl-adding]')) { ui.adding = true; rerender(); document.querySelector('[data-wl-create] input')?.focus(); return; }
-    if (t.closest('[data-wl-display]')) { data.display = data.display === 'Simple' ? 'Complete' : 'Simple'; save(); rerender(); return; }
     if (t.closest('[data-wl-clear]')) { ui.q=''; rerender(); document.getElementById('wl-q')?.focus(); return; }
     if (t.closest('[data-wl-close]')) { ui.menu=''; rerender(); document.querySelector('[data-wl-menu="add"]')?.focus(); return; }
     const ad = t.closest('[data-wl-add]');

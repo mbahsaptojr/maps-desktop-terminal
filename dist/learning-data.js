@@ -55,7 +55,7 @@
     t('watchlists', 'workspace', 'Watchlists and market widgets', 'Groups, favorites, sorting, stock actions and transaction tapes.', 'watchlist', 'workspace', [
       s('Watchlist groups', 'Choose a custom watchlist, all stocks, or portfolio holdings. Custom groups support create, rename, favorite and delete.', '[data-wl-menu="groups"]', click('[data-wl-menu="groups"]')),
       s('Add stocks', 'The Add stock control searches the local stock universe. Add or remove symbols in a custom list; virtual lists cannot be edited.', '[data-wl-menu="add"]', click('[data-wl-menu="add"]')),
-      s('Sort and display', 'Sort stocks by the available metrics and direction; pinned stocks stay on top. Switch between compact and complete display.', '[data-wl-menu="sort"], [data-wl-display]', click('[data-wl-menu="sort"], [data-wl-display]')),
+      s('Sort watchlist', 'Sort stocks by the available metrics and direction. Pinned stocks stay on top.', '[data-wl-menu="sort"]', click('[data-wl-menu="sort"]')),
       s('Stock actions', 'Select a stock to open its issuer detail page. Right-click a watchlist stock for actions such as pinning, analysis and trading.', '[data-wl-row]', click('[data-wl-row]')),
       s('Market widgets', 'Market movers ranks the sample universe. Running trade follows its selected stock; Market running trade covers multiple stocks and can filter Buy or Sell.', '[data-widget-type="movers"], [data-widget-type="running"], [data-widget-type="market-tape"]', null, {page:'trading'})
     ]),

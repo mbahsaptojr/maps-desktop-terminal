@@ -508,3 +508,19 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  .ma-drawer{animation:portfolio-drawer-in .18s ease-out}
  @keyframes portfolio-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 }
+
+/* Keep the form above its independently scrolling price ladder. */
+#ft-dock .ft-dock .ft-quick-order{max-height:none;overflow:visible}
+@media(max-height:720px){
+ #ft-dock .ft-dock .ft-quick-order{padding:8px}
+ #ft-dock .ft-dock .ft-trading-balance{flex-direction:row;justify-content:space-between;align-items:baseline;flex-wrap:wrap;padding-bottom:5px;margin-bottom:6px}
+ #ft-dock .ft-dock .ft-quick-fields{gap:5px}
+ #ft-dock .ft-dock .ft-quick-fields input{height:28px;padding-block:3px}
+ #ft-dock .ft-dock .ft-quick-total output{padding-block:5px}
+ #ft-dock .ft-dock .ft-quick-max .btn{min-height:28px;padding-block:3px}
+ #ft-dock .ft-dock .ft-quick-shortcuts{margin-top:5px;min-height:30px}
+ #ft-dock .ft-dock .ft-quick-shortcuts .btn,#ft-dock .ft-dock .ft-quick-shortcuts .icon-btn{height:28px;min-height:28px;padding-block:3px}
+}
+@media(max-height:430px){
+ #ft-dock .ft-dock .ft-quick-order{max-height:50%;overflow:auto}
+}

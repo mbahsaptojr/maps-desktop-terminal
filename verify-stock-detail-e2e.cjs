@@ -71,10 +71,41 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await details.getByRole('tab',{name:'Financial',exact:true}).click();await page.locator('[data-report-kind="balance"]').click();await page.locator('[data-report-frequency="quarterly"]').click();assert.match(await page.locator('.sd-detail-content').innerText(),/Neraca/);assert.deepEqual(await workspace(),baseline,'Report filters do not dirty workspace');
  await details.getByRole('tab',{name:'Chart',exact:true}).click();assert(await frame.evaluate(el=>el.isConnected),'Chart frame is retained between tabs');assert.equal(await page.locator('[data-sd-frame="1W"]').getAttribute('aria-pressed'),'true');
  for(const group of [{name:'Market',tabs:['Order Queue','Done Details','Trade Book','Orderbook']},{name:'Account',tabs:['Orders','History','Assets']}])for(const tab of group.tabs)await page.getByRole('tablist',{name:group.name,exact:true}).getByRole('tab',{name:tab,exact:true}).click();
+ assert.equal(await page.locator('.sd-watchlist [data-wl-display]').count(),0);
+ const spark=page.locator('.sd-watchlist [data-wl-row="BBCA"] .hub-spark');
+ assert(await spark.isVisible());
+ const reference= spark.locator('.hub-spark-reference');
+ assert.equal(await reference.getAttribute('y1'),await reference.getAttribute('y2'));
+ const hideWatchlist=page.getByRole('button',{name:'Hide watchlist',exact:true});
+ const hidePosition=await hideWatchlist.boundingBox(),listPosition=await page.locator('#sd-watchlist-panel').boundingBox();
+ assert(Math.abs(hidePosition.x+hidePosition.width/2-listPosition.x)<2);
+ assert(Math.abs((hidePosition.y+hidePosition.height/2)-(listPosition.y+listPosition.height/2))<2);
+ await hideWatchlist.click();
+ const showWatchlist=page.getByRole('button',{name:'Show watchlist',exact:true});
+ assert.equal(await showWatchlist.getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('#sd-watchlist-panel').isVisible(),false);
+ await showWatchlist.click();
+ assert.equal(await hideWatchlist.getAttribute('aria-expanded'),'true');
+ await page.locator('.sd-watchlist [data-wl-menu="groups"]').click();
+ await page.locator('.sd-watchlist [data-wl-pick="default"]').click();
+ const sortControl=page.locator('.sd-watchlist [data-wl-menu="sort"]');
+ await sortControl.click();
+ const sortMenu=page.getByRole('dialog',{name:'Sort watchlist'});
+ await sortMenu.getByRole('combobox',{name:'Sort by'}).selectOption('Volume');
+ await sortMenu.getByRole('combobox',{name:'Order'}).selectOption('Descending');
+ await sortMenu.getByRole('button',{name:'Save',exact:true}).click();
+ assert.equal(await sortControl.getAttribute('aria-label'),'Sort: Volume ↓');
  await page.locator('.sd-watchlist [data-wl-menu="groups"]').click();
  await page.locator('.sd-watchlist [data-wl-pick="all"]').click();
  await page.locator('.sd-watchlist [data-wl-menu="add"]').click();
  const stockSearch=page.getByRole('searchbox',{name:'Search Stocks'});
+ assert(await stockSearch.evaluate(input=>{
+  const popup=input.closest('.wl-search'),results=popup.querySelector('ul');
+  const top=input.getBoundingClientRect().top,closeTop=popup.querySelector('[data-wl-close]').getBoundingClientRect().top;
+  results.scrollTop=100;
+  return results.scrollTop>0&&input.getBoundingClientRect().top===top&&popup.querySelector('[data-wl-close]').getBoundingClientRect().top===closeTop;
+ }),'The Watchlist search and close button stay fixed while results scroll');
+
  assert.equal(await stockSearch.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
  await stockSearch.fill('zz-no-result');
  await page.getByText('No results',{exact:true}).waitFor();
@@ -296,6 +327,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await clearGlobal.isVisible(),false);
  assert.equal(await page.getByText('Recent Search',{exact:true}).isVisible(),true);
  await globalQuery.press('Escape');
+ for(const viewport of [{width:1440,height:860},{width:390,height:550}]){
+  await page.setViewportSize(viewport);
+  await page.evaluate(()=>MAPSFastTrade.open('MKNT'));
+  const dock=page.locator('#ft-dock');
+  await dock.locator('.ft-ladder').waitFor();
+  const fit=await dock.evaluate(el=>{
+   const form=el.querySelector('.ft-quick-order'),shortcuts=form.querySelector('.ft-quick-shortcuts');
+   const ladder=el.querySelector('[data-ft-scroll]'),top=form.getBoundingClientRect().top;
+   const before=ladder.scrollTop;
+   ladder.scrollTop=before===0?80:0;
+   return {allControlsFit:form.scrollHeight<=form.clientHeight+1&&shortcuts.getBoundingClientRect().bottom<=form.getBoundingClientRect().bottom,
+    ladderScrolls:ladder.clientHeight>0&&ladder.scrollTop!==before,
+    formStaysFixed:form.getBoundingClientRect().top===top};
+  });
+  assert.deepEqual(fit,{allControlsFit:true,ladderScrolls:true,formStaysFixed:true});
+  await dock.getByRole('button',{name:'Close trading panel'}).click();
+ }
  const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto('http://127.0.0.1:4173/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
  console.log('Passed detail routing, detail, market and account tabs, fixed desktop layout, standalone running trade, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

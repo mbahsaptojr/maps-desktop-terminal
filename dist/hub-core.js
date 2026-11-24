@@ -158,11 +158,13 @@
     const step = values.length > 1 ? w / (values.length - 1) : 0;
     return values.map((v, i) => (i ? 'L' : 'M') + (i * step).toFixed(1) + ' ' + sc.y(v).toFixed(1)).join(' ');
   }
-  function sparkline(values, { w = 80, h = 24, cls: c } = {}) {
+  function sparkline(values, { w = 80, h = 24, cls: c, reference } = {}) {
     if (!values.length) return '';
-    const sc = scale(values, h, 2), d = linePath(values, w, h, sc);
+    const hasReference=Number.isFinite(reference);
+    const sc=scale(hasReference?[...values,reference]:values,h,2),d=linePath(values,w,h,sc);
+    const y=hasReference?sc.y(reference).toFixed(1):'';
     const t = c || tone(values[values.length - 1] - values[0]);
-    return `<svg class="hub-spark ${t}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+    return `<svg class="hub-spark ${t}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${hasReference?`<line class="hub-spark-reference" x1="0" x2="${w}" y1="${y}" y2="${y}"/>`: ''}<path d="${d}"/></svg>`;
   }
   // Reserve space between the reference marker and the right-hand axis labels.
   const linePlotWidth = (width, reference) => reference ? Math.max(1, width - 42) : width;
