@@ -87,9 +87,11 @@
 .mk-actors .hub-trunc{max-width:118px}
 .mk-rt td{padding:6px 6px!important}
 .mk-rt th{padding:8px 6px!important}
-.mk-rt tr.mk-big td{background:var(--selection);font-weight:600}
+.mk-rt tr.mk-big td{background:color-mix(in srgb,var(--surface),var(--muted) 60%);font-weight:600}
+.mk-rt .link-btn:hover:not(:disabled){color:var(--text);text-decoration:underline}
+.mk-rt [data-mk-filter].is-on{background:var(--muted);color:var(--text)}
 .mk-rt small{font-size:9px;color:var(--secondary)}
-.mk-paused{display:flex;align-items:center;gap:6px;margin:8px 0 4px;padding:6px 10px;border-radius:8px;background:var(--selection);color:var(--orange);font-size:11px}
+.mk-paused{display:flex;align-items:center;gap:6px;margin:8px 0 4px;padding:6px 10px;border-radius:8px;background:var(--subtle);color:var(--body);font-size:11px}
 .mk-paused svg{width:14px;height:14px}
 .mk-index-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 6px}
 .mk-index-value{font-size:22px}
