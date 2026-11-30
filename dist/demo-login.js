@@ -67,7 +67,8 @@
     document.getElementById('guide-title')?.focus({preventScroll:true});
   }
   function openLanding() {
-    MAPSStockDetail.open(undefined,true);
+    if(window.MAPS_LOGIN_HOST)MAPSStockDetail.open(undefined,true);
+    else if(window.MAPSStockDetail)openHomePage();
   }
   function signIn() {
     loggedIn=true;

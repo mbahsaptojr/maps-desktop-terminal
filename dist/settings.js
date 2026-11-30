@@ -1,8 +1,8 @@
 'use strict';
 (()=>{
- let section='hotkeys',hotkeyTab='general';
+ let section='hotkeys',hotkeyTab='general',menuDrag=null;
  const keyboard=()=>window.MAPSKeyboard;
- const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['workspace','panels-top-left','Workspace'],['help','circle-help','Help & data']];
+ const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['side-menu','panel-left','Side menu'],['workspace','panels-top-left','Workspace'],['help','circle-help','Help & data']];
  const groups={general:[['Navigation',['stock','commands','help']],['Workspace',['maximize','save']]],trade:[['Trading',['buy','sell','orders']]]};
  const names={stock:'Search stocks',commands:'Search actions',help:'Show keyboard shortcuts',maximize:'Maximize / restore panel',save:'Save workspace',buy:'Open Buy window',sell:'Open Sell window',orders:'Open Orders window'};
  const descriptions={commands:'Find actions, pages and workspaces.',maximize:'Use the active workspace panel.',save:'Save this workspace in your browser.'};
@@ -13,6 +13,21 @@
  function appearance(){
   return `<header class="settings-content-header"><h2>Appearance</h2></header><section class="settings-preference-group"><h3>Color theme</h3><p>Choose how MAPS looks on this device.</p><div class="login-theme settings-theme-switch" role="group" aria-label="Color theme">${[['dark','moon','Dark'],['light','sun','Light']].map(([id,image,label])=>`<button type="button" data-settings-theme="${id}" aria-pressed="${state.theme===id}" aria-label="${label}" title="${label}">${icon(image)}</button>`).join('')}</div></section>`;
  }
+ function sideMenu(){
+  const order=state.sideMenuOrder;
+  const isDefault=order.every((id,index)=>id===defaultSideMenuOrder[index]);
+  const rows=order.map((id,index)=>{
+   const [glyph,label]=sideMenuPages.get(id);
+   return `<li class="settings-menu-row" data-settings-menu-row="${id}">
+    <span class="settings-menu-position" aria-hidden="true">${index+1}</span>
+    <span class="settings-menu-label">${icon(glyph)}<span>${label}</span>${index===0?'<span class="settings-menu-home">Home page</span>':''}</span>
+    <button type="button" class="icon-btn settings-menu-grip" data-settings-menu-grip="${id}" aria-label="Reorder ${label}, position ${index+1} of ${order.length}" aria-keyshortcuts="ArrowUp ArrowDown" title="Drag to reorder">${icon('menu')}</button>
+   </li>`;
+  }).join('');
+  return `<header class="settings-content-header"><h2>Side menu</h2></header>
+   <div class="settings-menu-header"><h3 id="settings-menu-order">Menu order</h3><button type="button" class="settings-reset" data-settings-reset-menu ${isDefault?'disabled':''}>Reset order</button></div>
+   <ol class="settings-menu-list" role="list" aria-labelledby="settings-menu-order">${rows}</ol>`;
+ }
  function workspace(){
   return `<header class="settings-content-header"><h2>Workspace</h2></header><div class="settings-preference-row"><div><h3>Workspace layout</h3><p>Open a template or a saved workspace.</p></div><button class="btn" data-action="layout">Browse workspaces</button></div><div class="settings-preference-row"><div><h3>Price alerts</h3><p>Manage your saved stock alerts.</p></div><button class="btn" data-action="alerts">Manage alerts</button></div>`;
  }
@@ -20,7 +35,8 @@
   return `<header class="settings-content-header"><h2>Help & data</h2></header><div class="settings-preference-row"><div><h3>Learning Center</h3><p>Guides for workspaces, trading and tools.</p></div><button class="btn" data-action="docs">Open Learning Center</button></div><div class="settings-preference-row"><div><h3>Market data</h3><p>${marketDataState.mode==='universe'?'StockAnalysis.com · '+marketDataState.quoteCount+' stocks':marketDataState.mode==='snapshot'?'Yahoo Finance · dated snapshot':'Demo data'}</p></div><button class="btn" data-action="market-data">View source</button></div><div class="settings-preference-row settings-reset-account"><div><h3>Reset sample account</h3><p>Restore sample orders, holdings and cash.</p></div><button class="btn" data-action="reset-demo">Reset account</button></div>`;
  }
  function page(){
-  return `<div class="settings-frame"><aside class="settings-sidebar"><h1>Settings</h1><nav aria-label="Settings categories">${categories.map(([id,image,label])=>`<button data-settings-section="${id}" ${section===id?'aria-current="page"':''}>${icon(image)}<span>${label}</span></button>`).join('')}</nav></aside><section class="settings-content" aria-label="${categories.find(c=>c[0]===section)[2]}">${section==='hotkeys'?hotkeys():section==='appearance'?appearance():section==='workspace'?workspace():help()}</section></div>`;
+  const content={hotkeys,appearance,'side-menu':sideMenu,workspace,help};
+  return `<div class="settings-frame"><aside class="settings-sidebar"><h1>Settings</h1><nav aria-label="Settings categories">${categories.map(([id,image,label])=>`<button data-settings-section="${id}" ${section===id?'aria-current="page"':''}>${icon(image)}<span>${label}</span></button>`).join('')}</nav></aside><section class="settings-content" aria-label="${categories.find(c=>c[0]===section)[2]}">${content[section]()}</section></div>`;
  }
  function open(){
   window.MAPSStockPicker?.close();
@@ -37,9 +53,113 @@
  }
  function redraw(focus){
   const body=overlay.querySelector('.settings-dialog .modal-body');
-  if(body){body.innerHTML=page();icons();window.MAPSWidgets?.afterRender()}
-  if(focus)overlay.querySelector(focus)?.focus({preventScroll:true});
+  if(!body)return;
+  endMenuDrag();
+  const sidebar=body.querySelector('.settings-sidebar nav'),left=sidebar.scrollLeft;
+  body.innerHTML=page();icons();window.MAPSWidgets?.afterRender();
+  const nextSidebar=body.querySelector('.settings-sidebar nav');
+  nextSidebar.scrollLeft=left;
+  if(focus){
+   const target=body.querySelector(focus);
+   target?.focus({preventScroll:true});
+   if(target?.closest('.settings-sidebar'))target.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
  }
+ function updateMenuOrder(order,focus){
+  state.sideMenuOrder=order;
+  const menu=app.querySelector('#main-navigation'),scrollTop=menu.scrollTop;
+  menu.append(...order.map(id=>menu.querySelector(`[data-page="${id}"]`)));
+  menu.scrollTop=scrollTop;
+  persist();
+  const top=overlay.querySelector('.settings-content').scrollTop;
+  redraw(focus);
+  overlay.querySelector('.settings-content').scrollTop=top;
+  document.activeElement.scrollIntoView({block:'nearest'});
+ }
+ function moveMenuItem(id,to){
+  const order=[...state.sideMenuOrder],from=order.indexOf(id);
+  if(from<0||to<0||to>=order.length||from===to)return;
+  order.splice(from,1);
+  order.splice(to,0,id);
+  updateMenuOrder(order,`[data-settings-menu-grip="${id}"]`);
+ }
+ function menuDropIndex(drag){
+  const bounds=drag.content.getBoundingClientRect();
+  if(drag.x<bounds.left||drag.x>bounds.right||drag.y<bounds.top||drag.y>bounds.bottom)return -1;
+  const y=drag.y+drag.content.scrollTop-drag.scrollStart;
+  const next=drag.rows.findIndex(row=>y<row.center);
+  return next<0?drag.rows.length:next;
+ }
+ function paintMenuDrag(){
+  const drag=menuDrag;
+  if(!drag.handle.isConnected){endMenuDrag();return}
+  const bounds=drag.content.getBoundingClientRect();
+  let to=menuDropIndex(drag);
+  if(to>=0){
+   const edge=42,up=drag.y-bounds.top,down=bounds.bottom-drag.y;
+   const scroll=up<edge?-Math.ceil((edge-up)/4):down<edge?Math.ceil((edge-down)/4):0;
+   if(scroll){drag.content.scrollTop+=scroll;to=menuDropIndex(drag)}
+  }
+  const offset=drag.y-drag.startY+drag.content.scrollTop-drag.scrollStart;
+  drag.row.style.setProperty('--menu-row-offset',offset+'px');
+  const preview=to<0?drag.from:to;
+  if(preview!==drag.preview){
+   drag.preview=preview;
+   const first=Math.min(preview,drag.from),last=Math.max(preview,drag.from);
+   const shift=preview<drag.from?drag.height:-drag.height;
+   drag.rows.forEach(({element},index)=>{
+    element.style.setProperty('--menu-row-offset',index>=first&&index<last?shift+'px':'0px');
+   });
+  }
+  drag.frame=requestAnimationFrame(paintMenuDrag);
+ }
+ function endMenuDrag(commit=false){
+  if(!menuDrag)return;
+  const drag=menuDrag;
+  menuDrag=null;
+  cancelAnimationFrame(drag.frame);
+  drag.row.parentElement?.classList.remove('is-reordering');
+  drag.row.classList.remove('is-dragging');
+  drag.row.style.removeProperty('--menu-row-offset');
+  drag.rows.forEach(({element})=>element.style.removeProperty('--menu-row-offset'));
+  if(drag.handle.hasPointerCapture(drag.pointer))drag.handle.releasePointerCapture(drag.pointer);
+  if(commit&&drag.active&&drag.handle.isConnected)moveMenuItem(drag.id,menuDropIndex(drag));
+ }
+ document.addEventListener('pointerdown',e=>{
+  const handle=e.target.closest('[data-settings-menu-grip]');
+  if(!handle||menuDrag||!e.isPrimary||e.button!==0)return;
+  const row=handle.closest('.settings-menu-row'),id=handle.dataset.settingsMenuGrip;
+  menuDrag={handle,row,id,from:state.sideMenuOrder.indexOf(id),content:row.closest('.settings-content'),
+   rows:[],pointer:e.pointerId,startY:e.clientY};
+  handle.setPointerCapture(e.pointerId);
+ });
+ document.addEventListener('pointermove',e=>{
+  if(menuDrag?.pointer!==e.pointerId)return;
+  const drag=menuDrag;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.active&&Math.abs(drag.y-drag.startY)>4){
+   drag.active=true;
+   drag.scrollStart=drag.content.scrollTop;
+   drag.height=drag.row.getBoundingClientRect().height;
+   drag.rows=[...drag.row.parentElement.children].filter(element=>element!==drag.row).map(element=>{
+    const rect=element.getBoundingClientRect();
+    return {element,center:rect.top+rect.height/2};
+   });
+   drag.row.parentElement.classList.add('is-reordering');
+   drag.row.classList.add('is-dragging');
+   drag.frame=requestAnimationFrame(paintMenuDrag);
+  }
+ });
+ document.addEventListener('pointerup',e=>{
+  if(menuDrag?.pointer!==e.pointerId)return;
+  menuDrag.x=e.clientX;menuDrag.y=e.clientY;
+  endMenuDrag(true);
+ });
+ for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>{
+  if(menuDrag?.pointer===e.pointerId)endMenuDrag();
+ });
+ window.addEventListener('blur',()=>endMenuDrag());
+ window.addEventListener('resize',()=>endMenuDrag());
  document.addEventListener('click',e=>{
   if(e.target.classList?.contains('modal-backdrop')&&overlay.querySelector('.settings-dialog')){closeModal();return}
   const action=e.target.closest('[data-action]');
@@ -51,6 +171,8 @@
   const tab=e.target.closest('[data-settings-hotkey-tab]');
   if(tab){hotkeyTab=tab.dataset.settingsHotkeyTab;redraw(`[data-settings-hotkey-tab="${hotkeyTab}"]`);return}
   if(e.target.closest('[data-settings-reset-hotkeys]')){keyboard().reset();redraw('[data-settings-hotkey-tab="'+hotkeyTab+'"]');return}
+  const resetMenu=e.target.closest('[data-settings-reset-menu]');
+  if(resetMenu&&!resetMenu.disabled){updateMenuOrder([...defaultSideMenuOrder],'[data-settings-menu-grip]');return}
   const theme=e.target.closest('[data-settings-theme]');
   if(theme){state.theme=theme.dataset.settingsTheme;persist();render();window.lastFocus=app.querySelector('[data-page="settings"]');redraw(`[data-settings-theme="${state.theme}"]`)}
  });
@@ -59,6 +181,13 @@
   if(id){keyboard().setEnabled(id,e.target.checked);redraw('#settings-key-'+id)}
  });
  document.addEventListener('keydown',e=>{
+  if(menuDrag&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();endMenuDrag();return}
+  const grip=e.target.closest('[data-settings-menu-grip]');
+  if(grip&&['ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault();
+   const id=grip.dataset.settingsMenuGrip,index=state.sideMenuOrder.indexOf(id);
+   moveMenuItem(id,index+(e.key==='ArrowUp'?-1:1));return;
+  }
   const tab=e.target.closest('[data-settings-hotkey-tab]');
   if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   e.preventDefault();hotkeyTab=e.key==='Home'?'general':e.key==='End'?'trade':hotkeyTab==='general'?'trade':'general';redraw(`[data-settings-hotkey-tab="${hotkeyTab}"]`);
