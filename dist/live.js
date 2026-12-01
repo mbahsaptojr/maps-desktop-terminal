@@ -220,6 +220,7 @@
     window.MAPSPortfolio?.refreshMarketData();
     window.MAPSStockDetail?.refreshMarketData();
     if (state.page === 'trading') window.MAPSWidgets?.liveRefresh?.(changed);
+    refreshBookQueue();
     if (state.page === 'markets' && tickCount % 2 === 0) patchFrom(['.mk-ihsg .mk-body', '.mk-discover .mk-body', '.mk-global .mk-body', '.mk-overview .mk-body']);
     if (state.page === 'trading' && tickCount % 2 === 0 && document.querySelector('.hub-widget')) {
       // Market panels placed as workspace widgets

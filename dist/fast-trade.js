@@ -15,13 +15,13 @@
  */
 (() => {
   const KEY = 'maps-fast-trade-v1', automated = !!navigator.webdriver;
-  const defaults = { confirm: true, levels: 15, offline: false, halt: false, dockW: 760 };
+  const defaults = { confirm: true, levels: 15, offline: false, halt: false, dockW: 760, orderDockW: 1040 };
   let settings = { ...defaults };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ } };
   const inst = new Map(); // key -> per-panel UI state
-  let sharedMarketTab='Orderbook',sharedMarketVisible=true;
-  let dockMode = 'fast', dockSide = 'Buy', dockPrice, orderKeep = true;
+  let sharedMarketTab='Orderbook',sharedMarketVisible=true,activityExpanded,activityTab="portfolio",activityHeight;
+  let dockMode = 'fast', dockSide = 'Buy', dockPrice, pickedOrderId, orderKeep = true;
   let dockCode = null, mobileCode = null, dragging = null, dockMax = false, resizing = null;
   const T = () => MAPSDemoTrading;
   const isOpen = o => ['Open', 'Partial'].includes(o.status);
@@ -71,10 +71,10 @@
     return levels(s, k).map((p, i) => {
       const buys = mine.filter(o => o.side === 'Buy' && o.price === p), sells = mine.filter(o => o.side === 'Sell' && o.price === p);
       const bid = p <= s.price ? depth(s, p, i) : null, ask = p >= bestAsk ? depth(s, p, i) : null;
-      const last = p === s.price, sel = k.sel?.price === p, tone = p > s.prev ? 'up' : p < s.prev ? 'down' : '';
+      const last = p === s.price, sel = k.sel?.price === p, tone = bookPriceTone(s,p);
       const act = (side, mini) => `<button class="ft-act ${mini ? 'mini' : ''}" data-ft-act="${side}" data-ft-price="${p}" ${disabled() ? 'disabled' : ''} aria-label="${mini ? 'Tambah order ' : ''}${side === 'Buy' ? 'Beli' : 'Jual'} di ${fmt(p)}" title="${mini ? 'Tambah order di harga ini' : ''}">${mini ? '+' : side === 'Buy' ? 'B' : 'S'}</button>`;
       const cell = (side, orders) => orders.length ? `<span class="ft-cell">${side === 'Sell' ? act(side, true) : ''}${marker(side, p, orders, k)}${side === 'Buy' ? act(side, true) : ''}</span>` : act(side);
-      const row = `<tr class="ft-row ${last ? 'last' : ''} ${sel ? 'sel ' + k.sel.side.toLowerCase() : ''}" data-ft-row="${p}"><td class="ft-buy">${cell('Buy', buys)}</td><td class="ft-bid">${bid === null ? '' : `<span class="ft-vol" style="--w:${Math.min(100, bid / 45)}%">${fmt(bid)}</span>`}</td><td class="ft-price ${tone}">${last ? '<i class="ft-last" aria-label="Last price">▸</i>' : ''}${fmt(p)}</td><td class="ft-ask">${ask === null ? '' : `<span class="ft-vol" style="--w:${Math.min(100, ask / 45)}%">${fmt(ask)}</span>`}</td><td class="ft-sell">${cell('Sell', sells)}</td></tr>`;
+      const row = `<tr class="ft-row ${last ? 'last' : ''} ${sel ? 'sel ' + k.sel.side.toLowerCase() : ''}" data-ft-row="${p}"><td class="ft-buy">${cell('Buy', buys)}</td><td class="ft-bid">${bid === null ? '' : bookLot(s,p,bid,'Buy',bid/45,k.market||'Regular')}</td><td class="ft-price ${tone}">${last ? '<i class="ft-last" aria-label="Last price">▸</i>' : ''}${fmt(p)}</td><td class="ft-ask">${ask === null ? '' : bookLot(s,p,ask,'Sell',ask/45,k.market||'Regular')}</td><td class="ft-sell">${cell('Sell', sells)}</td></tr>`;
       return row + (sel ? confirmRow(s, k) : '');
     }).join('');
   }
@@ -147,24 +147,103 @@
     const d = dockEl();
     document.body.classList.toggle('ft-dock-open', !!dockCode);
     document.body.classList.toggle('ft-dock-max', !!dockCode && dockMax);
-    const railR = document.querySelector('.rail')?.getBoundingClientRect().right || 76, maxW = Math.max(760, innerWidth - railR - 360);
-    settings.dockW = Math.min(maxW, Math.max(760, settings.dockW || 760));
+    const {min,max}=dockBounds();
     const width=dockWidth();
     document.documentElement.style.setProperty('--ft-dock-w',width+'px');
     if (dockCode) {
+      const previous=d.querySelector('[data-trade-activity-scroll]');
+      const scrollPosition=previous?.dataset.tradeActivityScroll===activityTab?[previous.scrollLeft,previous.scrollTop]:null;
       const top=document.querySelector('.topbar')?.getBoundingClientRect().bottom||58,foot=document.querySelector('.market-footer')?.getBoundingClientRect().height||34;
       d.style.top=top+'px';d.style.bottom=foot+'px';d.dataset.mode=dockMode;d.classList.toggle('trade-market-hidden',!sharedMarketVisible);
-      d.innerHTML=(dockMax||dockMode==='order'?'':`<div class="ft-resize" data-ft-resize role="separator" aria-orientation="vertical" aria-label="Ubah lebar Fast Trade" aria-valuenow="${settings.dockW}" aria-valuemin="760" aria-valuemax="${maxW}" tabindex="0"></div>`)+`<header class="trade-dock-header"><div class="trade-mode-tabs" role="tablist" aria-label="Trading mode">${[['order','Order'],['fast','Fast Trade']].map(([mode,label])=>`<button id="trade-mode-${mode}" role="tab" aria-controls="trade-dock-content" aria-selected="${dockMode===mode}" tabindex="${dockMode===mode?0:-1}" data-trade-mode="${mode}" class="${dockMode===mode?'active':''}">${label}</button>`).join('')}</div><div class="trade-dock-actions">${dockMode==='fast'?`<button class="icon-btn small" data-trade-settings aria-label="Pengaturan Fast Trade" aria-expanded="${get('dock').settings}">${icon('settings')}</button>`:''}<button class="icon-btn small" data-trade-close aria-label="Close trading panel">${icon('x')}</button></div></header><div class="trade-dock-body"><div id="trade-dock-content" class="trade-dock-content" role="tabpanel" tabindex="0" aria-labelledby="trade-mode-${dockMode}"></div>${marketToggle()}${sharedMarket()}</div>`;
+      d.innerHTML=(dockMax||min===max?'':`<div class="ft-resize" data-ft-resize role="separator" aria-orientation="vertical" aria-label="Resize trading panel" aria-valuenow="${width}" aria-valuemin="${min}" aria-valuemax="${max}" tabindex="0"></div>`)+`<header class="trade-dock-header"><div class="trade-mode-tabs" role="tablist" aria-label="Trading mode">${[['order','Order'],['fast','Fast Trade']].map(([mode,label])=>`<button id="trade-mode-${mode}" role="tab" aria-controls="trade-dock-content" aria-selected="${dockMode===mode}" tabindex="${dockMode===mode?0:-1}" data-trade-mode="${mode}" class="${dockMode===mode?'active':''}">${label}</button>`).join('')}</div><div class="trade-dock-actions">${dockMode==='fast'?`<button class="icon-btn small" data-trade-settings aria-label="Pengaturan Fast Trade" aria-expanded="${get('dock').settings}">${icon('settings')}</button>`:''}<button class="icon-btn small" data-trade-close aria-label="Close trading panel">${icon('x')}</button></div></header><div class="trade-dock-body">${dockMode==='fast'?tradeActivity(width):''}<div id="trade-dock-content" class="trade-dock-content" role="tabpanel" tabindex="0" aria-labelledby="trade-mode-${dockMode}"></div>${dockMode==='order'?activityResizeHandle()+tradeActivity(width):''}${marketToggle()}${sharedMarket()}</div>`;
+      if(scrollPosition)d.querySelector('[data-trade-activity-scroll]')?.scrollTo(...scrollPosition);
       const content=d.querySelector('.trade-dock-content');
-      if(dockMode==='order'){MAPSPortfolio.mount(content,dockCode,dockSide,orderKeep,dockPrice);orderKeep=true;dockPrice=undefined}else content.innerHTML=panel(dockCode,'dock','dock');
+      if(dockMode==='order'){MAPSPortfolio.mount(content,dockCode,dockSide,orderKeep,dockPrice,state.orders.find(o=>o.id===pickedOrderId));orderKeep=true;dockPrice=undefined}else content.innerHTML=panel(dockCode,'dock','dock');
+      if(dockMode==='order')mountActivityResize(d);
     } else d.innerHTML='';
     const m = mobileEl();
     m.innerHTML = mobileCode ? `<div class="ft-m-backdrop" data-ft-mobile-close></div><div class="ft-phone" role="dialog" aria-label="Pratinjau Fast Trade mobile"><div class="ft-phone-notch"></div>${panel(mobileCode, 'mobile', 'mobile')}</div><p class="ft-m-caption">Pratinjau mobile · data dan order sama dengan terminal</p>` : '';
   }
-  function dockWidth(){const railR=document.querySelector('.rail')?.getBoundingClientRect().right||76;return innerWidth<=600?innerWidth:dockMax?innerWidth-railR:Math.min(sharedMarketVisible?Math.max(760,settings.dockW):Math.max(420,settings.dockW-320),innerWidth-railR)}
+  const activityTabs=[['portfolio','Portfolio'],['orders','Order List'],['history','History']];
+  function tradeActivity(width){
+    const expanded=activityExpanded??(width>=750||(width>=700&&innerHeight>=800));
+    let body;
+    if(activityTab==='portfolio'){
+      body=state.holdings.length?positionsTable(false,state.holdings,true):'<p class="muted">No holdings yet</p>';
+    }else if(activityTab==='orders'){
+      body=ordersTable(false,{rows:state.orders,tab:'Orders',selectable:false,pickOrder:true,pickedOrderId,showActions:false,emptyMessage:'<p class="empty">No orders yet</p>'});
+    }else{
+      body=ordersTable(true,{rows:filteredOrders('Executions','All',''),tab:'Executions',showActions:false,emptyMessage:'<p class="empty">No executions yet</p>'});
+    }
+    return `<section class="trade-activity" aria-label="Trading activity">
+      <div class="trade-activity-header">
+       <div class="trade-mode-tabs" role="tablist" aria-label="Trading activity">${activityTabs.map(([id,label])=>`<button type="button" id="trade-activity-${id}" role="tab" aria-controls="trade-activity-panel" aria-selected="${activityTab===id}" tabindex="${activityTab===id?0:-1}" data-trade-activity-tab="${id}" class="${activityTab===id?'active':''}">${label}</button>`).join('')}</div>
+       <button type="button" class="icon-btn small" data-trade-activity-toggle aria-controls="trade-activity-panel" aria-expanded="${expanded}" aria-label="${expanded?'Collapse':'Expand'} trading activity">${icon(expanded?'chevron-down':'chevron-up')}</button>
+      </div>
+      <div id="trade-activity-panel" role="tabpanel" aria-labelledby="trade-activity-${activityTab}" ${expanded?'':'hidden'}>
+       <div class="trade-activity-scroll" tabindex="0" data-trade-activity-scroll="${activityTab}" aria-label="${activityTabs.find(([id])=>id===activityTab)[1]}">${body}</div>
+      </div>
+    </section>`;
+  }
+  function activityResizeHandle(){
+    return '<div class="trade-activity-resize" data-trade-activity-resize role="separator" aria-orientation="horizontal" aria-label="Resize trading activity" aria-controls="trade-activity-panel" tabindex="0"></div>';
+  }
+  function mountActivityResize(dock){
+    const handle=dock.querySelector('[data-trade-activity-resize]'),panel=dock.querySelector('#trade-activity-panel');
+    if(panel.hidden){handle.hidden=true;return}
+    const height=handle.parentElement.clientHeight;
+    const min=Math.min(72,Math.floor(height*.22));
+    const max=Math.max(min,Math.floor(height-Math.min(320,height*.64)-58));
+    const clamp=value=>Math.min(max,Math.max(min,Math.round(value)));
+    const update=value=>{
+      const next=clamp(value);
+      panel.style.height=next+'px';
+      handle.setAttribute('aria-valuenow',next);
+      return next;
+    };
+    handle.setAttribute('aria-valuemin',min);
+    handle.setAttribute('aria-valuemax',max);
+    update(activityHeight??panel.offsetHeight);
+    let pointer;
+    handle.addEventListener('pointerdown',e=>{
+      if(e.button!==0||pointer)return;
+      e.preventDefault();
+      handle.focus({preventScroll:true});
+      pointer={id:e.pointerId,y:e.clientY,height:panel.offsetHeight};
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove',e=>{
+      if(pointer?.id===e.pointerId)activityHeight=update(pointer.height+pointer.y-e.clientY);
+    });
+    handle.addEventListener('lostpointercapture',()=>{pointer=null});
+    handle.addEventListener('keydown',e=>{
+      const next={ArrowUp:panel.offsetHeight+16,ArrowDown:panel.offsetHeight-16,Home:min,End:max}[e.key];
+      if(next===undefined)return;
+      e.preventDefault();
+      activityHeight=update(next);
+    });
+  }
+  function selectActivity(tab){
+    activityTab=tab;
+    activityExpanded=true;
+    refresh();
+    document.getElementById('trade-activity-'+tab)?.focus({preventScroll:true});
+  }
+  const dockWidthKey=()=>dockMode==='order'?'orderDockW':'dockW';
+  const marketWidth=()=>sharedMarketVisible?0:320;
+  function dockBounds(){
+    if(innerWidth<=600)return {min:innerWidth,max:innerWidth};
+    const available=Math.floor(innerWidth-(document.querySelector('.rail')?.getBoundingClientRect().right||76));
+    const max=dockMax?available:Math.min(available,Math.max(900,available-180));
+    return {min:Math.min(max,sharedMarketVisible?620:420),max};
+  }
+  function dockWidth(){
+    const {min,max}=dockBounds(),key=dockWidthKey();
+    return dockMax?max:Math.min(max,Math.max(min,(settings[key]||defaults[key])-marketWidth()));
+  }
   function marketToggle(){return `<button class="trade-market-toggle" data-trade-market-toggle aria-controls="trade-shared-market" aria-expanded="${sharedMarketVisible}" aria-label="${sharedMarketVisible?'Hide':'Show'} orderbook and running trade" title="${sharedMarketVisible?'Hide':'Show'} orderbook and running trade">${icon(sharedMarketVisible?'chevron-right':'chevron-left')}</button>`}
-  function toggleSharedMarket(){sharedMarketVisible=!sharedMarketVisible;const dock=dockEl();dock.classList.toggle('trade-market-hidden',!sharedMarketVisible);const market=dock.querySelector('.trade-shared-market');if(market)market.hidden=!sharedMarketVisible;dock.querySelector('[data-trade-market-toggle]').outerHTML=marketToggle();document.documentElement.style.setProperty('--ft-dock-w',dockWidth()+'px');icons();dock.querySelector('[data-trade-market-toggle]')?.focus()}
-  function sharedMarket(){return `<aside id="trade-shared-market" ${sharedMarketVisible?'':'hidden'} class="po-market-panel trade-shared-market" aria-label="Shared orderbook and running trade"><div class="po-market-heading"><div role="tablist" aria-label="Shared market data">${['Orderbook','Running trade'].map(tab=>`<button id="trade-market-${tab==='Orderbook'?'book':'tape'}" role="tab" data-trade-market-tab="${tab}" aria-controls="trade-market-content" aria-selected="${sharedMarketTab===tab}" tabindex="${sharedMarketTab===tab?0:-1}" class="${sharedMarketTab===tab?'active':''}">${tab}</button>`).join('')}</div><button class="icon-btn" data-trade-market-refresh aria-label="Refresh shared market data">${icon('refresh-cw')}</button></div><div id="trade-market-content" class="po-market-content" role="tabpanel" tabindex="0" aria-labelledby="trade-market-${sharedMarketTab==='Orderbook'?'book':'tape'}">${MAPSPortfolio.marketContent(dockCode,sharedMarketTab)}</div></aside>`}
+  function toggleSharedMarket(){sharedMarketVisible=!sharedMarketVisible;const dock=dockEl();dock.classList.toggle('trade-market-hidden',!sharedMarketVisible);const market=dock.querySelector('.trade-shared-market');if(market)market.hidden=!sharedMarketVisible;dock.querySelector('[data-trade-market-toggle]').outerHTML=marketToggle();const handle=dock.querySelector('[data-ft-resize]');if(handle){handle.setAttribute('aria-valuemin',dockBounds().min);handle.setAttribute('aria-valuenow',dockWidth())}document.documentElement.style.setProperty('--ft-dock-w',dockWidth()+'px');icons();dock.querySelector('[data-trade-market-toggle]')?.focus()}
+  function sharedMarket(){return `<aside id="trade-shared-market" ${sharedMarketVisible?'':'hidden'} class="po-market-panel trade-shared-market" aria-label="Shared orderbook and running trade"><div class="po-market-heading"><div role="tablist" aria-label="Shared market data">${['Orderbook','Running trade'].map(tab=>`<button id="trade-market-${tab==='Orderbook'?'book':'tape'}" role="tab" data-trade-market-tab="${tab}" aria-controls="trade-market-content" aria-selected="${sharedMarketTab===tab}" tabindex="${sharedMarketTab===tab?0:-1}" class="${sharedMarketTab===tab?'active':''}">${tab}</button>`).join('')}</div><button class="icon-btn" data-trade-market-refresh aria-label="Refresh shared market data">${icon('refresh-cw')}</button></div><div id="trade-market-content" class="po-market-content" role="tabpanel" tabindex="0" aria-labelledby="trade-market-${sharedMarketTab==='Orderbook'?'book':'tape'}">${sharedMarketTab==='Running trade'&&window.MAPSMarkets?MAPSMarkets.embeddedRunningTrade():MAPSPortfolio.marketContent(dockCode,sharedMarketTab)}</div></aside>`}
   function paintSharedMarket(){const host=document.querySelector('.trade-shared-market');if(!host)return;host.outerHTML=sharedMarket();icons()}
   function restoreScroll() {
     document.querySelectorAll('[data-ft-key]').forEach(el => {
@@ -266,12 +345,35 @@
 
   document.addEventListener('click', e => {
     const t = e.target, c = ctx(t);
+    const activity=t.closest('[data-trade-activity-tab]');
+    if(activity){selectActivity(activity.dataset.tradeActivityTab);return}
+    const activityToggle=t.closest('[data-trade-activity-toggle]');
+    if(activityToggle){
+      activityExpanded=activityToggle.getAttribute('aria-expanded')!=='true';
+      refresh();
+      document.querySelector('[data-trade-activity-toggle]')?.focus({preventScroll:true});
+      return;
+    }
+    const amend=t.closest('[data-dock-amend]');
+    if(amend){
+      const order=state.orders.find(o=>o.id===amend.dataset.dockAmend);
+      if(!order||!isOpen(order)){toast('This order is no longer actionable.');return}
+      closeModal();
+      openOrder(order.code,order.side,false,order.price,order.id);
+      return;
+    }
+    const orderRow=t.closest('[data-dock-order-row]');
+    if(orderRow&&(t.closest('[data-dock-order-pick]')||!t.closest('button,a,input'))){
+      const order=state.orders.find(o=>o.id===orderRow.dataset.dockOrderRow);
+      if(order)showOrderDetail(order);
+      return;
+    }
     if(t.closest('[data-trade-market-toggle]')){toggleSharedMarket();return}
     const marketTab=t.closest('[data-trade-market-tab]');if(marketTab){sharedMarketTab=marketTab.dataset.tradeMarketTab;paintSharedMarket();document.querySelector('[data-trade-market-tab="'+sharedMarketTab+'"]')?.focus();return}
     if(t.closest('[data-trade-market-refresh]')){paintSharedMarket();return}
     const bookPrice=t.closest('.trade-shared-market [data-po-book-price]');if(bookPrice){MAPSPortfolio.usePrice(dockCode,Number(bookPrice.dataset.poBookPrice));return}
     const mode=t.closest('[data-trade-mode]');if(mode){switchMode(mode.dataset.tradeMode);return}
-    if(t.closest('[data-trade-close]')){window.MAPSStockPicker?.close();dockCode=null;dockMax=false;refresh();return}
+    if(t.closest('[data-trade-close]')){window.MAPSStockPicker?.close();dockCode=null;pickedOrderId=undefined;dockMax=false;refresh();return}
     if(t.closest('[data-trade-settings]')){get('dock').settings=!get('dock').settings;refresh();return}
     if (t.closest('[data-ft-mobile-close]')) { mobileCode = null; refresh(); return; }
     if (!c) return;
@@ -348,14 +450,42 @@
   });
   document.addEventListener('dragend', () => { dragging = null; document.querySelectorAll('.ft-row.drop').forEach(x => x.classList.remove('drop')); });
 
-  // Resize the dock from its left edge (pointer or arrow keys); double-click restores the default width.
-  const railRight = () => document.querySelector('.rail')?.getBoundingClientRect().right || 76;
-  const setWidth = w => { settings.dockW = Math.round(Math.min(Math.max(760, innerWidth - railRight() - 360), Math.max(760, w))); document.documentElement.style.setProperty('--ft-dock-w', settings.dockW + 'px'); };
-  document.addEventListener('pointerdown', e => { const h = e.target.closest?.('[data-ft-resize]'); if (!h) return; e.preventDefault(); resizing = { id: e.pointerId, w: settings.dockW }; h.setPointerCapture(e.pointerId); document.body.classList.add('ft-resizing'); });
-  document.addEventListener('pointermove', e => { if (resizing) setWidth(innerWidth - e.clientX); });
-  document.addEventListener('pointerup', () => { if (!resizing) return; const moved = settings.dockW !== resizing.w; resizing = null; document.body.classList.remove('ft-resizing'); if (moved) { save(); refresh(); } });
-  document.addEventListener('dblclick', e => { if (!e.target.closest?.('[data-ft-resize]')) return; setWidth(defaults.dockW); save(); refresh(); });
-  document.addEventListener('keydown', e => { const h = e.target.closest?.('[data-ft-resize]'); if (!h || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); setWidth(settings.dockW + (e.key === 'ArrowLeft' ? 24 : -24)); save(); refresh(); document.querySelector('[data-ft-resize]')?.focus(); });
+  function setWidth(w){
+    const {min,max}=dockBounds(),width=Math.round(Math.min(max,Math.max(min,w)));
+    settings[dockWidthKey()]=width+marketWidth();
+    document.documentElement.style.setProperty('--ft-dock-w',width+'px');
+    document.querySelector('[data-ft-resize]')?.setAttribute('aria-valuenow',width);
+  }
+  document.addEventListener('pointerdown', e => {
+    const handle=e.target.closest?.('[data-ft-resize]');
+    if(!handle||e.button!==0||resizing)return;
+    e.preventDefault();
+    resizing={id:e.pointerId,x:e.clientX,width:dockWidth()};
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('ft-resizing');
+  });
+  document.addEventListener('pointermove', e => {
+    if(resizing?.id===e.pointerId)setWidth(resizing.width+resizing.x-e.clientX);
+  });
+  function finishResize(e){
+    if(resizing?.id!==e.pointerId)return;
+    if(dockWidth()!==resizing.width)save();
+    resizing=null;
+    document.body.classList.remove('ft-resizing');
+  }
+  document.addEventListener('pointerup',finishResize);
+  document.addEventListener('lostpointercapture',finishResize);
+  document.addEventListener('dblclick', e => {
+    if(!e.target.closest?.('[data-ft-resize]'))return;
+    setWidth(defaults[dockWidthKey()]-marketWidth());
+    save();
+  });
+  document.addEventListener('keydown', e => {
+    if(!e.target.closest?.('[data-ft-resize]')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    setWidth(dockWidth()+(e.key==='ArrowLeft'?24:-24));
+    save();
+  });
   addEventListener('resize', () => { if (dockCode) paintOuter(); });
 
   // Swipe an order left in the sheet to reveal a quick Withdraw (mobile shortcut).
@@ -367,9 +497,36 @@
   // ---------- entry points ----------
   function switchMode(mode){window.MAPSStockPicker?.close();dockMode=mode;refresh();document.getElementById('trade-mode-'+mode)?.focus()}
   document.addEventListener('keydown',e=>{const market=e.target.closest('[data-trade-market-tab]');if(market&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();sharedMarketTab=e.key==='Home'?'Orderbook':e.key==='End'?'Running trade':sharedMarketTab==='Orderbook'?'Running trade':'Orderbook';paintSharedMarket();document.querySelector('[data-trade-market-tab="'+sharedMarketTab+'"]')?.focus();return}const tab=e.target.closest('[data-trade-mode]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();switchMode(e.key==='Home'?'order':e.key==='End'?'fast':dockMode==='order'?'fast':'order')});
-  function openOrder(code,side='Buy',keep=false,price){dockCode=st(code)?code:(state.stock||stocks[0].code);dockMode='order';dockSide=side||dockSide;dockPrice=price;orderKeep=keep;refresh();document.querySelector('#ft-dock [data-po-stock-search]')?.focus({preventScroll:true})}
+  document.addEventListener('keydown',e=>{
+    if(!e.target.closest('[data-trade-activity-tab]')||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const i=activityTabs.findIndex(([id])=>id===activityTab),last=activityTabs.length-1;
+    const next=e.key==='Home'?0:e.key==='End'?last:(i+(e.key==='ArrowLeft'?last:1))%activityTabs.length;
+    selectActivity(activityTabs[next][0]);
+  });
+  function showOrderDetail(order){
+    const footer=isOpen(order)
+      ? `<button type="button" class="btn danger" data-action="withdraw-direct" data-id="${esc(order.id)}">Cancel Order</button><button type="button" class="btn primary" data-dock-amend="${esc(order.id)}">Amend</button>`
+      : btn('Close','close','');
+    modal('Order Detail',MAPSPerformance.orderDetailBody(order),footer);
+  }
+  function openOrder(code,side='Buy',keep=false,price,orderId){if(!keep)pickedOrderId=orderId;dockCode=st(code)?code:(state.stock||stocks[0].code);dockMode='order';dockSide=side||dockSide;dockPrice=price;orderKeep=keep;refresh();document.querySelector(orderId?'#ft-dock #portfolio-lot':'#ft-dock [data-po-stock-search]')?.focus({preventScroll:true})}
   function open(code) { if (!st(code)) return; dockMode='fast';dockCode = code; const k = get('dock'); if (k.code !== code) k.center = true; refresh(); setTimeout(() => document.getElementById('ft-lot-dock')?.focus(), 30); }
+  actions['dock-holding-stock']=button=>{
+    const code=button.dataset.code;
+    if(!st(code))return;
+    window.MAPSStockPicker?.close();
+    orderKeep=!pickedOrderId;
+    pickedOrderId=undefined;
+    if(dockCode!==code){
+      dockCode=code;
+      if(orderKeep)MAPSPortfolio.syncStock(code);
+      get('dock').center=true;
+    }
+    refresh();
+    document.querySelector(`[data-action="dock-holding-stock"][data-code="${code}"]`)?.focus({preventScroll:true});
+  };
   actions['fast-trade'] = () => dockCode ? (dockCode = null, refresh()) : open(state.page==='watchlist'?window.MAPSStockDetail?.code()||state.stock:state.stock||stocks[0].code);
   window.MAPSWidgets?.register([{ id: 'fast-trade', name: 'Fast Trade', category: 'Trading', icon: 'zap', description: 'Set the lot once, then buy or sell straight from the price ladder.', w: 4, h: 13, minW: 3, minH: 9, render: w => panel(w.code, 'w-' + w.id, 'widget') }]);
-  window.MAPSFastTrade = { open, openOrder, followStock:code=>{if(!dockCode||!st(code))return;window.MAPSStockPicker?.close();dockCode=code;orderKeep=true;window.MAPSPortfolio?.syncStock(code)}, depth:(code,price)=>depth(st(code),price,price), close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
+  window.MAPSFastTrade = { open, openOrder, finishAmend:id=>{if(pickedOrderId===id){pickedOrderId=undefined;orderKeep=false}}, followStock:code=>{if(pickedOrderId||!dockCode||!st(code))return;window.MAPSStockPicker?.close();dockCode=code;orderKeep=true;window.MAPSPortfolio?.syncStock(code)}, depth:(code,price)=>depth(st(code),price,price), close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
 })();

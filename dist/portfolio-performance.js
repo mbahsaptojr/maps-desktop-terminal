@@ -133,7 +133,7 @@
       const total = rows.reduce((t, x) => t + x.realized, 0);
       body = `<div class="pf-realized-head"><span>Total Realized Gain</span><strong class="${tone(total)}">${H.signed(Math.round(total), 0)}</strong><button class="link-btn" data-pf-go-perf>View Performance ${icon('chevron-right')}</button></div>` + (rows.length ? `<table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Realized P&L</th><th>Date</th></tr></thead>${grouped(rows).map(([k, list]) => { const sub = list.reduce((t, x) => t + x.realized, 0); return `<tbody><tr class="pf-month"><th colspan="2">${k}</th><th class="${tone(sub)}">${H.signed(Math.round(sub), 0)}</th></tr>${list.map(x => `<tr><td>${x.type} <button class="link-btn" data-hub-stock="${H.stockBy(x.code) ? x.code : ''}">${x.code}</button></td><td class="${tone(x.realized)}">${H.signed(Math.round(x.realized), 0)}${x.realizedPct === null ? '' : `<small> ${signedPct(x.realizedPct)}</small>`}</td><td>${dateFmt(x.date)}</td></tr>`).join('')}</tbody>`; }).join('')}</table>` : H.empty('No realized results', 'Adjust the filter or period.'));
     }
-    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">History</h2>${H.demoTag('DEMO LEDGER')}</div><div class="pf-body">${tools}${body}</div></section></div>`;
+    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">History</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
   }
 
   // ---------- Order detail ----------
@@ -145,11 +145,16 @@
     const line = (k, val) => `<div class="hub-row wl-ks"><span>${k}</span><b>${val}</b></div>`;
     const dash = '—', done = o.filled > 0, idxId = 'IDX' + String(H.hash(o.id) % 1e9).padStart(9, '0');
     const holding = state.holdings.find(h => h.code === o.code);
-    return `<div class="hub-row">${H.logo(s)}<div><strong>${s.code}</strong><div class="hub-note">IDX</div></div><div class="grow"></div>${H.changeCell(s)}</div>
-      <h3 class="ba-sub ${buy ? 'up' : 'down'}">${o.side} Order</h3>${line('Market',o.market||'Regular')}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Expiry', (o.expiry || 'DAY') === 'DAY' ? 'Good For Day' : o.expiry)}${line('Lot', fmt(o.lot))}${line('Price', fmt(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}
-      <h3 class="ba-sub">${o.side} Done</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Price', done ? fmt(o.price) : dash)}${line('Lot', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}
-      <h3 class="ba-sub">In My Portfolio</h3>${buy ? line('Trading Balance', money(state.cash)) : line('Available Lot', fmt(holding ? holding.lot : 0))}
-      <p class="hub-note">Fees: buy 0.15% (broker 0.11% + exchange 0.04%); sell 0.25% (broker 0.11% + exchange 0.04% + tax 0.10%). Simulated order.</p>`;
+    const change=pct(s);
+    return `<div class="order-detail-content">
+      <div class="order-detail-stock">${H.logo(s)}
+        <div class="order-detail-identity"><div><strong>${esc(s.code)}</strong><span class="tag order-detail-side ${buy?'up':'down'}">${esc(o.side)}</span></div><div class="hub-note">${esc(s.name)}</div></div>
+        <div class="order-detail-quote"><strong>${fmt(s.price)}</strong><small class="${H.tone(change)}">${H.signed(s.price-s.prev,0)} (${H.signedPct(change)})</small></div>
+      </div>
+      <section><h3>Order</h3>${line('Market',o.market||'Regular')}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Expiry', (o.expiry || 'DAY') === 'DAY' ? 'Good For Day' : o.expiry)}${line('Lot', fmt(o.lot))}${line('Price', fmt(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order ID', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
+      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Price', done ? fmt(o.price) : dash)}${line('Lot', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
+      <section><h3>In My Portfolio</h3>${buy ? line('Trading Balance', money(state.cash)) : line('Available Lot', fmt(holding ? holding.lot : 0))}</section>
+    </div>`;
   }
 
   // ---------- events ----------

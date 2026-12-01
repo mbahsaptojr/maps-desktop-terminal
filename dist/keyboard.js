@@ -56,7 +56,7 @@
  function openOrders(){
   window.MAPSStockPicker?.close();
   orderQuery='';orderStatusFilter='All';
-  modal('Orders',`<div class="keyboard-order-tools"><label for="keyboard-order-query">Find an order<input id="keyboard-order-query" type="search" placeholder="Stock or order ID" autocomplete="off"></label><label for="keyboard-order-status">Status<select id="keyboard-order-status">${['All','Open','Done','Rejected','Withdrawn','Ammend'].map(value=>`<option>${value}</option>`).join('')}</select></label></div><div class="table-wrap keyboard-order-list" data-keyboard-order-list></div><div class="keyboard-order-footer"><span data-keyboard-order-count role="status"></span><button class="btn" data-keyboard-order-refresh>${icon('refresh-cw')}Refresh</button></div>`,'',true);
+  modal('Orders',`<div class="keyboard-order-tools"><label for="keyboard-order-query">Find an order<input id="keyboard-order-query" type="search" placeholder="Stock or order ID" autocomplete="off"></label><label for="keyboard-order-status">Status<select id="keyboard-order-status">${['All','Open','Done','Rejected','Withdrawn','Amended'].map(value=>`<option>${value}</option>`).join('')}</select></label></div><div class="table-wrap keyboard-order-list" data-keyboard-order-list></div><div class="keyboard-order-footer"><span data-keyboard-order-count role="status"></span><button class="btn" data-keyboard-order-refresh>${icon('refresh-cw')}Refresh</button></div>`,'',true);
   overlay.querySelector('.modal').classList.add('keyboard-orders-modal');paintOrders();
   overlay.querySelector('#keyboard-order-query').focus({preventScroll:true});
  }

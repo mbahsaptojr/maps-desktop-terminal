@@ -226,6 +226,29 @@
       `<button class="btn" data-hub-menu="research" data-code="${code}">Open Research</button>` + btn('Close', 'close', 'primary'));
   }
 
-  window.MAPSWatchlists = { DEFAULT, panel, lists, codesFor, add, remove, toggle, promptAdd, keystats };
+  let workspaceGroup='all';
+  function workspaceStrip(){
+    const groups=lists().filter(list=>list.id==='all'||!list.virtual);
+    const list=groups.find(group=>group.id===workspaceGroup)||groups[0];
+    if(!list)return '';
+    const quotes=list.codes.map(code=>stocks.find(s=>s.code===code)).filter(Boolean);
+    return `<section class="wm-watch-strip" aria-label="Workspace watchlists"><div class="wm-watch-groups"><select data-wm-watch-group aria-label="Workspace watchlist">${groups.map(group=>`<option value="${esc(group.id)}" ${group.id===list.id?'selected':''}>${esc(group.name)}</option>`).join('')}</select></div><div class="wm-watch-quotes" tabindex="0" role="region" aria-label="${esc(list.name)} quotes">${quotes.map(s=>`<button type="button" data-workspace-watch-stock="${esc(s.code)}"><strong>${esc(s.code)}</strong><span data-live-px="${esc(s.code)}">${fmt(s.price)}</span><span data-live-chg="${esc(s.code)}" class="${MAPSHub.tone(pct(s))}">${MAPSHub.signedPct(pct(s))}</span></button>`).join('')||'<span class="wm-watch-empty">No stocks in this watchlist.</span>'}</div></section>`;
+  }
+  document.addEventListener('change',event=>{
+    const select=event.target.closest('[data-wm-watch-group]');
+    if(!select)return;
+    workspaceGroup=select.value;
+    select.closest('.wm-watch-strip').outerHTML=workspaceStrip();
+    document.querySelector('[data-wm-watch-group]').focus({preventScroll:true});
+  });
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-workspace-watch-stock]');
+    if(!button)return;
+    const code=button.dataset.workspaceWatchStock, left=button.parentElement.scrollLeft;
+    window.MAPSWidgets.selectWatchlistStock(code);
+    const next=document.querySelector(`[data-workspace-watch-stock="${CSS.escape(code)}"]`);
+    if(next&&!overlay.innerHTML){next.parentElement.scrollLeft=left;next.focus({preventScroll:true})}
+  });
+  window.MAPSWatchlists = { DEFAULT, panel, lists, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
   if (state.page === 'trading') render();
 })();

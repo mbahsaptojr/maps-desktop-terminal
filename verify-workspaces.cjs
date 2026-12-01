@@ -1,6 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const s=fs.readFileSync('dist/widgets.js','utf8'),defs=s.slice(s.indexOf('const catalog='),s.indexOf('const widget=')),geometry=s.slice(s.indexOf('function overlap('),s.indexOf('function withContext('));
-const ctx=vm.createContext({});vm.runInContext(defs+geometry+';globalThis.catalogRef=catalog;',ctx);
+const migrations=s.slice(s.indexOf('function migrateStatementLayout('),s.indexOf('let store;try{'));
+const ctx=vm.createContext({});vm.runInContext(defs+migrations+geometry+';Object.assign(globalThis,{catalogRef:catalog,geometryLimits});',ctx);
 for(let pass=0;pass<50;pass++){
  const layout={widgets:[]};
  for(let i=0;i<12;i++){
@@ -30,7 +31,6 @@ console.log('Passed 50 scenarios / 600 additions: fixed neighbors on add, Market
  const empty=ctx.workspaceDrop(layout,'fund',0,9);assert.equal(empty.rect.x,0,'Leaving an occupied target restores the original layout before placing in the gap');assert.equal(JSON.stringify(layout),before,'Every hover is calculated without mutating the original layout');
  console.log('Passed 189 empty-grid positions, stationary neighbors, free overlapping drops, 12-pixel magnetic alignment and front stacking and immutable insertion previews.');
 }
-vm.runInContext(s.slice(s.indexOf('function migrateStatementLayout('),s.indexOf('let store;try{')),ctx);
 const legacy={widgets:[{id:'c',type:'chart',x:0,y:0,w:8,h:9},{id:'f',type:'financials',x:8,y:0,w:4,h:8},{id:'s',type:'statements',x:8,y:8,w:4,h:8},{id:'n',type:'notes',x:0,y:9,w:8,h:7,notes:'Keep this private research text.'}]};
 const top=JSON.stringify(legacy.widgets.slice(0,2));ctx.migrateStatementLayout(legacy);
 assert.equal(JSON.stringify(legacy.widgets.slice(0,2)),top,'Chart and Fundamental geometry stay unchanged');
@@ -48,7 +48,7 @@ vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed 
 assert.equal(templateContext.templatesRef.length,11);
 for(const template of templateContext.templatesRef){
  const widgets=template.make();assert(widgets.every(w=>w.code===null),'Every template starts without stocks');
- for(const w of widgets){const d=ctx.catalogRef.find(d=>d.id===w.type);assert(d,'Registered widget');assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=(template.id==='classic'?15:12),template.id+' minimum size');}
+ for(const w of widgets){assert(ctx.catalogRef.some(d=>d.id===w.type),'Registered widget');const d=ctx.geometryLimits({template:template.id},w);assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=(template.id==='classic'?15:12),template.id+' minimum size');}
  for(let i=0;i<widgets.length;i++)for(const b of widgets.slice(i+1))assert(!ctx.overlap(widgets[i],b),template.id+' overlap');
 }
 console.log('Passed all 11 template empty states, widget minimum sizes, bounds and collision checks.');

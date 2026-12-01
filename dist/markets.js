@@ -77,7 +77,7 @@
   function panel(id, title, tabs, body, extra = '') {
     const inWidget = !!panel.widget;
     const movable = !inWidget && !H.anyMax('mk');
-    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" data-mk-panel="${id}" aria-labelledby="mk-${id}-title"><header class="panel-header wm-widget-header mk-panel-header" ${movable ? `data-mk-drag="${id}" title="Seret header untuk memindahkan panel"` : ''}>${movable ? `<button class="wm-drag-handle icon-btn small mk-grip" data-mk-move="${id}" aria-label="Pindahkan panel. Gunakan panah kiri/kanan." title="Seret atau gunakan panah untuk memindahkan">${icon('grip-vertical')}</button>` : ''}<h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="grow"></div><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></header>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
+    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" data-mk-panel="${id}" aria-labelledby="mk-${id}-title"><header class="panel-header wm-widget-header mk-panel-header" ${movable ? `data-mk-drag="${id}" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Seret header untuk memindahkan panel"` : ''}><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="grow"></div><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></header>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
   }
   const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
 
@@ -87,16 +87,27 @@
     if (!rows.length) return `<tr data-trade-id="empty"><td colspan="7">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
-      return `<tr class="${big ? 'mk-big' : ''}" data-trade-id="${t.id}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
+      return `<tr class="${big ? 'mk-big' : ''}" data-trade-id="${t.id}" data-hub-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button class="link-btn" data-hub-stock="${t.code}">${t.code}</button></td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
     }).join('');
   }
-  function runningTrade() {
+  function runningTrade(embedded=false) {
+    seedTrades();
     const source = `<button class="btn small" data-mk-source aria-haspopup="dialog">${icon('list-filter')}<span class="mk-src-label">${esc(tapeSourceLabel(v.rtSource))}</span>${icon('chevron-down')}</button>`;
-    const pause = `<button class="icon-btn" data-mk-pause aria-pressed="${v.rtPaused}" title="${v.rtPaused ? 'Resume' : 'Pause'} stream" aria-label="${v.rtPaused ? 'Resume' : 'Pause'} stream">${icon(v.rtPaused ? 'play' : 'pause')}</button>`;
+    const pause = `<button class="btn small" data-mk-pause aria-pressed="${v.rtPaused}">${icon(v.rtPaused ? 'play' : 'pause')}${v.rtPaused?'Resume':'Pause'}</button>`;
+    const action = `<select data-mk-tape-action aria-label="Market tape action">${['All','Buy','Sell'].map(label=>`<option ${rtFilter.action===label?'selected':''}>${label}</option>`).join('')}</select>`;
     const filter = `<button class="icon-btn ${filterActive() ? 'is-on' : ''}" data-mk-filter title="Filter running trade" aria-label="Filter running trade">${icon('sliders-horizontal')}</button>`;
-    const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span id="mk-queued">${queued}</span> new trades held. Resume to show them.</div>` : '';
-    return panel('rt', 'Running Trade', '', `${note}<table class="data mk-rt"><thead><tr><th>Time</th><th>Code</th><th>Price</th><th>Action</th><th>Lot</th><th>Val</th><th>Market</th></tr></thead><tbody id="mk-rt-body">${rtRows()}</tbody></table>`, source + pause + filter);
+    const note = v.rtPaused ? `<div class="mk-paused">${icon('pause')}Paused · <span ${embedded?'':'id="mk-queued"'} data-mk-queued>${queued}</span> new trades held. Resume to show them.</div>` : '';
+    const controls=filter+tradeColumnsButton();
+    const body=`<div class="wm-tape-filters">${pause}${source}${action}${embedded?controls:''}</div>${note}<div class="table-wrap" data-keep-scroll="${embedded?'trade-market-tape':'mk-market-tape'}"><table class="data mk-rt" data-tape-table="workspace"><thead><tr><th>Time</th><th>Stock</th><th>Order</th><th>Price</th><th>Lot</th><th>Value</th><th>Market</th></tr></thead><tbody ${embedded?'':'id="mk-rt-body"'} data-mk-rt-body>${rtRows()}</tbody></table></div>`;
+    return embedded?`<div class="trade-market-tape" data-mk-embedded-tape>${body}</div>`:panel('rt','Market running trade','',body,controls);
   }
+  document.addEventListener('change',event=>{
+    if(!event.target.matches('[data-mk-tape-action]'))return;
+    const embedded=!!event.target.closest('[data-mk-embedded-tape]');
+    rtFilter.action=event.target.value;
+    H.rerender();
+    document.querySelector(embedded?'[data-mk-embedded-tape] [data-mk-tape-action]':'.mk-panel [data-mk-tape-action]')?.focus({preventScroll:true});
+  });
 
   function ihsgSeries(offset) {
     const r = rng('ihsg:' + offset), out = [];
@@ -190,7 +201,6 @@
     const warrant=/\bcall (?:waran|warrant)\b/i.test(s.name)?stockBadge('C','call-warrant','Call warrant'):'';
     return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+warrant+listNotationBadge(s);
   }
-  function specialRow(s,cat){const change=s.price-s.prev;return `<li data-hub-row="${s.code}">${symbolCell(s,'',specialTags(s,cat))}<span class="mk-board-quote"><strong>${fmt(s.price)}</strong><small class="${tone(change)}">${H.signed(change,0)} (${signedPct(pct(s))})</small></span></li>`}
   function discover() {
     const u = universe();
     let body, sub = '';
@@ -211,13 +221,18 @@
         const rows = [...u].sort((a, b) => key(b) - key(a)).slice(0, 15);
         body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
       }
+    } else if (v.discover === 'HSC') {
+      body = window.MAPSStockDetail?.hscDirectory({showSource:false}) || '';
     } else {
       sub = `<div class="hub-chips mk-category-chips mk-board-tabs" data-keep-scroll="mk-special-tabs" role="group" aria-label="Special board category">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
       const rows = specialMembers(v.special);
-      body = rows.length ? `<ul class="hub-list mk-board-list">${rows.map(s=>specialRow(s,v.special)).join('')}</ul>` : `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','', 'table-2')}</div>`;
-
+      body = rows.length
+        ? table(['Symbol', 'Price', 'Value', 'Lot', 'Freq'], rows.map(s => [
+          symbolCell(s, '', specialTags(s, v.special)), H.changeCell(s), compact(valueOf(s)), compact(volumeOf(s) / 100), compact(freqOf(s))
+        ]), rows.map(s => s.code))
+        : `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','', 'table-2')}</div>`;
     }
-    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus'], v.discover), sub + body);
+    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus', 'HSC'], v.discover), sub + body);
   }
   function table(head, rows, codes = []) {
     return `<table class="data hub-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${codes[i] ? `data-hub-row="${codes[i]}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -376,10 +391,13 @@
     const html = { rt: runningTrade, ihsg, discover, cal: calendar, global, overview, actors };
     return layout.order.map((id, i) => { const h = html[id](); return i === 1 ? h.replace('class="panel mk-panel ', 'class="panel mk-panel mk-wide ') : h; }).join('');
   }
+  function topbarActions() {
+    return customized()&&!H.anyMax('mk')?'<button class="btn small mk-topbar-reset" data-mk-reset-layout>Reset layout</button>':'';
+  }
   function page() {
     seedTrades();
     const maxed = H.anyMax('mk');
-    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Markets</h1></div><div class="hub-row">${customized() && !maxed ? '<button class="btn small" data-mk-reset-layout>Reset layout</button>' : ''}${demoTag('DEMO MARKET DATA')}</div></header>
+    return `<div class="hub-page mk-page">${MAPSWidgets.guideTabs()}<div class="content-page">
       <div class="mk-grid ${maxed ? 'hub-maxed' : ''}" style="--mk-cols:${fr(layout.cols)};--mk-rows:${fr(layout.rows)};--mk-side-pct:${pctAt(layout.sideRows,0)}%;--mk-left-pct:${pctAt(layout.leftRows,0)}%">${ordered()}${maxed ? '' : splitters()}</div></div></div>`;
   }
 
@@ -469,17 +487,24 @@
       <p class="hub-note">Display thresholds hide small trades. Highlight thresholds only emphasise large ones.</p></form>`,
       '<button class="btn" data-mk-filter-reset>Reset</button><button class="btn primary" data-mk-filter-apply>Apply</button>');
   }
-  function refreshRt() { const body = document.getElementById('mk-rt-body'); if (body) { MAPSLive.syncTape(body, rtRows()); icons(); } }
+  function refreshRt() {
+    const bodies=[...document.querySelectorAll('[data-mk-rt-body]')].filter(body=>!body.closest('[hidden]'));
+    if(!bodies.length)return;
+    const rows=rtRows();
+    bodies.forEach(body=>MAPSLive.syncTape(body,rows));
+    icons();
+  }
 
   document.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-mk-pause]')) { v.rtPaused = !v.rtPaused; if (v.rtPaused) pausedAt = seq; else queued = 0; H.rerender(); return; }
     if (t.closest('[data-mk-source]')) {
+      const embedded=!!t.closest('[data-mk-embedded-tape]');
       sourceDialog(v.rtSource, selection => {
         v.rtSource = selection;
         queued = 0;
         H.rerender();
-        document.querySelector('[data-mk-source]')?.focus({ preventScroll: true });
+        document.querySelector(embedded?'[data-mk-embedded-tape] [data-mk-source]':'.mk-panel [data-mk-source]')?.focus({ preventScroll: true });
       });
       return;
     }
@@ -504,15 +529,15 @@
   setInterval(() => {
     const live = window.MAPSLive?.on();
     const now=new Date(), finalNego=negoOnly(now);
-    if (document.hidden || (sessionInfo(now).tone !== 'open' && !finalNego) || (!live && state.page !== 'markets')) return;
+    if (document.hidden || (sessionInfo(now).tone !== 'open' && !finalNego) || (!live && state.page !== 'markets' && !document.querySelector('[data-mk-embedded-tape]:not([hidden] *)'))) return;
     seedTrades();
     const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
     let matched = 0;
     for (let i = 0; i < n; i++) { const t = makeTrade(now); trades.unshift(t); if (passes(t, codes)) matched++; }
     trades.length = Math.min(trades.length, 400);
-    if (v.rtPaused) { queued += matched; const q = document.getElementById('mk-queued'); if (q) q.textContent = queued; }
-    else if (state.page === 'markets') refreshRt();
+    if (v.rtPaused) { queued += matched; document.querySelectorAll('[data-mk-queued]').forEach(q=>q.textContent=queued); }
+    else refreshRt();
     if(state.page==='trading')window.MAPSWidgets?.refreshMarketTape();
   }, 1000);
 
@@ -537,7 +562,7 @@
   }
   document.addEventListener('pointerdown', e => {
     const head = e.target.closest('[data-mk-drag]'); if (!head || e.button !== 0) return;
-    if (e.target.closest('button:not(.mk-grip),input,select,a,[role="tab"],label')) return;
+    if (e.target.closest('button,input,select,a,[role="tab"],label')) return;
     const el = head.closest('[data-mk-panel]'), grid = el.parentElement;
     move = { el, grid, id: el.dataset.mkPanel, x: e.clientX, y: e.clientY, started: false, order: [...layout.order] };
   });
@@ -559,15 +584,15 @@
   document.addEventListener('pointerup', () => { if (!move) return; if (move.started) finish(true); else move = null; });
   document.addEventListener('keydown', e => {
     if (move && e.key === 'Escape') { move.order = [...layout.order]; finish(false); return; }
-    const g = e.target.closest?.('[data-mk-move]'); if (!g) return;
+    const g = e.target; if (!g.matches?.('[data-mk-drag]')) return;
     const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!d) return;
-    e.preventDefault(); const id = g.dataset.mkMove, i = layout.order.indexOf(id), to = i + d;
+    e.preventDefault(); const id = g.dataset.mkDrag, i = layout.order.indexOf(id), to = i + d;
     if (to < 0 || to >= layout.order.length) return;
     layout.order = reorder(layout.order, id, to); saveLayout(); H.rerender();
-    document.querySelector(`[data-mk-move="${id}"]`)?.focus();
+    document.querySelector(`[data-mk-drag="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, listStockTags, listNotationBadge, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, embeddedRunningTrade:()=>runningTrade(true), topbarActions, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, listStockTags, listNotationBadge, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

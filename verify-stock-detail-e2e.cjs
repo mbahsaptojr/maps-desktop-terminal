@@ -235,13 +235,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
  await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
  await page.setViewportSize({width:1600,height:1050});
- const assetRow=page.locator('.sd-account [data-holding-row]').first();
- await assetRow.locator('td').nth(1).click();
- const assetDetail=page.getByRole('dialog',{name:'Portfolio Detail'});
- await assetDetail.getByRole('button',{name:'Close dialog'}).click();
- await assetRow.getByRole('button',{name:/More actions for/}).click();
- await page.getByRole('menuitem',{name:'Set Price Alert'}).click();
- await page.getByRole('dialog',{name:/Set price alert/}).getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(await page.locator('.sd-account,.sd-account-toggle,[data-sd-resize="row"]').count(),0);
+ assert.equal(await page.locator('.sd-detail-panel').evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.parentElement.getBoundingClientRect().height)<2),true);
  await page.locator('.sd-heading-actions [data-sd-order="Buy"]').click();assert.equal(await page.locator('[data-po-stock-search] span').textContent(),'BBCA');await page.locator('[data-action="portfolio-review"]').click();await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-trade-close]').click();assert.equal(await account(),beforeAccount,'Review does not submit an order');
  await page.locator('[data-page="news"]').click();const tag=page.locator('[data-news-stock]').first(),code=await tag.getAttribute('data-news-stock');await tag.click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),code);
  await page.locator('[data-page="trading"]').click();assert.equal(await page.locator('[data-classic-slot="first"][data-widget-type="ticket"] [data-ticket-field="ticket-lot"]').inputValue(),'7');assert.deepEqual(await workspace(),baseline);await page.locator('[data-page="watchlist"]').click();await page.locator('.wl-row[data-stock="BBRI"]').click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BBRI');

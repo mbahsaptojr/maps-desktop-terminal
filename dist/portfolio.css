@@ -124,6 +124,11 @@
 .po-market-heading [role=tab].active{color:var(--text);border-bottom-color:var(--orange)}
 .po-market-heading>.icon-btn{width:30px;height:36px;flex-shrink:0}
 .po-market-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.trade-market-tape{display:flex;flex:1;flex-direction:column;min-height:0}
+.trade-market-tape .wm-tape-filters{flex-wrap:wrap;padding:6px;gap:4px}
+.trade-market-tape .table-wrap{flex:1;min-height:0;overflow:auto}
+.trade-market-tape .mk-rt :is(th,td){white-space:nowrap}
+.trade-shared-market .book-summary{flex:none}
 .po-quote-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:14px 12px;margin:0;flex-shrink:0}
 .po-quote-stats>div{display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:18px}
 .po-quote-stats dt{color:var(--secondary)}
@@ -135,8 +140,7 @@
 .po-market-table tfoot td{font-size:10px;font-weight:500;background:var(--subtle)}
 .po-book td:has(button){padding:0}
 .po-book td button{display:block;width:100%;padding:11px 8px;text-align:right;font-size:12px;border-radius:0}
-.po-book-wide td:nth-child(3) button{color:var(--up)}
-.po-book-wide td:nth-child(4) button{color:var(--down)}
+.po-book-wide [data-po-book-price]{color:inherit}
 .po-book .po-bid-depth,.po-book .po-ask-depth{position:relative}
 .po-book :is(.po-bid-depth,.po-ask-depth)>span{position:absolute;inset:2px 0 2px auto;background:var(--up-bg);z-index:0}
 .po-book .po-ask-depth>span{left:0;right:auto;background:var(--down-bg)}
@@ -347,6 +351,25 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
 .trade-shared-market{grid-column:3;grid-row:1}
 .trade-shared-market[hidden]{display:none}
 #ft-dock.trade-market-hidden .trade-dock-body{grid-template-columns:minmax(0,1fr) 16px}
+.trade-amend-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trade-amend-heading>.panel-title{margin:0}
+.modal:has([data-dock-amend]) .modal-actions>.btn{flex:1}
+.modal:has(.order-detail-content){--order-detail-padding:16px}
+.modal:has(.order-detail-content)>.modal-header{padding:16px var(--order-detail-padding) 8px}
+.modal:has(.order-detail-content)>.modal-body{padding:0 var(--order-detail-padding)}
+.modal:has(.order-detail-content)>.modal-actions{padding:10px var(--order-detail-padding);border-top:1px solid var(--border)}
+.order-detail-stock{display:flex;align-items:center;gap:8px;padding:8px 0 14px}
+.order-detail-stock>.hub-logo{width:32px;height:32px;flex:0 0 32px}
+.order-detail-identity{min-width:0;flex:1}
+.order-detail-identity>div:first-child{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.order-detail-identity strong,.order-detail-quote strong{font-size:16px;line-height:1.25}
+.order-detail-identity .hub-note{margin:2px 0 0;font-size:11px}
+.order-detail-side{padding:1px 5px;border:1px solid currentColor;border-radius:4px;font-size:10px}
+.order-detail-quote{display:grid;gap:2px;text-align:right;white-space:nowrap}
+.order-detail-content>section{padding:10px 0;border-top:1px solid var(--border)}
+.order-detail-content h3{margin:0 0 4px;font-size:12px}
+.order-detail-content .wl-ks{gap:8px;border-bottom:0;padding-block:4px}
+.ft-resize{touch-action:none}
 .po-form-submit{display:flex;flex-direction:column;gap:12px}
 .po-form-submit .po-estimate{border-top:0;padding-top:0}
 .po-form-submit .po-estimate-total{padding-bottom:0}
@@ -524,3 +547,66 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 @media(max-height:430px){
  #ft-dock .ft-dock .ft-quick-order{max-height:50%;overflow:auto}
 }
+
+#ft-dock :is(th,td,dt,small,em,time){font-size:10px!important;line-height:1.35}
+#ft-dock .trade-dock-header{min-height:36px}
+#ft-dock .trade-mode-tabs button{min-height:36px;padding-block:8px}
+#ft-dock .trade-dock-body{padding:8px}
+#ft-dock .po-stock-quote{min-height:30px}
+#ft-dock .po-stock-price>strong{font-size:14px!important}
+#ft-dock .po-order-form .ticket-body{gap:4px}
+#ft-dock .po-order-form .side-toggle button{padding-block:4px}
+#ft-dock .po-order-form :is(select,.stepper,.stepper button,.stepper input){height:28px;min-height:0}
+#ft-dock .po-order-form select{padding-block:2px}
+#ft-dock .po-order-form .qty-shortcuts button{min-height:24px;padding-block:2px}
+#ft-dock .po-order-form :is(.ticket-total,.btn){padding-block:4px}
+#ft-dock .ft-dock :is(.ft-identity,.ft-cap){padding-block:4px}
+#ft-dock .ft-dock .ft-quick-order{padding:6px}
+#ft-dock .ft-dock .ft-trading-balance{padding-bottom:4px;margin-bottom:4px}
+#ft-dock .ft-dock .ft-quick-fields{gap:4px}
+#ft-dock .ft-dock .ft-quick-fields input{height:26px;padding-block:2px}
+#ft-dock .ft-dock .ft-quick-total output{padding-block:4px}
+#ft-dock .ft-dock .ft-quick-shortcuts{margin-top:4px;min-height:26px}
+#ft-dock .ft-dock :is(.ft-quick-max,.ft-quick-shortcuts) .btn{min-height:26px;padding-block:2px}
+#ft-dock .ft-dock .ft-quick-shortcuts .icon-btn{height:26px;min-height:26px}
+
+.trade-dock-body:has(>.trade-activity){grid-template-rows:auto minmax(0,1fr)}
+.trade-dock-body>.trade-dock-content{grid-column:1;grid-row:2}
+.trade-dock-body>:is(.trade-market-toggle,.trade-shared-market){grid-row:2}
+.trade-activity{grid-column:1/-1;grid-row:1;min-width:0;min-height:0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.trade-activity-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:8px;border-bottom:1px solid var(--border)}
+.trade-activity-header .trade-mode-tabs{gap:14px}
+#ft-dock .trade-activity-header [role=tab]{min-height:30px;padding-block:5px;white-space:nowrap}
+#trade-activity-panel:not([hidden]){display:flex;flex-direction:column;height:clamp(100px,17dvh,180px);padding-block:4px}
+.trade-activity-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-inline:8px}
+.trade-activity-scroll .data{min-width:540px}
+.trade-activity-scroll .data :is(th,td){padding:3px 6px;white-space:nowrap}
+.trade-activity-scroll .data tbody td{height:36px}
+#ft-dock .trade-activity-scroll .status{font-size:9px!important;padding-inline:5px}
+.trade-activity-scroll .data :is(th,td):first-child{text-align:left}
+.trade-activity-scroll .holding-identity>small{display:none}
+.trade-activity-scroll [data-dock-order-row]{cursor:pointer}
+.trade-activity-scroll [data-dock-order-row][aria-current="true"]>td{background:var(--selection)}
+@container (min-width:750px){
+ #ft-dock:not(.trade-market-hidden) .trade-dock-body{
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 16px minmax(0,.9fr);
+  grid-template-rows:minmax(0,1fr)
+ }
+ .trade-dock-body>.trade-activity{grid-column:1;grid-row:1;display:flex;flex-direction:column}
+ .trade-dock-body>.trade-dock-content{grid-column:2;grid-row:1}
+ .trade-dock-body>.trade-market-toggle{grid-column:3;grid-row:1}
+ .trade-dock-body>.trade-shared-market{grid-column:4;grid-row:1}
+ #ft-dock.trade-market-hidden .trade-dock-body{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 16px;grid-template-rows:minmax(0,1fr)}
+ #trade-activity-panel:not([hidden]){flex:1;min-height:0;height:auto}
+}
+#ft-dock[data-mode="order"] .trade-dock-body{grid-template-columns:minmax(0,1.2fr) 16px minmax(0,.9fr);grid-template-rows:minmax(0,1fr) auto auto;row-gap:0}
+#ft-dock[data-mode="order"].trade-market-hidden .trade-dock-body{grid-template-columns:minmax(0,1fr) 16px}
+#ft-dock[data-mode="order"] .trade-dock-content{grid-column:1;grid-row:1}
+#ft-dock[data-mode="order"] .trade-activity{grid-column:1;grid-row:3}
+.trade-activity-resize{grid-column:1;grid-row:2;height:12px;cursor:row-resize;touch-action:none;display:grid;place-items:center}
+.trade-activity-resize[hidden]{display:none}
+.trade-activity-resize::before{content:'';width:28px;height:2px;background:var(--border);border-radius:2px}
+.trade-activity-resize:hover::before,.trade-activity-resize:focus-visible::before{background:var(--secondary)}
+#ft-dock[data-mode="order"] .trade-market-toggle{grid-column:2;grid-row:1/-1}
+#ft-dock[data-mode="order"] .trade-shared-market{grid-column:3;grid-row:1/-1}
+#ft-dock[data-mode="order"] #trade-activity-panel:not([hidden]){flex:none;height:clamp(100px,17dvh,180px)}

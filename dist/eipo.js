@@ -99,7 +99,7 @@
     if (v.mode === 'Saham e-IPO') { const vis = offerings.filter(o => phase(o) === v.phase); if (!vis.some(o => o.id === v.selected)) v.selected = vis[0]?.id || null; }
     const o = offerings.find(x => x.id === v.selected);
     const right = v.mode === 'Underwriters' ? uwDetail() : o ? offeringDetail(o) : `<div class="hub-empty">${icon('rocket')}<strong>Belum Ada Saham e-IPO</strong><span>Perusahaan yang akan melantai di Bursa Efek akan ditampilkan di sini.</span></div>`;
-    return `<div class="hub-page ipo-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>E-IPO</h1></div>${H.demoTag('DEMO · FICTIONAL ISSUERS')}</header><div class="ipo-layout"><aside class="panel ipo-side" data-keep-scroll="ipo-side">${left()}</aside><section class="panel ipo-detail" data-keep-scroll="ipo-detail">${right}</section></div></div></div>`;
+    return `<div class="hub-page ipo-page">${MAPSWidgets.guideTabs()}<div class="content-page"><div class="ipo-layout"><aside class="panel ipo-side" data-keep-scroll="ipo-side">${left()}</aside><section class="panel ipo-detail" data-keep-scroll="ipo-detail">${right}</section></div></div></div>`;
   }
 
   // ---------- order dialog ----------

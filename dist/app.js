@@ -46,7 +46,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const icon=(name)=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 const ib=(name,action,title,extra='')=>`<button class="icon-btn" data-action="${action}" aria-label="${title}" title="${title}" ${extra}>${icon(name)}</button>`;
 const changeText=s=>`<span class="${cls(pct(s))}">${signed(pct(s))}</span>`;
-const orderStatus=s=>({Partial:'Open',Filled:'Done',Amended:'Ammend'}[s]||s);
+const orderStatus=s=>({Partial:'Open',Filled:'Done'}[s]||s);
 const status=s=>`<span class="status ${s}">${orderStatus(s)}</span>`;
 const detailLine=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
 const holding=(code=state.stock)=>state.holdings.find(h=>h.code===code);
@@ -84,7 +84,7 @@ function globalSearchTrigger(){
 }
 function openGlobalSearch(){
  const slot=app.querySelector('[data-global-search-slot]');
- if(!slot)return;
+ if(!slot){if(state.page==='watchlist')window.MAPSStockDetail?.searchStock();return}
  const input=slot.querySelector('input');
  if(input){input.focus();return;}
  if(overlay.innerHTML)closeModal();
@@ -104,9 +104,35 @@ function openGlobalSearch(){
   }
  });
 }
-function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar"><div class="global-search-slot" data-global-search-slot>${globalSearchTrigger()}</div><div class="top-actions"><div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${ib('zap','fast-trade','Fast Trade')}${ib('database','market-data','Market data source')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="Account management" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${demoAccount.name}</strong>${demoAccount.type}</span>${icon('chevron-down')}</button></div></header><main id="workspace" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="Running stocks">${trendingStrip()}</footer></div></div>`}
+function topbarContent(){
+ if(state.page==='watchlist'&&window.MAPSStockDetail)return MAPSStockDetail.topbar();
+ const title=state.page==='research'?'Research Desk':'';
+ return `<div class="topbar-search"><div class="global-search-slot" data-global-search-slot>${globalSearchTrigger()}</div>${title?`<h1 class="topbar-page-title">${title}</h1>`:''}${state.page==='markets'?window.MAPSMarkets?.topbarActions()||'':''}</div>`;
+}
+function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar${state.page==='watchlist'?' topbar-stock':''}">${topbarContent()}<div class="top-actions"><div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${state.page==='watchlist'?'':ib('zap','fast-trade','Fast Trade')+ib('database','market-data','Market data source')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="Account management" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${demoAccount.name}</strong>${demoAccount.type}</span>${icon('chevron-down')}</button></div></header><main id="workspace" aria-label="${sideMenuPages.get(state.page)?.[1]||'MAPS'}" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="Running stocks">${trendingStrip()}</footer></div></div>`}
+let workspaceTabsObserver;
+function bindWorkspaceTabArrows(scroller){
+ workspaceTabsObserver?.disconnect();
+ const nav=scroller?.parentElement;
+ if(!nav)return;
+ const [left,right]=nav.querySelectorAll('.wm-tab-arrow');
+ const [list,newTab]=scroller.children;
+ function sync(){
+  const overflow=list.offsetWidth+newTab.offsetWidth+12>nav.clientWidth+1;
+  left.hidden=right.hidden=!overflow;
+  left.disabled=scroller.scrollLeft<1;
+  right.disabled=scroller.scrollLeft+scroller.clientWidth>=scroller.scrollWidth-1;
+ }
+ scroller.addEventListener('scroll',sync,{passive:true});
+ workspaceTabsObserver=new ResizeObserver(sync);
+ workspaceTabsObserver.observe(nav);
+ workspaceTabsObserver.observe(list);
+ sync();
+}
 function render(){
  const previous=document.getElementById('workspace'),canvas=previous?.querySelector('[data-workspace-id]');
+ const tabScroll=previous?.querySelector('.wm-tab-scroll');
+ const selectedTab=tabScroll?.querySelector('[aria-selected="true"]')?.dataset.wmOpen;
  const panelScrollBody=panel=>panel.querySelector('.orderbook .book-rows')||panel.querySelector('.wm-widget-body');
  const scroll=canvas?{id:canvas.dataset.workspaceId,top:previous.scrollTop,left:previous.scrollLeft,panels:[...canvas.querySelectorAll('[data-widget-id]')].map(el=>[el.dataset.widgetId,panelScrollBody(el)?.scrollTop||0])}:null;
  window.MAPSTradingView?.beforeRender();
@@ -114,6 +140,16 @@ function render(){
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
  window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
  const next=document.getElementById('workspace');
+ const nextTabs=next?.querySelector('.wm-tab-scroll'),activeTab=nextTabs?.querySelector('[aria-selected="true"]');
+ bindWorkspaceTabArrows(nextTabs);
+ if(nextTabs){
+  nextTabs.scrollLeft=tabScroll?.scrollLeft||0;
+  if(activeTab&&activeTab.dataset.wmOpen!==selectedTab){
+   const item=activeTab.closest('.workspace-tab').getBoundingClientRect(),bounds=nextTabs.getBoundingClientRect();
+   if(item.left<bounds.left)nextTabs.scrollLeft+=item.left-bounds.left;
+   else if(item.right>bounds.right)nextTabs.scrollLeft+=item.right-bounds.right;
+  }
+ }
  if(scroll&&next.querySelector('[data-workspace-id]')?.dataset.workspaceId===scroll.id){
   next.scrollTo({top:scroll.top,left:scroll.left,behavior:'instant'});
   for(const [id,top] of scroll.panels){const panel=next.querySelector(`[data-widget-id="${id}"]`);const body=panel&&panelScrollBody(panel);if(body)body.scrollTop=top}
@@ -138,8 +174,6 @@ function footerSession(q=footerSessionInfo()){
 }
 function updateFooterSession(){const host=document.querySelector('#footer-market-session');if(!host)return;const q=footerSessionInfo();if(host.firstElementChild?.dataset.sessionStatus!==q.status){const focused=host.contains(document.activeElement);host.innerHTML=footerSession(q);if(focused)host.querySelector('.footer-session-trigger').focus({preventScroll:true});return}host.querySelectorAll('[data-footer-clock]').forEach(el=>el.textContent=q.clock);host.querySelector('[data-footer-countdown]').textContent=q.countdown;host.querySelector('[data-footer-date]').textContent=q.stamp}
 function legacyWorkspaceBar(title='Trading workspace'){return `<div class="workspace-bar"><div class="workspace-title"><h1>${title}</h1></div><div class="workspace-actions"><button class="btn layout-btn" data-action="layout">${icon('layout-template')}${state.layout}${icon('chevron-down')}</button><button class="btn" data-action="customize">${icon('sliders-horizontal')}<span>Customize</span></button></div></div>`}
-// Page header shared with Markets/Broker/E-IPO: workspace tab bar, then a compact title row (title · subtitle, status on the right).
-function workspaceBar(title){return `${window.MAPSWidgets?MAPSWidgets.guideTabs():''}<header class="hub-heading page-heading"><div><h1>${title}</h1></div></header>`}
 function page(){if(state.page==='watchlist'&&window.MAPSStockDetail)return MAPSStockDetail.page();if(state.page==='layouts'||state.page==='matrix')state.page='trading';if(state.page==='trading')return trading();if(state.page==='portfolio')return portfolio();if(state.page==='screener')return screener();if(state.page==='research')return research();if(state.page==='news')return MAPSNews.page();if(state.page==='markets'&&window.MAPSMarkets)return MAPSMarkets.page();if(state.page==='broker'&&window.MAPSBroker)return MAPSBroker.page();if(state.page==='stream'&&window.MAPSCommunity)return MAPSCommunity.stream();if(state.page==='chat'&&window.MAPSCommunity)return MAPSCommunity.chat();if(state.page==='eipo'&&window.MAPSEipo)return MAPSEipo.page();if(state.page==='guide')return MAPSGuide.page();return settings()}
 function trading(){if(window.MAPSWidgets)return MAPSWidgets.workspace();return `${legacyWorkspaceBar()}<div class="workspace-content"><div class="trade-grid ${state.layout==='Focus'?'focus':''}">${state.layout!=='Focus'?watchlist():''}${quote()}<div class="book-ticket">${orderbook()}${ticket()}</div>${orderPanel()}</div></div>`}
 function watchlist(){if(window.MAPSWatchlists)return MAPSWatchlists.panel();let list=state.watchlist==='Banks'?stocks.filter(s=>s.sector==='Banking'):state.watchlist==='Top movers'?[...stocks].sort((a,b)=>pct(b)-pct(a)).slice(0,20):stocks.filter(s=>(window.MAPSDiscovery?.watchCodes()||stocks.slice(0,8).map(s=>s.code)).includes(s.code));return `<section class="panel watchlist"><div class="panel-header"><h2 class="panel-title">Watchlist</h2><div class="flex">${ib('plus','add-stock','Add stock to watchlist')}</div></div><div class="watch-controls"><select id="watchlist-select" aria-label="Watchlist">${['My watchlist','Banks','Top movers'].map(x=>`<option ${state.watchlist===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="watch-labels"><span>Symbol</span><span>Last</span><span>Change</span></div><div class="watch-rows">${list.map(s=>`<button class="stock-row ${state.stock===s.code?'active':''}" data-stock="${s.code}" aria-label="Select ${s.code}, ${s.name}"><span class="stock-code"><strong>${s.code}</strong></span><span>${fmt(s.price)}</span>${changeText(s)}</button>`).join('')}</div><div class="watch-foot"><div class="between"><span class="tiny muted">Market breadth · sample</span><span class="tiny">532 stocks</span></div><div class="buy-sell-ratio" style="margin:12px 0 7px"><span style="width:63%"></span></div><div class="between tiny"><span class="up">↑ 336 advancing</span><span class="down">↓ 196 declining</span></div><div class="mini-news"><div class="between"><span class="muted">ON YOUR RADAR</span>${icon('arrow-up-right')}</div><p>Banking sector leads the morning session</p><small>Illustrative market brief · 10:30</small></div></div></section>`}
@@ -173,7 +207,7 @@ function orderBookLevels(s,side,count,sparse){
   const steps=i===0?(isBid?1:0):sparse&&((seed+i)%5===0)?(2+seed%3):1;
   let next=price;
   for(let j=0;j<steps;j++)next=MAPSDemoTrading.stepPrice(next,direction);
-  if(sparse&&isBid&&next>=price)break;
+  if(isBid&&next>=price)break;
   price=next;
   const lot=isBid
    ? window.MAPSLive?.lot(s.code,i,1280+i*361)??1280+i*361
@@ -182,15 +216,235 @@ function orderBookLevels(s,side,count,sparse){
  }
  return levels;
 }
-function orderbook(widgetId='',actions='',{rowCount=7,sparse=false}={}){
- const s=stock(),bids=orderBookLevels(s,'bid',rowCount,sparse),asks=orderBookLevels(s,'ask',rowCount,sparse);
+function bookPriceTone(s,price){
+ const open=s.open??s.prev;
+ return price===open?'book-open-price':price>open?'up':'down';
+}
+const tradeColumnOptions=[['time','Time'],['stock','Stock'],['action','Order'],['price','Price'],['lot','Lot'],['value','Value'],['market','Market']];
+let hiddenTradeColumns=[];
+try{
+ const savedColumns=JSON.parse(localStorage.getItem('maps-tape-hidden-columns')||'[]');
+ if(Array.isArray(savedColumns))hiddenTradeColumns=tradeColumnOptions.map(([id])=>id).filter(id=>savedColumns.includes(id));
+}catch{}
+if(hiddenTradeColumns.length===tradeColumnOptions.length)hiddenTradeColumns=[];
+document.documentElement.dataset.tapeHidden=hiddenTradeColumns.join(' ');
+function tradeColumnsButton(){
+ return `<button type="button" class="icon-btn" data-tape-columns-edit aria-label="Edit Running Trade columns" title="Edit columns" aria-haspopup="dialog">${icon('settings-2')}</button>`;
+}
+document.addEventListener('click',event=>{
+ const trigger=event.target.closest('[data-tape-columns-edit]');
+ if(!trigger)return;
+ trigger.focus({preventScroll:true});
+ modal('Running Trade columns',`<fieldset class="tape-column-options"><legend>Visible columns</legend>${tradeColumnOptions.map(([id,label])=>`<label><input type="checkbox" value="${id}" ${hiddenTradeColumns.includes(id)?'':'checked'}>${label}</label>`).join('')}</fieldset>`,'');
+ const options=overlay.querySelector('.tape-column-options');
+ function sync(){
+  const inputs=[...options.querySelectorAll('input')],checked=inputs.filter(input=>input.checked);
+  inputs.forEach(input=>{input.disabled=checked.length===1&&input.checked});
+  hiddenTradeColumns=inputs.filter(input=>!input.checked).map(input=>input.value);
+  document.documentElement.dataset.tapeHidden=hiddenTradeColumns.join(' ');
+ }
+ sync();
+ options.addEventListener('change',()=>{
+  sync();
+  try{localStorage.setItem('maps-tape-hidden-columns',JSON.stringify(hiddenTradeColumns))}
+  catch{toast('Column preferences last for this session.')}
+ });
+},true);
+function bookLimits(prev){
+ if(!(prev>0))return {};
+ const up=prev<=200?.35:prev<=5000?.25:.20;
+ const down=prev>=15?.07:null;
+ const upper=prev<=10?prev+1:prev*(1+up);
+ const lower=down===null?prev-1:prev*(1-down);
+ const upTick=MAPSDemoTrading.tick(upper),downTick=MAPSDemoTrading.tick(lower);
+ return {ARA:Math.floor((upper+1e-8)/upTick)*upTick,ARB:Math.max(1,Math.ceil((lower-1e-8)/downTick)*downTick)};
+}
+function bookSummary(s){
+ const limits=bookLimits(s.prev);
+ const avg=s.volumeRaw>0&&s.valueRaw>0?s.valueRaw/s.volumeRaw:null;
+ const format=v=>typeof v==='number'?fmt(v):esc(v??'—');
+ const limit=side=>`<button type="button" data-book-limit="${side}" data-limit-stock="${s.code}" aria-label="View ${side} details for ${s.code}">${format(limits[side])}${icon('chevron-down')}</button>`;
+ const stats=[['Open',format(s.open),'book-open-price'],['Prev',format(s.prev)],['Lot',s.volumeRaw==null?'—':MAPSMarketData.compact(Math.floor(s.volumeRaw/100))],['High',format(s.high)],['ARA',limit('ARA'),'up'],['Val',format(s.value)],['Low',format(s.low)],['ARB',limit('ARB'),'down'],['Avg',format(avg)]];
+ return `<div class="book-summary" role="group" aria-label="Order Book summary">${[0,1,2].map(column=>`<dl>${stats.filter((_,index)=>index%3===column).map(([label,value,tone])=>`<dt>${label}</dt><dd class="${tone||''}">${value}</dd>`).join('')}</dl>`).join('')}</div>`;
+}
+function bookLot(s,price,lot,side,depth,market='Regular'){
+ return `<span class="book-lot-level"><span class="book-level-line ${side==='Buy'?'up':'down'}" style="width:${Math.min(100,depth)}%" aria-hidden="true"></span><button type="button" class="book-lot-link" data-book-queue="${s.code}" data-queue-price="${price}" data-queue-lot="${lot}" data-queue-side="${side}" data-queue-market="${market}" aria-label="View ${s.code} ${side} queue at ${fmt(price)}, ${fmt(lot)} lots">${fmt(lot)}</button></span>`;
+}
+document.addEventListener('wheel',event=>{
+ if(event.ctrlKey||event.shiftKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+ const panel=event.target.closest('.orderbook,[data-widget-type="orderbook"],.sd-book-panel,.po-market-content,.ft-main-l');
+ const ladder=panel?.querySelector('.book-rows,.sd-orderbook-rows>.sd-table-wrap,.po-market-table:has(.po-book),.ft-ladder-scroll');
+ if(!ladder||ladder.scrollHeight<=ladder.clientHeight)return;
+ event.preventDefault();
+ const unit=event.deltaMode===1?16:event.deltaMode===2?ladder.clientHeight:1;
+ ladder.scrollTop+=event.deltaY*unit;
+},{capture:true,passive:false});
+let bookQueuePanel,bookQueueTrigger,bookQueueLevel,bookQueueRecent=[];
+const bookQueueClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function bookQueueRows({code,price,lot,side,market,time}){
+ const own=state.orders.filter(o=>o.code===code&&o.price===price&&o.side===side&&(o.market||'Regular')===market&&['Open','Partial'].includes(o.status));
+ let remaining=Math.max(0,lot-own.reduce((sum,o)=>sum+o.lot-(o.filled||0),0));
+ const seed=[...code].reduce((sum,c)=>sum+c.charCodeAt(0),price);
+ const orders=[];
+ for(let i=0;remaining>0&&i<10;i++){
+  const open=i===9?remaining:Math.min(remaining,Math.max(1,Math.floor(remaining*(9+(seed+i*7)%19)/100)));
+  const filled=i===0&&open>10?Math.floor(open/3):0;
+  orders.push({id:345000+seed+i,time:bookQueueClock.format(time-(9-i)*1000),lot:open+filled,filled});
+  remaining-=open;
+ }
+ orders.push(...own.map(o=>({...o,own:true})));
+ orders.sort((a,b)=>a.time.localeCompare(b.time));
+ let queued=0;
+ return orders.map((o,index)=>{
+  const open=o.lot-(o.filled||0),before=queued;
+  queued+=open;
+  return `<tr${o.own?' class="book-queue-own"':''}><td>${index+1}</td><td>${esc(o.time)}</td><td class="book-queue-action ${side==='Buy'?'is-buy':'is-sell'}">${side}</td><td>${fmt(price)}</td><td>${o.filled?'Partial Match':'Open'}</td><td>${fmt(open)}</td><td>${fmt(o.lot)}</td><td>${fmt(before)}</td><td>${esc(MAPSDemoTrading.marketCodes[market]||'RG')}</td><td>${esc(o.id)}${o.own?' <span class="book-queue-own-tag">My order</span>':''}</td></tr>`;
+ }).join('')||'<tr><td colspan="10">No open orders at this price.</td></tr>';
+}
+function refreshBookQueue(){
+ if(!bookQueuePanel)return;
+ const level=bookQueueLevel;
+ const {code,price,side,market}=level;
+ const selector=`[data-book-queue="${CSS.escape(code)}"][data-queue-price="${price}"][data-queue-side="${side}"][data-queue-market="${CSS.escape(market)}"]`;
+ const trigger=bookQueueTrigger?.matches(selector)&&bookQueueTrigger.isConnected?bookQueueTrigger:document.querySelector(selector);
+ const lot=trigger?Number(trigger.dataset.queueLot):level.lot;
+ if(lot!==level.lot){level.lot=lot;level.time=Date.now()}
+ const scroll=bookQueuePanel.querySelector('.book-queue-scroll');
+ const follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<8;
+ const rows=bookQueueRows(level);
+ if(rows!==level.rows){
+  scroll.querySelector('tbody').innerHTML=rows;
+  level.rows=rows;
+  if(follow)scroll.scrollTop=scroll.scrollHeight;
+ }
+}
+function bookQueueContent(code,price,lot,side,market){
+ bookQueueLevel={code,price,lot,side,market,time:Date.now()};
+ const label=globalSearchLabel;
+ const stockTrigger=()=>MAPSStockPicker.trigger(code,label,'data-book-queue-search');
+ bookQueuePanel.querySelector('.book-queue-body').innerHTML=`<div class="book-queue-symbol">${stockTrigger()}</div><div class="book-queue-scroll" tabindex="0" role="region" aria-label="Orders at this price"><table class="data book-queue-table"><thead><tr>${['Queue','Time','Action','Price','Status','Open','Lot','Queue Lot','Board','Order ID'].map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`;
+ refreshBookQueue();
+ const slot=bookQueuePanel.querySelector('.book-queue-symbol');
+ slot.addEventListener('click',event=>{
+  if(!event.target.closest('[data-book-queue-search]'))return;
+  MAPSStockPicker.open({slot,label,placeholder:label,getCode:()=>code,restore:stockTrigger,
+   getRecent:()=>bookQueueRecent,setRecent:recent=>{bookQueueRecent=recent},
+   onSelect:(next,remember)=>{
+    remember();
+    if(next!==code){
+     const level=orderBookLevels(stock(next),side==='Buy'?'bid':'ask',1,false)[0];
+     bookQueueContent(next,level?.price??stock(next).price,level?.lot??0,side,market);
+    }
+    bookQueuePanel.querySelector('[data-book-queue-search]').focus({preventScroll:true});
+   }});
+ });
+ icons();
+}
+function placeBookQueue(left,top){
+ const panel=bookQueuePanel;
+ panel.style.left=Math.max(0,Math.min(left,innerWidth-panel.offsetWidth))+'px';
+ panel.style.top=Math.max(0,Math.min(top,innerHeight-panel.offsetHeight))+'px';
+}
+function closeBookQueue(){
+ MAPSStockPicker.close();
+ bookQueuePanel.remove();bookQueuePanel=null;
+ if(bookQueueTrigger?.isConnected)bookQueueTrigger.focus({preventScroll:true});
+ bookQueueTrigger=null;bookQueueLevel=null;
+}
+function resizeBookQueue(handle){
+ let start=null;
+ const edge=handle.dataset.queueResize;
+ function resize(rect,dx,dy){
+  const panel=bookQueuePanel;
+  panel.classList.add('is-sized');
+  if(edge!=='bottom')panel.style.width=Math.min(innerWidth,Math.max(Math.min(700,innerWidth),rect.width+dx))+'px';
+  if(edge!=='right')panel.style.height=Math.min(innerHeight,Math.max(Math.min(210,innerHeight),rect.height+dy))+'px';
+  placeBookQueue(rect.left,rect.top);
+ }
+ handle.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  start={rect:bookQueuePanel.getBoundingClientRect(),x:event.clientX,y:event.clientY};
+  handle.setPointerCapture(event.pointerId);
+ });
+ handle.addEventListener('pointermove',event=>{if(start)resize(start.rect,event.clientX-start.x,event.clientY-start.y)});
+ handle.addEventListener('lostpointercapture',()=>{start=null});
+ handle.addEventListener('keydown',event=>{
+  const dx=event.key==='ArrowRight'?20:event.key==='ArrowLeft'?-20:0;
+  const dy=event.key==='ArrowDown'?20:event.key==='ArrowUp'?-20:0;
+  if(!dx&&!dy)return;
+  event.preventDefault();
+  resize(bookQueuePanel.getBoundingClientRect(),dx,dy);
+ });
+}
+function openBookQueue(button){
+ const {bookQueue:code,queuePrice,queueLot,queueSide:side,queueMarket:market}=button.dataset;
+ if(!bookQueuePanel){
+  bookQueuePanel=document.createElement('section');
+  bookQueuePanel.className='book-queue-dialog';
+  bookQueuePanel.setAttribute('role','dialog');
+  bookQueuePanel.setAttribute('aria-labelledby','book-queue-title');
+  bookQueuePanel.innerHTML=`<header class="book-queue-header"><h2 id="book-queue-title" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Drag or use arrow keys to move">Order Queue</h2><button type="button" class="icon-btn" data-queue-close aria-label="Close Order Queue">${icon('x')}</button></header><div class="book-queue-body"></div>`;
+  document.body.append(bookQueuePanel);
+  bookQueuePanel.insertAdjacentHTML('beforeend',`<span data-queue-resize="right" aria-hidden="true"></span><span data-queue-resize="bottom" aria-hidden="true"></span><button type="button" data-queue-resize="corner" aria-label="Resize Order Queue with arrow keys" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Resize Order Queue"></button>`);
+  bookQueuePanel.querySelectorAll('[data-queue-resize]').forEach(resizeBookQueue);
+  const header=bookQueuePanel.querySelector('.book-queue-header');
+  let drag=null;
+  header.addEventListener('pointerdown',event=>{
+   if(event.button!==0||event.target.closest('button'))return;
+   const rect=bookQueuePanel.getBoundingClientRect();
+   drag={id:event.pointerId,x:event.clientX-rect.left,y:event.clientY-rect.top};
+   header.setPointerCapture(event.pointerId);
+  });
+  header.addEventListener('pointermove',event=>{
+   if(drag?.id===event.pointerId)placeBookQueue(event.clientX-drag.x,event.clientY-drag.y);
+  });
+  header.addEventListener('lostpointercapture',()=>{drag=null});
+  bookQueuePanel.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){event.stopPropagation();closeBookQueue();return}
+   if(event.target.id!=='book-queue-title')return;
+   const delta={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
+   if(!delta)return;
+   event.preventDefault();
+   const rect=bookQueuePanel.getBoundingClientRect();
+   placeBookQueue(rect.left+delta[0],rect.top+delta[1]);
+  });
+  bookQueuePanel.querySelector('[data-queue-close]').addEventListener('click',closeBookQueue);
+  placeBookQueue((innerWidth-bookQueuePanel.offsetWidth)/2,innerHeight*.16);
+ }
+ bookQueueTrigger=button;
+ MAPSStockPicker.close();
+ bookQueueContent(code,Number(queuePrice),Number(queueLot),side,market);
+ placeBookQueue(bookQueuePanel.offsetLeft,bookQueuePanel.offsetTop);
+ bookQueuePanel.querySelector('[data-book-queue-search]').focus({preventScroll:true});
+}
+window.addEventListener('resize',()=>{if(bookQueuePanel)placeBookQueue(bookQueuePanel.offsetLeft,bookQueuePanel.offsetTop)});
+document.addEventListener('click',event=>{
+ const limit=event.target.closest('[data-book-limit]');
+ if(limit){
+  event.preventDefault();event.stopImmediatePropagation();
+  const s=stock(limit.dataset.limitStock),side=limit.dataset.bookLimit;
+  limit.focus({preventScroll:true});
+  modal(side+' · '+s.code,`<p>${side==='ARA'?'Upper':'Lower'} auto rejection limit.</p><div class="modal-details">${detailLine('Previous close',fmt(s.prev))}${detailLine('Indicative limit',fmt(bookLimits(s.prev)[side]))}</div><p class="muted tiny">Calculated from the prototype’s previous close using ordinary equity thresholds. Board and session exceptions may apply.</p>`,'');
+  return;
+ }
+ const lot=event.target.closest('[data-book-queue]');
+ if(lot){event.preventDefault();event.stopImmediatePropagation();openBookQueue(lot)}
+},true);
+function bookLadder(s,priceButton,{rowCount=20,sparse=false}={}){
+ const bids=orderBookLevels(s,'bid',rowCount,sparse),asks=orderBookLevels(s,'ask',rowCount,sparse);
+ const peak=Math.max(1,...bids.map(level=>level.lot),...asks.map(level=>level.lot));
+ const buyLots=bids.reduce((sum,level)=>sum+level.lot,0),sellLots=asks.reduce((sum,level)=>sum+level.lot,0);
  const rows=Array.from({length:Math.max(bids.length,asks.length)},(_,i)=>{
   const bid=bids[i],ask=asks[i];
-  const left=bid?`<td class="book-frequency">${bookFrequency(bid.lot,i===0)}</td><td><span class="depth" style="width:${Math.max(5,75-i*7)}%"></span><button data-price="${bid.price}" title="Use bid price ${fmt(bid.price)}">${fmt(bid.lot)}</button></td><td class="up"><button data-price="${bid.price}">${fmt(bid.price)}</button></td>`:'<td></td><td></td><td></td>';
-  const right=ask?`<td class="down"><button data-price="${ask.price}">${fmt(ask.price)}</button></td><td class="ask"><span class="depth" style="width:${Math.min(100,43+i*7)}%"></span><button data-price="${ask.price}" title="Use ask price ${fmt(ask.price)}">${fmt(ask.lot)}</button></td><td class="book-frequency">${bookFrequency(ask.lot,i===0)}</td>`:'<td></td><td></td><td></td>';
+  const left=bid?`<td class="book-frequency">${bookFrequency(bid.lot,i===0)}</td><td>${bookLot(s,bid.price,bid.lot,'Buy',bid.lot/peak*100)}</td><td class="${bookPriceTone(s,bid.price)}">${priceButton(bid.price,'bid')}</td>`:'<td></td><td></td><td></td>';
+  const right=ask?`<td class="${bookPriceTone(s,ask.price)}">${priceButton(ask.price,'ask')}</td><td>${bookLot(s,ask.price,ask.lot,'Sell',ask.lot/peak*100)}</td><td class="book-frequency">${bookFrequency(ask.lot,i===0)}</td>`:'<td></td><td></td><td></td>';
   return `<tr>${left}${right}</tr>`;
  }).join('');
- return `<section class="panel orderbook"><div class="panel-header"><h2 class="panel-title">Orderbook</h2><div class="flex"><span class="tiny muted">RG</span></div></div><div class="book-rows"${widgetId?` data-keep-scroll="wm-book-${widgetId}"`:''}><table class="book-table"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>${sparse?'Offer':'Ask'}</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table></div>${actions}${bookDepth()}</section>`;
+ return {rows,bids,asks,buyLots,sellLots,peak,depth:Math.round(buyLots/(buyLots+sellLots)*100)};
+}
+function orderbook(widgetId='',actions='',options={}){
+ const s=stock(),{rows,depth}=bookLadder(s,price=>`<button data-price="${price}">${fmt(price)}</button>`,options);
+ return `<section class="panel orderbook"><div class="panel-header"><h2 class="panel-title">Orderbook</h2><div class="flex"><span class="tiny muted">RG</span></div></div>${bookSummary(s)}<div class="book-rows"${widgetId?` data-keep-scroll="wm-book-${widgetId}"`:''}><table class="book-table"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>${options.sparse?'Offer':'Ask'}</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table></div>${actions}${bookDepth(depth)}</section>`;
 }
 function orderMarketSelect(id,value='Regular',attributes=''){return `<select id="${id}" aria-label="Market" ${attributes}>${MAPSDemoTrading.markets.map(m=>`<option value="${m}" ${m===value?'selected':''}>${m}</option>`).join('')}</select>`}
 function estimatedSellProfit(code,price,lot){
@@ -206,14 +460,14 @@ function paintEstimatedSellProfit(element,value){
 }
 function ticketOrderPrice(code,draft){return draft.type==='Market'?MAPSDemoTrading.marketPrice(stocks,{code,side:draft.side}):draft.price}
 function ticket(){const s=stock(),isMarket=state.type==='Market',price=ticketOrderPrice(s.code,state),profit=state.side==='Sell'?estimatedSellProfit(s.code,price,state.lot):null;return `<section class="panel ticket"><div class="panel-header"><h2 class="panel-title">Order ticket</h2><span class="tag demo">SIMULATED</span></div><form id="order-form" class="ticket-body"><div class="side-toggle" aria-label="Order action">${['Buy','Sell'].map(x=>`<button type="button" class="${state.side===x?'active '+x.toLowerCase():''}" data-side="${x}">${x}</button>`).join('')}</div><div class="ticket-meta"><label for="ticket-type" class="muted">Order Type</label><select id="ticket-type"><option value="Limit" ${isMarket?'':'selected'}>Limit Order</option><option value="Market" ${isMarket?'selected':''}>Market Order</option></select></div><div class="ticket-meta"><label for="ticket-expiry" class="muted">Validity</label><select id="ticket-expiry" ${isMarket?'disabled':''}>${isMarket?'<option value="FAK">Fill and Kill (FAK)</option>':`<option ${state.expiry==='DAY'?'selected':''}>DAY</option><option ${state.expiry==='GTC'?'selected':''}>GTC</option>`}</select></div><div class="field-row ticket-input-row${isMarket?' ticket-market-fields':''}"><div class="form-field"><label for="ticket-lot">Quantity</label><div class="stepper"><button type="button" data-step="lot,-1" aria-label="Decrease quantity">${icon('minus')}</button><input id="ticket-lot" type="number" min="1" max="100000" step="1" value="${state.lot}" required><button type="button" data-step="lot,1" aria-label="Increase quantity">${icon('plus')}</button></div></div>${isMarket?'':`<div class="form-field"><label for="ticket-price">Price</label><div class="stepper"><button type="button" data-step="price,-1" aria-label="Decrease price">${icon('minus')}</button><input id="ticket-price" type="number" min="1" step="1" value="${state.price}" required><button type="button" data-step="price,1" aria-label="Increase price">${icon('plus')}</button></div></div>`}</div><div class="qty-shortcuts">${[25,50,75,100].map(x=>`<button type="button" data-percent="${x}">${x===100?'Max':x+'%'}</button>`).join('')}</div><div class="ticket-meta"><span class="muted">${state.side==='Buy'?'Buying power':'Available quantity'}</span><span>${state.side==='Buy'?money(buyingPower()):fmt(available())+' lots'}</span></div><div class="ticket-total"><div class="between"><span class="muted">${isMarket?'Estimated order value':'Order value'}</span><span id="ticket-value">${money(price*state.lot*100)}</span></div><div class="between"><span class="muted">Est. fee (${state.side==='Buy'?'0.15':'0.25'}%)</span><span id="ticket-fee">${money(price*state.lot*100*(state.side==='Buy'?.0015:.0025))}</span></div><div class="between${state.side==='Buy'?' order-profit-placeholder':''}" ${state.side==='Buy'?'aria-hidden="true"':''}><span class="muted">Estimated profit / loss</span><strong id="ticket-profit" class="${profit===null?'':cls(profit)}">${estimatedSellProfitText(profit)}</strong></div><div class="between grand"><span>Estimated ${state.side==='Buy'?'total':'proceeds'}</span><strong id="ticket-total">${money(price*state.lot*100*(state.side==='Buy'?1.0015:.9975))}</strong></div></div><p id="ticket-error" class="ticket-error" role="alert"></p><button class="btn full ${state.side.toLowerCase()}" type="submit">${state.side} ${s.code}</button></form></section>`}
-function filteredOrders(){const rows=state.orderTab==='Executions'?[...state.executions.map(e=>({id:e.orderId,code:e.code,side:e.side,price:e.price,lot:e.lot,filled:e.lot,status:'Filled',time:new Date(e.time).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'})})),...seedOrders.filter(o=>o.filled>0)]:state.orderTab==='Positions'?[]:state.orders;return rows.filter(o=>(state.orderFilter==='All'||orderStatus(o.status)===state.orderFilter)&&o.code.includes(state.orderQuery.toUpperCase()))}
+function filteredOrders(tab=state.orderTab,filter=state.orderFilter,query=state.orderQuery){const rows=tab==='Executions'?[...state.executions.map(e=>({id:e.orderId,code:e.code,side:e.side,price:e.price,lot:e.lot,filled:e.lot,status:'Filled',time:new Date(e.time).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'})})),...seedOrders.filter(o=>o.filled>0)]:tab==='Positions'?[]:state.orders;return rows.filter(o=>(filter==='All'||orderStatus(o.status)===filter)&&o.code.includes(query.toUpperCase()))}
 function orderPanel(){const pos=state.orderTab==='Positions',cond=state.orderTab==='Conditional';return `<section class="panel orders-panel" style="${state.layout==='Focus'?'grid-column:1':''}"><div class="tabs" role="tablist" aria-label="Trading activity">${['Orders','Executions','Positions','Conditional'].map(t=>`<button class="${state.orderTab===t?'active':''}" role="tab" aria-selected="${state.orderTab===t}" data-order-tab="${t}">${t}${t==='Orders'?`<span class="count">${state.orders.filter(o=>['Open','Partial'].includes(o.status)).length}</span>`:''}</button>`).join('')}<div class="grow"></div>${ib('filter','order-filter','Filter orders')}${ib('rotate-cw','refresh','Refresh sample data')}</div><div class="table-wrap">${cond?conditionalTable():pos?positionsTable(true):ordersTable()}</div><div class="order-footer">${state.selected.size?`<span>${state.selected.size} selected</span>`:''}${state.selected.size?`<button class="row-action" data-action="withdraw-selected">Withdraw selected</button>`:cond?`<button data-action="new-conditional">+ Create rule</button>`:`<button data-action="order-center">View order center ${icon('arrow-up-right')}</button>`}</div></section>`}
-function ordersTable(full=false){const rows=filteredOrders();if(!rows.length)return `<div class="empty">${icon('clipboard-list')}<strong>No ${state.orderTab==='Executions'?'executions':'orders'} match this view</strong><p>Change your filters or create a sample order from the ticket.</p>${btn('Reset filters','reset-filter','')}</div>`;return `<table class="data"><thead><tr><th>${state.orderTab==='Orders'?'<input type="checkbox" id="select-all-orders" aria-label="Select all eligible orders">':'Time'}</th><th style="text-align:left">Symbol</th><th>Order</th><th>Price</th><th>Lot</th><th>Status</th>${full?'<th>Order ID</th>':''}<th>Action</th></tr></thead><tbody>${rows.map(o=>`<tr><td>${state.orderTab==='Orders'?`<input type="checkbox" data-select-order="${o.id}" aria-label="Select ${o.id}" ${state.selected.has(o.id)?'checked':''} ${!['Open','Partial'].includes(o.status)?'disabled':''}>`:o.time}</td><td class="symbol-cell"><span class="symbol-with-logo">${window.MAPSHub?MAPSHub.logo({code:o.code}):''}<button class="sd-stock-link" data-detail-stock="${o.code}">${o.code}</button></span></td><td class="${o.side==='Buy'?'up':'down'}">${o.side}</td><td>${fmt(o.price)}</td><td>${fmt(state.orderTab==='Executions'?o.filled:o.lot)}</td><td>${status(o.status)}</td>${full?`<td class="muted">${o.id}</td>`:''}<td>${state.orderTab==='Orders'&&['Open','Partial'].includes(o.status)?`<div class="order-actions"><button class="row-action" data-action="amend-direct" data-id="${o.id}">Amend</button><button class="row-action" data-action="withdraw-direct" data-id="${o.id}">Withdraw</button></div>`:''}</td></tr>`).join('')}</tbody></table>`}
-function positionsTable(compact=false,holdings=state.holdings){
+function ordersTable(full=false,{rows=filteredOrders(),tab=state.orderTab,selectable=tab==='Orders',pickOrder=false,pickedOrderId,showActions=true,emptyMessage}={}){if(!rows.length)return emptyMessage|| `<div class="empty">${icon('clipboard-list')}<strong>No ${tab==='Executions'?'executions':'orders'} match this view</strong><p>Change your filters or create a sample order from the ticket.</p>${btn('Reset filters','reset-filter','')}</div>`;return `<table class="data"><thead><tr><th>${selectable?'<input type="checkbox" id="select-all-orders" aria-label="Select all eligible orders">':'Time'}</th><th style="text-align:left">Symbol</th><th>Order</th><th>Price</th><th>Lot</th><th>Status</th>${full?'<th>Order ID</th>':''}${showActions?'<th>Action</th>':''}</tr></thead><tbody>${rows.map(o=>`<tr ${pickOrder?`data-dock-order-row="${esc(o.id)}"${o.id===pickedOrderId?' aria-current="true"':''}`:''}><td>${selectable?`<input type="checkbox" data-select-order="${o.id}" aria-label="Select ${o.id}" ${state.selected.has(o.id)?'checked':''} ${!['Open','Partial'].includes(o.status)?'disabled':''}>`:o.time}</td><td class="symbol-cell"><span class="symbol-with-logo">${window.MAPSHub?MAPSHub.logo({code:o.code}):''}<button class="sd-stock-link" ${pickOrder?`data-dock-order-pick aria-label="View ${esc(o.code)} ${esc(o.side)} order details"`:`data-detail-stock="${o.code}"`}>${o.code}</button></span></td><td class="${o.side==='Buy'?'up':'down'}">${o.side}</td><td>${fmt(o.price)}</td><td>${fmt(tab==='Executions'?o.filled:o.lot)}</td><td>${status(o.status)}</td>${full?`<td class="muted">${o.id}</td>`:''}${showActions?`<td>${tab==='Orders'&&['Open','Partial'].includes(o.status)?`<div class="order-actions"><button class="row-action" data-action="amend-direct" data-id="${o.id}">Amend</button><button class="row-action" data-action="withdraw-direct" data-id="${o.id}">Withdraw</button></div>`:''}</td>` : ''}</tr>`).join('')}</tbody></table>`}
+function positionsTable(compact=false,holdings=state.holdings,pickForOrder=false){
  return `<table class="data holdings-table"><thead><tr><th>Stock</th><th>Last</th><th>Avg. price</th><th>Balance lot</th>${compact?'':'<th>Market value</th><th>Invested</th>'}<th>Unrealized P&L</th><th aria-label="Actions"></th></tr></thead><tbody>${holdings.map(h=>{
   const s=stock(h.code),invested=h.avg*h.lot*100,marketValue=s.price*h.lot*100;
   const pnl=marketValue-invested,returnPct=invested?pnl/invested*100:0;
-  return `<tr class="clickable" data-holding-row="${h.code}"><td><div class="stock-code has-logo-cell">${window.MAPSHub?MAPSHub.logo({code:h.code}):''}<span class="holding-identity"><span class="holding-symbol"><button class="sd-stock-link" data-action="position-open" data-code="${h.code}">${h.code}</button>${window.MAPSMarkets?.listNotationBadge(s)||''}</span><small title="${esc(s.name)}">${esc(s.name)}</small></span></div></td><td>${fmt(s.price)}</td><td>${fmt(h.avg)}</td><td>${fmt(h.lot)}</td>${compact?'':`<td>${money(marketValue)}</td><td>${money(invested)}</td>`}<td class="holding-pnl ${cls(pnl)}">${unrealizedPnl(pnl,returnPct)}</td><td class="holding-more">${ib('ellipsis-vertical','position-more','More actions for '+h.code,`data-code="${h.code}" aria-haspopup="menu"`)}</td></tr>`;
+  return `<tr class="clickable" data-holding-row="${h.code}" ${pickForOrder?'data-dock-holding-row':''}><td><div class="stock-code has-logo-cell">${window.MAPSHub?MAPSHub.logo({code:h.code}):''}<span class="holding-identity"><span class="holding-symbol"><button class="sd-stock-link" data-action="${pickForOrder?'dock-holding-stock':'position-open'}" data-code="${h.code}">${h.code}</button>${window.MAPSMarkets?.listNotationBadge(s)||''}</span><small title="${esc(s.name)}">${esc(s.name)}</small></span></div></td><td>${fmt(s.price)}</td><td>${fmt(h.avg)}</td><td>${fmt(h.lot)}</td>${compact?'':`<td>${money(marketValue)}</td><td>${money(invested)}</td>`}<td class="holding-pnl ${cls(pnl)}">${unrealizedPnl(pnl,returnPct)}</td><td class="holding-more">${ib('ellipsis-vertical','position-more','More actions for '+h.code,`data-code="${h.code}" aria-haspopup="menu"`)}</td></tr>`;
  }).join('')}</tbody></table>`;
 }
 function conditionalTable(){return `<table class="data"><thead><tr><th>Symbol</th><th>Action</th><th>Trigger price</th><th>Lot</th><th>Status</th><th>Control</th></tr></thead><tbody>${state.conditional.map(r=>`<tr><td class="symbol-cell">${r.code}</td><td class="${r.side==='Buy'?'up':'down'}">${r.side}</td><td>${r.direction==='above'?'≥':'≤'} ${fmt(r.trigger)}</td><td>${r.lot}</td><td>${status(r.status)}</td><td><button class="row-action" data-rule-toggle="${r.id}">${r.status==='Active'?'Pause':'Run'}</button> <button class="row-action" data-rule-edit="${r.id}">Edit</button></td></tr>`).join('')}</tbody></table>`}
@@ -245,6 +499,11 @@ function selectStock(code,force=false,confirmed=false,panelId,price){
  if(force)state.page='trading';render();
 }
 function orderDetail(id){const o=state.orders.find(x=>x.id===id);if(!o)return;state.detailOrder=id;modal('Order details',window.MAPSPerformance?MAPSPerformance.orderDetailBody(o):`<div class="modal-summary"><div class="between"><h2>${o.code} <span class="${o.side==='Buy'?'up':'down'}">${o.side}</span></h2>${status(o.status)}</div><small>${o.id} · Demo regular account</small></div><div class="modal-details">${detailLine('Market',o.market||'Regular')}${detailLine(o.type==='Market'?'Execution price':'Limit price',money(o.price))}${detailLine('Order quantity',o.lot+' lots')}${detailLine('Filled / remaining',o.filled+' / '+(['Open','Partial'].includes(o.status)?o.lot-o.filled:0)+' lots')}${detailLine('Validity',o.expiry||'DAY')}${detailLine('Order value',money(o.lot*100*o.price))}</div><div class="timeline"><div><strong>Order accepted</strong><small>${o.time} · simulated client request</small></div>${o.filled?`<div><strong>${o.filled} lots executed in sample data</strong><small>Sample fill at ${fmt(o.price)}</small></div>`:''}<div><strong>${orderStatus(o.status)}</strong><small>${['Open','Partial'].includes(o.status)?'Remaining quantity can be managed.':'No further action is available.'}</small></div></div>`,['Open','Partial'].includes(o.status)?btn('Simulate fill','demo-fill','')+btn('Withdraw','withdraw-one','danger')+btn('Amend order','amend-order','primary'):btn('Close','close',''))}
+function reviewAmend(o,price,lot,errorHost,backAction){
+ if(!o||!['Open','Partial'].includes(o.status)){toast('This order is no longer actionable.');return}
+ state.detailOrder=o.id;
+ let err=validateOrder({...o,price,lot},o.id);if(!err&&price===o.price&&lot===o.lot)err='Change the price or quantity before amending.';if(err){const e=errorHost;e.textContent=err;e.classList.add('visible');return}state.pendingAmend={price,lot};modal('Review amendment',`<div class="modal-details">${detailLine('Stock',o.code+' · '+o.side)}${detailLine('Price',fmt(o.price)+' → '+fmt(price))}${detailLine('Total quantity',o.lot+' → '+lot+' lots')}${detailLine('Already filled',o.filled+' lots')}</div><div class="notice">The original order becomes Amended. A replacement order retains the filled quantity and tracks its remaining lots.</div>`,btn('Back',backAction,'')+btn('Confirm amendment','confirm-amend','primary'))
+}
 function withdrawConfirm(ids){state.withdrawIds=ids;const rows=state.orders.filter(o=>ids.includes(o.id)&&['Open','Partial'].includes(o.status));if(!rows.length){toast('Select an open or partial order first.');return}modal('Withdraw '+rows.length+' order'+(rows.length>1?'s':''),`<p>Only the remaining quantity on these selected orders will be withdrawn. Filled quantities stay unchanged.</p>${rows.map(o=>`<div class="batch-result"><span>${o.code} · ${o.side}</span><span>${o.lot-o.filled} lots remaining</span></div>`).join('')}`,btn('Keep orders','close','')+btn('Confirm withdrawal','confirm-withdraw','primary'))}
 function ruleEditor(id,code=state.stock){const r=state.conditional.find(x=>x.id===id);state.editRule=id||null;modal(r?'Amend conditional rule':'Create conditional rule',`<p>A local rule preview. Trigger monitoring and market submission are not connected.</p><div class="form-field"><label for="rule-symbol">Stock</label><select id="rule-symbol">${stocks.map(s=>`<option ${(r?.code||code)===s.code?'selected':''}>${s.code}</option>`).join('')}</select></div><div class="field-row"><div class="form-field"><label for="rule-side">Action</label><select id="rule-side"><option ${r?.side==='Buy'?'selected':''}>Buy</option><option ${!r||r.side==='Sell'?'selected':''}>Sell</option></select></div><div class="form-field"><label for="rule-lot">Quantity · lot</label><input id="rule-lot" type="number" min="1" step="1" value="${r?.lot||10}"></div></div><div class="form-field"><label for="rule-direction">Trigger when last price is</label><select id="rule-direction"><option value="below">At or below (Stop Loss)</option><option value="above" ${r?.direction==='above'?'selected':''}>At or above (Take Profit)</option></select></div><div class="form-field"><label for="rule-price">Trigger price</label><input id="rule-price" type="number" min="1" value="${r?.trigger||stock(code).price}"></div><p id="rule-error" class="ticket-error" role="alert"></p><div class="notice">New rules start Paused. Run and Pause change the local rule state only.</div>`,btn('Cancel','close','')+btn(r?'Save changes':'Create paused rule','save-rule','primary'))}
 function marketDataDialog(){const q=stock();if(marketDataState.mode==='universe'){const date=v=>v?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'}).format(new Date(v))+' WIB':'—';modal('Market data source',`<div class="modal-summary"><h3>StockAnalysis.com snapshot</h3><p class="tiny muted">Dated source data · not a real-time feed</p></div><div class="modal-details">${detailLine('Quote source','StockAnalysis.com')}${detailLine('Stocks available',fmt(marketDataState.quoteCount)+' listed companies')}${detailLine('Imported from',esc(marketDataState.sourceFile||'—'))}${detailLine('Retrieved at',date(marketDataState.retrievedAt))}${detailLine('Currency','IDR')}${detailLine(q.code+' price · change',fmt(q.price)+' · '+signed(pct(q)))}${detailLine('Open / high / low',q.ohlcEstimated?'Estimated from previous close and last price':'Reported')}</div><div class="notice">Price, change, volume, market cap, PER, PBV, ROE and dividend yield come from the imported workbook. Previous close is derived from the reported change. Trading value is price × volume. Charts, orderbook, running trades and live movement remain simulated.</div><p style="margin-bottom:0"><a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer">View ${q.code} on StockAnalysis.com</a></p>`,btn('Close','close','primary'));return}loaded=marketDataState.mode==='snapshot',date=v=>v?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'}).format(new Date(v))+' WIB':'—';modal('Market data source',`<div class="modal-summary"><h3>${loaded?'Yahoo Finance snapshot':'Demonstration dataset'}</h3><p class="tiny muted">${loaded?'Dated source data · not a real-time feed':'Yahoo Finance snapshot is not loaded'}</p></div><div class="modal-details">${detailLine('Quote source',loaded?'Yahoo Finance':'Demo dataset')}${detailLine('Yahoo snapshot',loaded?'Loaded · '+marketDataState.quoteCount+' stocks':'Awaiting import')}${detailLine('Capture method',loaded?'Firecrawl':'Firecrawl · connection pending')}${detailLine('Retrieved at',date(marketDataState.retrievedAt))}${detailLine(q.code+' market timestamp',date(q.quoteAsOf))}${detailLine('Currency','IDR')}${detailLine('Source delay',loaded?(q.delayMinutes===null?'Not specified':q.delayMinutes+' minutes'):'—')}</div><div class="notice">${marketDataState.error?'Snapshot rejected: '+esc(marketDataState.error)+' The demo dataset was retained.':loaded?'Quote fields are taken from the imported snapshot. Unavailable fields display —. The chart, orderbook, running trades and account transactions remain simulated.':'The Yahoo Finance adapter is prepared, but no source data has been imported. All displayed stock prices remain demonstration data.'}</div><p style="margin-bottom:0"><a href="${q.sourceUrl||'https://finance.yahoo.com/quote/'+q.code+'.JK/'}" target="_blank" rel="noopener noreferrer">View ${q.code}.JK on Yahoo Finance</a></p>`,btn('Close','close','primary'))}
@@ -270,7 +529,7 @@ indicators(){modal('Chart indicators',`<p>Use overlays to compare price and acti
 'apply-indicators'(){state.ma=!!overlay.querySelector('#indicator-ma').checked;state.volume=!!overlay.querySelector('#indicator-volume').checked;closeModal();render()},
 'expand-chart'(){modal(stock().code+' · Price chart',`<div class="chart-wrap" style="height:420px">${chart(stock(),true)}</div><p>Illustrative ${state.frame} price history · IDR per share.</p>`,btn('Close chart','close',''),true)},
 'confirm-order'(){const o=state.pendingOrder;if(o.type==='Market')o.price=MAPSDemoTrading.marketPrice(stocks,o);const err=validateOrder(o);if(err){toast(err);return}const ord=createOrder(o);persist();closeModal();if(state.orderOrigin==='classic-ticket'){window.MAPSWidgets.completeTicketOrder(state.orderTicketId)}else if(state.orderOrigin!=='portfolio'){state.lot=0;state.ticketDirty=false}else state.page=state.orderReturnPage||'portfolio';state.orderOrigin=null;state.orderTab='Orders';render();toast(ord.id+' · simulated '+orderStatus(ord.status)+'.')},
-'order-filter'(){modal('Filter orders',`<div class="form-field"><label for="order-symbol-filter">Symbol</label><input id="order-symbol-filter" placeholder="All symbols" value="${esc(state.orderQuery)}"></div><div class="form-field"><label for="order-status-filter">Status</label><select id="order-status-filter">${['All','Open','Rejected','Done','Withdrawn','Ammend'].map(s=>`<option ${state.orderFilter===s?'selected':''}>${s}</option>`).join('')}</select></div>`,btn('Reset','reset-filter','')+btn('Apply filters','apply-order-filter','primary'))},
+'order-filter'(){modal('Filter orders',`<div class="form-field"><label for="order-symbol-filter">Symbol</label><input id="order-symbol-filter" placeholder="All symbols" value="${esc(state.orderQuery)}"></div><div class="form-field"><label for="order-status-filter">Status</label><select id="order-status-filter">${['All','Open','Rejected','Done','Withdrawn','Amended'].map(s=>`<option ${state.orderFilter===s?'selected':''}>${s}</option>`).join('')}</select></div>`,btn('Reset','reset-filter','')+btn('Apply filters','apply-order-filter','primary'))},
 'apply-order-filter'(){state.orderQuery=overlay.querySelector('#order-symbol-filter').value.trim().toUpperCase();state.orderFilter=overlay.querySelector('#order-status-filter').value;closeModal();render()},
 'reset-filter'(){state.orderFilter='All';state.orderQuery='';closeModal();render()},
 refresh(){toast('Sample workspace refreshed. No live data source is connected.')},
@@ -281,8 +540,8 @@ refresh(){toast('Sample workspace refreshed. No live data source is connected.')
 'confirm-withdraw'(){let results=[];state.withdrawIds.forEach(id=>{let o=state.orders.find(o=>o.id===id);if(o&&['Open','Partial'].includes(o.status)){o.status='Withdrawn';state.selected.delete(id);results.push({code:o.code,result:'Remaining quantity withdrawn'})}else results.push({code:id,result:'Skipped — no longer actionable'})});persist();closeModal();render();modal('Withdrawal results',results.map(r=>`<div class="batch-result"><strong>${r.code}</strong><span>${r.result}</span></div>`).join(''),btn('Done','close','primary'))},
 'amend-order'(){const o=state.orders.find(x=>x.id===state.detailOrder);if(!o)return;modal('Amend '+o.code,`<p>${o.id} · ${o.filled} lots already filled. Enter the revised total quantity, including fills.</p><div class="form-field"><label for="amend-price">New price · IDR</label><input id="amend-price" type="number" min="1" value="${o.price}"></div><div class="form-field"><label for="amend-lot">Total quantity · lot</label><input id="amend-lot" type="number" min="${Math.max(1,o.filled)}" value="${o.lot}"></div><p id="amend-error" class="ticket-error" role="alert"></p>`,btn('Back','back-order','')+btn('Review changes','review-amend','primary'))},
 'back-order'(){orderDetail(state.detailOrder)},
-'review-amend'(){const o=state.orders.find(x=>x.id===state.detailOrder),price=Number(overlay.querySelector('#amend-price').value),lot=Number(overlay.querySelector('#amend-lot').value);let err=validateOrder({...o,price,lot},o.id);if(!err&&price===o.price&&lot===o.lot)err='Change the price or quantity before amending.';if(err){let e=overlay.querySelector('#amend-error');e.textContent=err;e.classList.add('visible');return}state.pendingAmend={price,lot};modal('Review amendment',`<div class="modal-details">${detailLine('Stock',o.code+' · '+o.side)}${detailLine('Price',fmt(o.price)+' → '+fmt(price))}${detailLine('Total quantity',o.lot+' → '+lot+' lots')}${detailLine('Already filled',o.filled+' lots')}</div><div class="notice">The original order becomes Ammend. A replacement order retains the filled quantity and tracks its remaining lots.</div>`,btn('Back','amend-order','')+btn('Confirm amendment','confirm-amend','primary'))},
-'confirm-amend'(){let old=state.orders.find(x=>x.id===state.detailOrder);if(!old||!['Open','Partial'].includes(old.status)){toast('This order is no longer actionable.');return}const replacement={...old,...state.pendingAmend,id:'MP-'+crypto.randomUUID().slice(0,8),status:state.pendingAmend.lot===old.filled?'Filled':old.filled?'Partial':'Open',replaces:old.id};const err=validateOrder({...old,...state.pendingAmend},old.id);if(err){toast(err);return}old.status='Amended';state.orders.unshift(replacement);if(MAPSDemoTrading.executable(stocks,replacement))MAPSDemoTrading.fill(state,stocks,replacement);persist();closeModal();render();toast('Amendment accepted. Replacement order '+replacement.id)},
+'review-amend'(){const o=state.orders.find(x=>x.id===state.detailOrder);reviewAmend(o,Number(overlay.querySelector('#amend-price').value),Number(overlay.querySelector('#amend-lot').value),overlay.querySelector('#amend-error'),'amend-order')},
+'confirm-amend'(){let old=state.orders.find(x=>x.id===state.detailOrder);if(!old||!['Open','Partial'].includes(old.status)){toast('This order is no longer actionable.');return}const replacement={...old,...state.pendingAmend,id:'MP-'+crypto.randomUUID().slice(0,8),status:state.pendingAmend.lot===old.filled?'Filled':old.filled?'Partial':'Open',replaces:old.id};const err=validateOrder({...old,...state.pendingAmend},old.id);if(err){toast(err);return}old.status='Amended';state.orders.unshift(replacement);if(MAPSDemoTrading.executable(stocks,replacement))MAPSDemoTrading.fill(state,stocks,replacement);persist();closeModal();window.MAPSFastTrade?.finishAmend(old.id);render();toast('Amendment accepted. Replacement order '+replacement.id)},
 
 'new-conditional'(){ruleEditor()},
 'save-rule'(){const direction=overlay.querySelector('#rule-direction').value,code=overlay.querySelector('#rule-symbol').value,side=overlay.querySelector('#rule-side').value,lot=Number(overlay.querySelector('#rule-lot').value),trigger=Number(overlay.querySelector('#rule-price').value);if(!Number.isInteger(lot)||lot<1||!Number.isFinite(trigger)||trigger<=0){let e=overlay.querySelector('#rule-error');e.textContent='Enter a positive trigger price and whole-lot quantity.';e.classList.add('visible');return}let existing=state.conditional.find(x=>x.id===state.editRule);if(existing)Object.assign(existing,{code,side,lot,trigger,direction});else state.conditional.push({id:'CR-'+(210+state.conditional.length),code,side,lot,trigger,direction,status:'Paused'});persist();closeModal();render();toast(existing?'Conditional rule amended.':'Conditional rule created in Paused state.')},
@@ -343,6 +602,7 @@ actions['position-sell']=el=>{closeModal();selectStock(el.dataset.code,true);sta
 document.addEventListener('click',e=>{
  const row=e.target.closest('[data-holding-row]');
  if(row&&!e.target.closest('button,a,input,select')){
+  if(row.hasAttribute('data-dock-holding-row')){row.querySelector('[data-action="dock-holding-stock"]')?.click();return}
   row.querySelector('[data-action="position-open"]')?.focus({preventScroll:true});
   positionDetail(row.dataset.holdingRow);return;
  }

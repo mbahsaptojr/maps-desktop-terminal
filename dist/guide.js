@@ -54,8 +54,8 @@
     if(state.page!=='guide') {
       if(!restoring && parseRoute())history.pushState({mapsGuidePage:state.page},'',location.pathname+location.search);
       else if(!restoring && history.state?.mapsGuidePage && history.state.mapsGuidePage!==state.page)history.replaceState({...history.state,mapsGuidePage:state.page},'',location.href);
-      const map={trading:'workspaces',portfolio:'portfolio',matrix:'matrix',screener:'screener',research:'research',markets:'markets',broker:'broker',stream:'stream',chat:'chat',eipo:'eipo',news:'news',settings:'preferences'};
-      const heading=document.querySelector('.wm-workspace-bar .workspace-actions, .wm-new-tab-intro .wm-library-actions, .wm-library-header .wm-library-actions, .page-heading, .hub-heading, .news-page-heading');
+      const map={trading:'workspaces',matrix:'matrix',research:'research',settings:'preferences'};
+      const heading=document.querySelector('.wm-new-tab-intro .wm-library-actions, .wm-library-header .wm-library-actions, .page-heading, .hub-heading, .news-page-heading');
       if(heading && map[state.page] && !heading.querySelector('[data-learning-context]'))heading.insertAdjacentHTML('beforeend',`<button class="icon-btn learning-context" data-learning-context="${map[state.page]}" title="Tutorials for this page" aria-label="Tutorials for this page">${icon('circle-help')}</button>`);
       icons();
     }

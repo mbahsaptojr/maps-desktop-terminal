@@ -8,7 +8,7 @@ let browser,server,page;
  const fixedPanels=id=>page.locator('.wm-widget').evaluateAll((els,id)=>els.filter(el=>el.dataset.widgetId!==id).map(el=>[el.dataset.widgetId,el.getBoundingClientRect().x,el.getBoundingClientRect().y]),id);
  const neighbors=(l,id)=>l.widgets.filter(w=>w.id!==id).sort((a,b)=>a.id.localeCompare(b.id));
  const begin=async(id,x,y)=>{
-  const grip=page.locator(`[data-wm-drag="${id}"]`);await grip.evaluate(el=>el.scrollIntoView({block:"center"}));const [g,t,grid]=await Promise.all([grip.boundingBox(),tile(id).boundingBox(),page.locator('.widget-canvas').evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {left:r.left+parseFloat(s.paddingLeft),top:r.top+parseFloat(s.paddingTop),unit:(el.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+parseFloat(s.columnGap))/12,row:parseFloat(s.gridAutoRows)+parseFloat(s.rowGap)}})]);
+  const grip=page.locator(`[data-wm-header="${id}"]`);await grip.evaluate(el=>el.scrollIntoView({block:"center"}));const [g,t,grid]=await Promise.all([grip.boundingBox(),tile(id).boundingBox(),page.locator('.widget-canvas').evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {left:r.left+parseFloat(s.paddingLeft),top:r.top+parseFloat(s.paddingTop),unit:(el.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+parseFloat(s.columnGap))/12,row:parseFloat(s.gridAutoRows)+parseFloat(s.rowGap)}})]);
   const a={x:g.x+g.width/2,y:g.y+g.height/2},b={x:grid.left+x*grid.unit+a.x-t.x,y:grid.top+y*grid.row+a.y-t.y};await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:12});return {a,b,offset:{x:a.x-t.x,y:a.y-t.y}};
  };
  await page.goto(base);await page.locator('.widget-canvas').waitFor();

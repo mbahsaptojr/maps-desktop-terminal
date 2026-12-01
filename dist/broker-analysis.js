@@ -186,7 +186,7 @@
   }
 
   function page() {
-    return `<div class="hub-page ba-page">${MAPSWidgets.guideTabs()}<div class="content-page"><header class="hub-heading"><div><h1>Broker Analysis</h1></div>${demoTag('DEMO BROKER DATA')}</header>
+    return `<div class="hub-page ba-page">${MAPSWidgets.guideTabs()}<div class="content-page">
       <div class="tabs hub-tabs ba-main-tabs" role="tablist">${['Broker Activity', 'Stock Activity'].map(t => `<button role="tab" aria-selected="${t === v.tab}" class="tab ${t === v.tab ? 'active' : ''}" data-hub-set="ba.tab" data-value="${t}">${t}</button>`).join('')}</div>
       ${filterBar()}${v.tab === 'Broker Activity' ? brokerActivity() : stockActivity()}</div></div>`;
   }
