@@ -259,11 +259,36 @@ function bookLimits(prev){
  const upTick=MAPSDemoTrading.tick(upper),downTick=MAPSDemoTrading.tick(lower);
  return {ARA:Math.floor((upper+1e-8)/upTick)*upTick,ARB:Math.max(1,Math.ceil((lower-1e-8)/downTick)*downTick)};
 }
+function openBookLimits(s,side){
+ const base=s.prev;
+ if(!(base>0))return;
+ const levels=(direction)=>{
+  const rows=[];
+  let previous=base;
+  for(let i=0;i<8;i++){
+   const price=bookLimits(previous)[direction];
+   if(!Number.isFinite(price)||price===previous)break;
+   rows.push({price,change:price-previous,percent:(price-previous)/previous*100,cumulative:(price-base)/base*100});
+   previous=price;
+  }
+  return rows;
+ };
+ const rows=[...levels('ARA').reverse(),{price:base,change:0,percent:0,cumulative:0},...levels('ARB')];
+ const selected=bookLimits(base)[side];
+ const signed=(value,digits=0)=>(value>0?'+':'')+fmt(value,digits);
+ portfolioDrawer('ARA/ARB '+esc(s.code),`<p class="book-limit-caption muted">Indicative levels from previous close</p>
+  <ol class="book-limit-levels">${rows.map(({price,change,percent,cumulative})=>`<li class="${change>0?'up':change<0?'down':'muted'}" ${price===selected&&change?'aria-current="true"':''}>
+   <strong>${money(price)}</strong><span>${signed(change)} (${signed(percent,2)}%)</span>
+   ${change?`<span class="book-limit-cumulative" aria-label="Cumulative change ${signed(cumulative,2)} percent">${change>0?'↗':'↘'} ${fmt(Math.abs(cumulative),2)}%</span>`:'<span class="book-limit-cumulative">Prev</span>'}
+  </li>`).join('')}</ol>`);
+ const current=overlay.querySelector('.book-limit-levels [aria-current="true"]');
+ current?.scrollIntoView({block:'nearest'});
+}
 function bookSummary(s){
  const limits=bookLimits(s.prev);
  const avg=s.volumeRaw>0&&s.valueRaw>0?s.valueRaw/s.volumeRaw:null;
  const format=v=>typeof v==='number'?fmt(v):esc(v??'—');
- const limit=side=>`<button type="button" data-book-limit="${side}" data-limit-stock="${s.code}" aria-label="View ${side} details for ${s.code}">${format(limits[side])}${icon('chevron-down')}</button>`;
+ const limit=side=>`<button type="button" data-book-limit="${side}" data-limit-stock="${s.code}" aria-label="View ${side} details for ${s.code}">${format(limits[side])}</button>`;
  const stats=[['Open',format(s.open),'book-open-price'],['Prev',format(s.prev)],['Lot',s.volumeRaw==null?'—':MAPSMarketData.compact(Math.floor(s.volumeRaw/100))],['High',format(s.high)],['ARA',limit('ARA'),'up'],['Val',format(s.value)],['Low',format(s.low)],['ARB',limit('ARB'),'down'],['Avg',format(avg)]];
  return `<div class="book-summary" role="group" aria-label="Order Book summary">${[0,1,2].map(column=>`<dl>${stats.filter((_,index)=>index%3===column).map(([label,value,tone])=>`<dt>${label}</dt><dd class="${tone||''}">${value}</dd>`).join('')}</dl>`).join('')}</div>`;
 }
@@ -424,7 +449,7 @@ document.addEventListener('click',event=>{
   event.preventDefault();event.stopImmediatePropagation();
   const s=stock(limit.dataset.limitStock),side=limit.dataset.bookLimit;
   limit.focus({preventScroll:true});
-  modal(side+' · '+s.code,`<p>${side==='ARA'?'Upper':'Lower'} auto rejection limit.</p><div class="modal-details">${detailLine('Previous close',fmt(s.prev))}${detailLine('Indicative limit',fmt(bookLimits(s.prev)[side]))}</div><p class="muted tiny">Calculated from the prototype’s previous close using ordinary equity thresholds. Board and session exceptions may apply.</p>`,'');
+  openBookLimits(s,side);
   return;
  }
  const lot=event.target.closest('[data-book-queue]');

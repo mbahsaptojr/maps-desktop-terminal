@@ -582,11 +582,17 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .book-summary dt{color:var(--secondary)}
 .book-summary dd{margin:0;text-align:right;white-space:nowrap}
 .book-summary button{display:inline-flex;align-items:center;gap:2px;padding:0;font-size:inherit;min-height:16px}
-.book-summary button svg{width:10px;height:10px;color:var(--secondary)}
+.book-summary button::after{content:'';width:4px;height:4px;flex:none;margin:0 3px 2px;border:solid var(--secondary);border-width:0 1px 1px 0;transform:rotate(45deg)}
 .book-summary button:hover{text-decoration:underline}
 .book-summary dd{overflow:hidden;text-overflow:ellipsis}
 .book-summary dd:focus-within{overflow:visible}
 .book-summary button:focus-visible{outline-offset:0}
+.book-limit-caption{margin:0 0 10px;font-size:11px}
+.book-limit-levels{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.book-limit-levels li{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:9px 10px;border:1px solid var(--border);border-inline-start:3px solid currentColor;border-radius:4px;font-size:11px}
+.book-limit-levels li[aria-current="true"]{background:var(--subtle)}
+.book-limit-levels strong{font-size:13px;color:var(--text)}
+.book-limit-cumulative{margin-inline-start:auto;white-space:nowrap}
 
 .wm-widget-header:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
 
