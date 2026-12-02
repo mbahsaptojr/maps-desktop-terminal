@@ -556,10 +556,16 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock .po-stock-price>strong{font-size:14px!important}
 #ft-dock .po-order-form .ticket-body{gap:4px}
 #ft-dock .po-order-form .side-toggle button{padding-block:4px}
+.po-order-form [data-portfolio-side="Buy"]{--order-side-hover:var(--up)}
+.po-order-form [data-portfolio-side="Sell"]{--order-side-hover:var(--down)}
+.po-order-form [data-portfolio-side][aria-pressed="false"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--order-side-hover) 14%,var(--surface));color:var(--text)}
+.po-order-form [data-portfolio-side][aria-pressed="true"]:is(:hover,:focus-visible){filter:brightness(1.1)}
 #ft-dock .po-order-form :is(select,.stepper,.stepper button,.stepper input){height:28px;min-height:0}
 #ft-dock .po-order-form select{padding-block:2px}
 #ft-dock .po-order-form .qty-shortcuts button{min-height:24px;padding-block:2px}
+.po-order-form .qty-shortcuts button:not(:disabled):is(:hover,:focus-visible){background:var(--selection);color:var(--text)}
 #ft-dock .po-order-form :is(.ticket-total,.btn){padding-block:4px}
+#ft-dock .po-form-submit>[data-action="portfolio-review"]{min-height:var(--order-action-height)}
 #ft-dock .ft-dock :is(.ft-identity,.ft-cap){padding-block:4px}
 #ft-dock .ft-dock .ft-quick-order{padding:6px}
 #ft-dock .ft-dock .ft-trading-balance{padding-bottom:4px;margin-bottom:4px}

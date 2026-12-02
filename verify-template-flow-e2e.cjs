@@ -7,9 +7,32 @@ let server,browser;
  const browse=async()=>{await page.locator('[data-wm-action="library"]').first().click();await page.locator('[data-wm-library-filter="Templates"]').click()};
  const select=async type=>{await browse();await page.locator(`[data-wm-template="${type}"]`).first().click()};
  const confirm=()=>page.locator('[data-wm-action="save-workspace-continue"]');
- await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});await page.locator('.widget-canvas').waitFor();
+ await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
+ await page.locator('.rail-nav [data-page="trading"]').click();
+ await page.locator('.widget-canvas').waitFor();
  await select('multi-chart');assert.equal(await page.locator('#workspace-name').count(),0,'Template opens without a naming dialog');assert.equal((await active()).name,'Multi-chart');assert.equal((await active()).dirty,false);assert.equal(await page.locator('[data-widget-type="chart"]').count(),4);
- const first=await active();await select('multi-book');assert.equal(await confirm().count(),0,'Unmodified templates switch immediately');assert.equal((await active()).name,'Multi-orderbook');assert.equal(await page.locator('[data-widget-type="orderbook"]').count(),6);
+ const first=await active();await select('multi-book');assert.equal(await confirm().count(),0,'Unmodified templates switch immediately');assert.equal((await active()).name,'Multi-orderbook');
+ const standardGrid=await page.locator('[data-widget-type="orderbook"]').evaluateAll(cards=>{
+  const rows=new Map();
+  for(const card of cards){const {x,y}=card.getBoundingClientRect();if(!rows.has(y))rows.set(y,new Set());rows.get(y).add(x);}
+  return Array.from(rows.values(),row=>row.size);
+ });
+ assert.deepEqual(standardGrid,[5,5],'Standard Multi-orderbook has five columns in each of two rows');
+ const standardCanvas=page.locator('.wm-standard-book-canvas');
+ const fullHeight=(await standardCanvas.boundingBox()).height;
+ const desktop=page.viewportSize();
+ await page.setViewportSize({width:1366,height:640});
+ await page.waitForFunction(height=>document.querySelector('.wm-standard-book-canvas').getBoundingClientRect().height<height,fullHeight);
+ assert(await standardCanvas.evaluate(canvas=>canvas.lastElementChild.getBoundingClientRect().bottom<=canvas.parentElement.getBoundingClientRect().bottom+1),'Both standard orderbook rows fit a short desktop viewport');
+ assert(await standardCanvas.locator('.book-rows').first().evaluate(rows=>{
+  rows.scrollTop=rows.scrollHeight;
+  return rows.clientHeight>0&&rows.scrollTop>0;
+ }),'Price levels remain scrollable in compact panels');
+ await page.setViewportSize(desktop);
+ await select('multi-book-compact');assert.equal((await active()).name,'Multi order book compact');
+ const compactBooks=page.locator('.wm-adaptive-book-canvas [data-compact-book]');
+ assert.equal(await compactBooks.count(),24);
+ assert((await compactBooks.evaluateAll(cards=>cards.map(card=>card.querySelectorAll('.book-table tbody tr').length))).every(rows=>rows===10),'Every compact orderbook has ten price rows');
  await select('multi-chart');assert.equal((await active()).id,first.id,'A clean template is reused');
  await page.locator('[data-wm-action="catalog"]').click();await page.locator('[data-wm-add="running"]').click();await page.locator('[data-wm-snap]').click();const edited=await active();assert(edited.dirty);
  await select('research');assert.equal(await page.locator('#workspace-name').inputValue(),'Multi-chart','Save defaults to the template name');assert.equal((await active()).id,first.id,'Switch waits for a decision');

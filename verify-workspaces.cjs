@@ -43,12 +43,32 @@ ctx.migrateStatementLayout(custom);assert.equal(custom.widgets[1].y,14);assert(!
 const notesOnly={widgets:[{id:'n',type:'notes',notes:'A notes-only workspace'}]};ctx.migrateStatementLayout(notesOnly);assert.equal(notesOnly.widgets.length,0);assert.equal(notesOnly.archivedNotes[0].notes,'A notes-only workspace');
 assert(!ctx.catalogRef.some(w=>w.id==='notes'));assert.equal(ctx.catalogRef.find(w=>w.id==='statements').w,12);
 console.log('Passed Notes retention/removal, full-width report migration, untouched neighbors, custom resize persistence, notes-only layouts and widget registry checks.');
-const templateContext=vm.createContext({uid:()=>require('node:crypto').randomUUID()});
-vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed note widgets'))+';globalThis.templatesRef=templates;',templateContext);
-assert.equal(templateContext.templatesRef.length,11);
+const templateContext=vm.createContext({uid:()=>require('node:crypto').randomUUID(),clone:structuredClone});
+vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed note widgets'))+migrations+geometry+';globalThis.templatesRef=templates;',templateContext);
+assert.equal(templateContext.templatesRef.length,12);
+const standardBookTemplate=templateContext.templatesRef.find(t=>t.id==='multi-book');
+const standardBooks=standardBookTemplate.make();
+const standardPositions=Array.from({length:10},(_,i)=>[(i%5)*3,Math.floor(i/5)*7]);
+assert.deepEqual(Array.from(standardBooks,w=>[w.x,w.y]),standardPositions);
+const twoColumnDraft={template:'multi-book',templateDraft:true,widgets:standardBooks.map((w,i)=>({...w,x:(i%2)*6,y:Math.floor(i/2)*7,w:6}))};
+templateContext.migrateMultiBookDraft(twoColumnDraft);
+assert.deepEqual(Array.from(twoColumnDraft.widgets,w=>[w.x,w.y]),standardPositions);
+assert.deepEqual(Array.from(twoColumnDraft.widgets,w=>w.id),Array.from(standardBooks,w=>w.id));
+assert.equal(twoColumnDraft.visibleColumns,15);
+const oldBooks=templateContext.templatesRef.find(t=>t.id==='multi-book-compact').make();
+oldBooks[0].code='BBCA';
+const oldDraft={template:'multi-book',templateDraft:true,compactBooksVersion:3,widgets:oldBooks};
+const savedOrderbooks={...oldDraft,savedAt:1};
+templateContext.migrateMultiBookDraft(oldDraft);
+templateContext.migrateMultiBookDraft(savedOrderbooks);
+assert.deepEqual(Array.from(oldDraft.widgets,w=>w.id),Array.from(oldBooks.slice(0,10),w=>w.id));
+assert.deepEqual(Array.from(oldDraft.archivedBookWidgets,w=>w.id),Array.from(oldBooks.slice(10),w=>w.id));
+assert.equal(oldDraft.widgets[0].code,'BBCA');
+assert.equal(savedOrderbooks.widgets,oldBooks);
 for(const template of templateContext.templatesRef){
  const widgets=template.make();assert(widgets.every(w=>w.code===null),'Every template starts without stocks');
- for(const w of widgets){assert(ctx.catalogRef.some(d=>d.id===w.type),'Registered widget');const d=ctx.geometryLimits({template:template.id},w);assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=(template.id==='classic'?15:12),template.id+' minimum size');}
+ const columns=template.visibleColumns??(template.id==='classic'?15:12);
+ for(const w of widgets){assert(ctx.catalogRef.some(d=>d.id===w.type),'Registered widget');const d=ctx.geometryLimits({template:template.id},w);assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=columns,template.id+' minimum size');}
  for(let i=0;i<widgets.length;i++)for(const b of widgets.slice(i+1))assert(!ctx.overlap(widgets[i],b),template.id+' overlap');
 }
-console.log('Passed all 11 template empty states, widget minimum sizes, bounds and collision checks.');
+console.log('Passed all 12 template empty states, widget minimum sizes, bounds and collision checks.');
