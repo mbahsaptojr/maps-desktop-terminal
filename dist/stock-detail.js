@@ -11,7 +11,10 @@
  function open(code=ui.code,replace=false){window.MAPSStockPicker?.close();if(!by(code)){toast('Stock is not in the sample universe.');return}if(ui.code!==code){ui.corporateSample=false;ui.corporateType='All'}ui.code=code;ui.paused=false;frozenTape=[];try{localStorage.setItem('maps-detail-stock',code)}catch{}closeModal();window.MAPSFastTrade?.followStock(code);state.page='watchlist';const hash='#watchlist/'+encodeURIComponent(code);if(location.hash!==hash)history[replace?'replaceState':'pushState']({mapsPage:'watchlist',code},'',hash);H.rerender();document.getElementById('workspace').scrollTop=0}
  let recent=[];try{recent=JSON.parse(localStorage.getItem('maps-detail-recent')||'[]');if(!Array.isArray(recent))recent=[]}catch{}
  function setRecent(codes){recent=codes;try{localStorage.setItem('maps-detail-recent',JSON.stringify(codes))}catch{}}
- const stockTrigger=()=>MAPSStockPicker.trigger(ui.code,'Search issuer stock','data-sd-search');
+ function stockTrigger(){
+  const s=by(ui.code)||stocks[0];
+  return `<button type="button" class="wm-symbol-trigger sd-stock-search-trigger" data-sd-search aria-label="Search issuer stock (${esc(s.code)})" aria-haspopup="listbox" aria-expanded="false">${H.logo(s)}<span>${esc(s.code)}</span>${icon('pencil')}</button>`;
+ }
  function searchStock(){MAPSStockPicker.open({id:'stock-detail',slot:document.querySelector('[data-sd-symbol-slot]'),label:'Issuer stock search',getCode:()=>ui.code,getRecent:()=>recent,setRecent,restore:stockTrigger,onSelect:(code,remember)=>{remember();open(code)}})}
  const quote=s=>`<strong data-live-px="${s.code}">${fmt(s.price)}</strong><span class="${H.tone(pct(s))}" data-sd-change="${s.code}">${H.signed(s.price-s.prev,0)} (${H.signedPct(pct(s))})</span>`;
  const table=(headers,rows,attributes='',tradeIds=null)=>`<div class="sd-table-wrap" ${attributes}><table class="data"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr${tradeIds?` data-trade-id="${tradeIds[i]}"`:''}>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')||(tradeIds?'<tr data-trade-id="empty"><td colspan="5">No trades match this filter</td></tr>':'')}</tbody></table></div>`;
@@ -163,7 +166,7 @@
  }
  function topbar(){
   const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);
-  return `<div class="sd-heading"><div class="sd-stock-title">${H.logo(s)}<div><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
+  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
  }
  const favoriteLists=()=>MAPSWatchlists.lists().filter(list=>list.favorite&&!list.virtual);
  function favoriteSections(){

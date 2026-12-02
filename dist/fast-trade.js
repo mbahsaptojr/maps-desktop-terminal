@@ -27,7 +27,7 @@
   const isOpen = o => ['Open', 'Partial'].includes(o.status);
   const st = code => stocks.find(s => s.code === code);
   const rp = v => 'Rp' + fmt(Math.round(v));
-  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', market:'Regular', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast', sizing: 'lot', entryPrice: null }); return inst.get(key); };
+  const get = key => { if (!inst.has(key)) inst.set(key, { lot: '', mode: 'Reguler', market:'Regular', sel: null, anchor: null, sheet: null, busy: null, msg: null, err: null, settings: false, rt: false, scroll: null, center: true, loaded: automated, tab: 'Fast', sizing: 'lot' }); return inst.get(key); };
   const myOrders = code => state.orders.filter(o => o.code === code && isOpen(o));
   const limit = () => state.cash - T().reserved(state);
 
@@ -111,7 +111,7 @@
   }
   function panel(code, key, variant = 'widget') {
     const s = st(code); if (!s) return '<div class="empty"><strong>Pilih saham</strong></div>';
-    const k = get(key); k.variant = variant; if (k.code !== code) { Object.assign(k, { code, entryPrice:s.price, anchor: null, sel: null, sheet: null, msg: null, err: null, center: true, loaded: automated }); }
+    const k = get(key); k.variant = variant; if (k.code !== code) { Object.assign(k, { code, anchor: null, sel: null, sheet: null, msg: null, err: null, center: true, loaded: automated }); }
     if (!k.loaded) { setTimeout(() => { k.loaded = true; refresh(); }, 450); }
     let head = variant === 'mobile'
       ? `<div class="ft-m-top"><button class="icon-btn small" data-ft-mobile-close aria-label="Kembali">${icon('arrow-left')}</button>${MAPSHub.logo(s)}<div class="ft-id"><button class="sd-stock-link" data-detail-stock="${s.code}">${s.code}</button><span data-ft-live-px>${fmt(s.price)} ${changeText(s)}</span></div><button class="icon-btn small" data-ft-info="${s.code}" aria-label="Info saham">${icon('info')}</button></div><div class="ft-m-tabs" role="tablist">${['Beli', 'Jual', 'Fast'].map(t => `<button role="tab" class="${k.tab === t ? 'active' : ''}" aria-selected="${k.tab === t}" data-ft-tab="${t}">${t}</button>`).join('')}</div>`
@@ -120,8 +120,7 @@
     if(variant==='dock'){const change=s.price-s.prev;head=`<div class="po-stock-quote"><div class="po-stock-name"><span data-ft-stock-slot>${MAPSStockPicker.trigger(code,'Search Fast Trade stock','data-ft-stock-search="open"')}</span></div><div class="po-stock-price" data-ft-live-px><strong>${fmt(s.price)}</strong><span class="${cls(change)}">${change>=0?'+':''}${fmt(change)} (${signed(pct(s))})</span></div><button class="icon-btn" data-ft-golast aria-label="Reset Fast Trade price" title="Reset Fast Trade price">${icon('rotate-ccw')}</button></div>`}
     if (variant === 'mobile' && k.tab !== 'Fast') return `<div class="ft ft-mobile" data-ft-key="${key}" data-ft-code="${code}">${head}<div class="empty"><strong>Form ${k.tab.toLowerCase()} standar</strong><p>Tab ini memakai tiket order biasa. Fast Trade ada di tab Fast.</p><button class="btn ${k.tab === 'Beli' ? 'buy' : 'sell'}" data-ft-ticket="${k.tab === 'Beli' ? 'Buy' : 'Sell'}">Buka tiket ${k.tab.toLowerCase()}</button></div></div>`;
     const lotBad = k.err === 'lot';
-    const entryPrice=k.entryPrice||s.price;
-    const controls=`<div class="ft-quick-order"><div class="ft-trading-balance"><span>Trading Balance</span><strong data-ft-balance>${rp(Math.max(0,limit()))}</strong></div><div class="ft-quick-fields"><label>Lot<input id="ft-lot-${key}" data-ft-lot type="number" min="1" step="1" placeholder="Min. 1" value="${esc(String(k.lot))}" aria-invalid="${lotBad}"></label><label>Price<input data-ft-entry-price type="number" min="1" step="${T().tick(entryPrice)}" value="${entryPrice}"></label><label class="ft-quick-total">Total<output data-ft-total>${fmt(entryPrice*(Number(k.lot)||0)*100)}</output></label><div class="ft-quick-max"><button class="btn small" data-ft-max="Buy">Max Buy</button><button class="btn small" data-ft-max="Sell">Max Sell</button></div></div><div class="ft-quick-shortcuts"><div class="ft-sizing-mode" role="group" aria-label="Quantity sizing"><button data-ft-sizing="lot" class="icon-btn ${k.sizing==='lot'?'active':''}" aria-label="Lot shortcuts" aria-pressed="${k.sizing==='lot'}">${icon('layers')}</button><button data-ft-sizing="percent" class="icon-btn ${k.sizing==='percent'?'active':''}" aria-label="Percentage shortcuts" aria-pressed="${k.sizing==='percent'}">${icon('percent')}</button></div>${(k.sizing==='percent'?[10,25,50,75,100]:[100,200,300,500]).map(n=>`<button class="btn small" data-ft-quick-lot="${n}">${n}${k.sizing==='percent'?'%':''}</button>`).join('')}${k.sizing==='lot'?[10,50].map(n=>`<button class="btn small" data-ft-add-lot="${n}">+${n}</button>`).join(''):''}</div></div>`;
+    const controls=`<div class="ft-quick-order"><div class="ft-trading-balance"><span>Trading Balance</span><strong data-ft-balance>${rp(Math.max(0,limit()))}</strong></div><div class="ft-quick-fields"><label>Lot<input id="ft-lot-${key}" data-ft-lot type="number" min="1" step="1" placeholder="Min. 1" value="${esc(String(k.lot))}" aria-invalid="${lotBad}"></label><label class="ft-quick-total">Total<output data-ft-total>${quickTotal(s,k)}</output></label><div class="ft-quick-max"><button class="btn small" data-ft-max="Buy">Max Buy</button><button class="btn small" data-ft-max="Sell">Max Sell</button></div></div><div class="ft-quick-shortcuts"><div class="ft-sizing-mode" role="group" aria-label="Quantity sizing"><button data-ft-sizing="lot" class="icon-btn ${k.sizing==='lot'?'active':''}" aria-label="Lot shortcuts" aria-pressed="${k.sizing==='lot'}">${icon('layers')}</button><button data-ft-sizing="percent" class="icon-btn ${k.sizing==='percent'?'active':''}" aria-label="Percentage shortcuts" aria-pressed="${k.sizing==='percent'}">${icon('percent')}</button></div>${(k.sizing==='percent'?[10,25,50,75,100]:[100,200,300,500]).map(n=>`<button class="btn small" data-ft-quick-lot="${n}">${n}${k.sizing==='percent'?'%':''}</button>`).join('')}${k.sizing==='lot'?[10,50].map(n=>`<button class="btn small" data-ft-add-lot="${n}">+${n}</button>`).join(''):''}</div></div>`;
     const msg = lotBad ? { tone: 'err', text: 'Isi jumlah lot terlebih dahulu.' } : k.msg;
     const body = !k.loaded
       ? `<div class="ft-skeleton" aria-busy="true" aria-label="Memuat data">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>`
@@ -277,6 +276,7 @@
       if (body) MAPSLive.syncBook(body, rows(s, k));
       const tot = el.querySelector('[data-ft-totals]');
       if (tot) MAPSLive.syncBook(tot, totals(s, k));
+      updateQuickTotal(el,k,s);
       const balance=el.querySelector('[data-ft-balance]');if(balance)balance.textContent=rp(Math.max(0,limit()));
       const rt = el.querySelector('[data-ft-rt-list]'); if (rt) MAPSLive.syncTape(rt, tape(s));
       goLastVisibility(el);
@@ -287,8 +287,9 @@
   const keyOf = t => t.closest('[data-ft-key]')?.dataset.ftKey;
   const ctx = t => { const key = keyOf(t); return key ? { key, k: get(key), code: t.closest('[data-ft-key]').dataset.ftCode } : null; };
   const later = (ms, fn) => setTimeout(fn, automated ? 30 : ms);
-  function maxBuy(s,k){return Math.max(0,Math.floor(limit()/((k.entryPrice||s.price)*100*(1+T().fee('Buy')))))}
-  function updateQuickTotal(el,k,s){const out=el.querySelector('[data-ft-total]');if(out)out.textContent=fmt((k.entryPrice||s.price)*(Number(k.lot)||0)*100)}
+  function maxBuy(s){return Math.max(0,Math.floor(limit()/(s.price*100*(1+T().fee('Buy')))))}
+  function quickTotal(s,k){return fmt((k.sel?.price??s.price)*(Number(k.lot)||0)*100)}
+  function updateQuickTotal(el,k,s){const out=el.querySelector('[data-ft-total]');if(out)out.textContent=quickTotal(s,k)}
   function validLot(k) { const n = Number(String(k.lot).replace(/[^\d]/g, '')); return Number.isInteger(n) && n >= 1 ? n : 0; }
   function choose(c, side, price) {
     const { k, code } = c, s = st(code), lot = validLot(k);
@@ -303,7 +304,7 @@
       k.sel = null; k.msg = { tone: 'err', text: side === 'Buy' && /buying power/i.test(error) ? `Batas transaksi tidak cukup: butuh ${rp(need)}, tersedia ${rp(Math.max(0, limit()))}.` : side === 'Sell' ? `Lot jual melebihi saham tersedia (${fmt(T().available(state, code))} lot).` : error };
       refresh(); return;
     }
-    k.entryPrice=price;k.sel = { side, price, market:k.market };
+    k.sel = { side, price, market:k.market };
     if (!settings.confirm) return send(c);
     refresh();
   }
@@ -381,8 +382,8 @@
     let el;
     if(q('[data-ft-stock-search]')){const slot=t.closest('[data-ft-key]').querySelector('[data-ft-stock-slot]');MAPSStockPicker.open({slot,label:'Fast Trade stock search',caption:'Fast Trade',getCode:()=>dockCode,getRecent:()=>k.recent||[],setRecent:codes=>{k.recent=codes},restore:()=>MAPSStockPicker.trigger(dockCode,'Search Fast Trade stock','data-ft-stock-search="open"'),onSelect:(code,remember)=>{remember();dockCode=code;MAPSPortfolio.syncStock(code);refresh()}});return}
     if((el=q('[data-ft-sizing]'))){k.sizing=el.dataset.ftSizing;return refresh()}
-    if((el=q('[data-ft-max]'))){k.lot=el.dataset.ftMax==='Buy'?maxBuy(st(c.code),k):T().available(state,c.code);k.sel=null;k.err=null;return refresh()}
-    if((el=q('[data-ft-quick-lot]'))){const n=Number(el.dataset.ftQuickLot);k.lot=k.sizing==='percent'?Math.floor(maxBuy(st(c.code),k)*n/100):n;k.sel=null;k.err=null;return refresh()}
+    if((el=q('[data-ft-max]'))){k.lot=el.dataset.ftMax==='Buy'?maxBuy(st(c.code)):T().available(state,c.code);k.sel=null;k.err=null;return refresh()}
+    if((el=q('[data-ft-quick-lot]'))){const n=Number(el.dataset.ftQuickLot);k.lot=k.sizing==='percent'?Math.floor(maxBuy(st(c.code))*n/100):n;k.sel=null;k.err=null;return refresh()}
     if((el=q('[data-ft-add-lot]'))){k.lot=validLot(k)+Number(el.dataset.ftAddLot);k.sel=null;k.err=null;return refresh()}
     if ((el = q('[data-ft-act]'))) return choose(c, el.dataset.ftAct, Number(el.dataset.ftPrice));
     if ((el = q('[data-ft-marker]'))) { k.sel = null; k.sheet = { mode: 'list', side: el.dataset.ftMarker, price: Number(el.dataset.ftPrice) }; return refresh(); }
@@ -421,14 +422,11 @@
   document.addEventListener('input', e => {
     const c = ctx(e.target); if (!c) return;
     if (e.target.matches('[data-ft-lot]')) { c.k.lot = e.target.value.replace(/[^\d]/g, ''); c.k.err = null; if (e.target.value !== c.k.lot) e.target.value = c.k.lot; updateQuickTotal(e.target.closest('[data-ft-key]'),c.k,st(c.code)); }
-    if(e.target.matches('[data-ft-entry-price]')){c.k.entryPrice=Number(e.target.value);updateQuickTotal(e.target.closest('[data-ft-key]'),c.k,st(c.code))}
     if (e.target.id === 'ft-amend-price') { c.k.sheet.price2 = e.target.value.replace(/[^\d]/g, ''); c.k.sheet.err = null; }
     if (e.target.id === 'ft-amend-lot') { c.k.sheet.lot2 = e.target.value.replace(/[^\d]/g, ''); c.k.sheet.err = null; }
     if (c.k.sheet?.mode === 'amend' && /^ft-amend-/.test(e.target.id)) { const o = state.orders.find(x => x.id === c.k.sheet.id), est = e.target.closest('[data-ft-key]').querySelector('[data-ft-amend-est]'), rem = Math.max(0, Number(c.k.sheet.lot2) - (o?.filled || 0)); if (est) est.innerHTML = `Sisa setelah diubah: <b>${fmt(rem)} lot</b> · Est. ${rp(Number(c.k.sheet.price2) * rem * 100)}`; }
   });
   document.addEventListener('change', e => {
-    const c = ctx(e.target);
-    if(c&&e.target.matches('[data-ft-entry-price]')){if(c.k.entryPrice>0){c.k.anchor=c.k.entryPrice;c.k.center=true}refresh();return}
     const s = e.target.closest('[data-ft-setting]'); if (!s) return;
     settings[s.dataset.ftSetting] = s.checked; save(); refresh();
   });
