@@ -640,3 +640,17 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock[data-mode="order"] .trade-market-toggle{grid-column:2;grid-row:1/-1}
 #ft-dock[data-mode="order"] .trade-shared-market{grid-column:3;grid-row:1/-1}
 #ft-dock[data-mode="order"] #trade-activity-panel:not([hidden]){flex:none;height:clamp(100px,17dvh,180px)}
+
+.ma-order-center,.ma-account-activity{min-width:0;overflow:hidden}
+.ma-order-layout .panel-header{min-height:48px;padding-inline:14px}
+.ma-order-layout .panel-header h2{font-size:14px;font-weight:600}
+.ma-order-center .ma-order-tabs{padding:8px 14px;border-bottom:1px solid var(--border)}
+.ma-order-center .ma-new-order{background:var(--active);color:var(--on-active);border-color:var(--active)}
+.ma-order-center .data :is(th,td){padding:6px 10px;white-space:nowrap}
+.ma-order-center .data thead{background:var(--subtle)}
+.ma-order-center .data .symbol-with-logo .hub-logo{width:24px;height:24px;flex-basis:24px}
+.ma-order-center .data:has(#select-all-orders) :is(th,td):first-child{width:34px}
+.ma-order-center .data:has(#select-all-orders) :is(th,td):last-child{width:1%}
+.ma-order-layout .ma-account-activity .activity-row{flex-wrap:nowrap;align-items:flex-start}
+.ma-account-activity .activity-row small{display:block;color:var(--secondary)}
+.ma-account-activity .activity-row>strong{white-space:nowrap}

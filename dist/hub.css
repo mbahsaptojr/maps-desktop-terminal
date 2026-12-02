@@ -197,6 +197,9 @@
 .wl-group-btn small{color:var(--secondary);font-weight:400}
 .wl-group-btn svg{width:14px;height:14px}
 .wl-pop{position:absolute;top:84px;left:8px;right:8px;z-index:40;background:var(--surface);border:1px solid var(--strong);border-radius:12px;padding:10px;box-shadow:0 18px 60px #0007;display:flex;flex-direction:column;gap:6px;max-height:70%;overflow:auto}
+.wl-panel:has(>.wl-pop.wl-groups){overflow:visible}
+.sd-watchlist:has(.wl-groups){z-index:10}
+.wl-pop.wl-groups,.sd-watchlist .wl-pop.wl-groups{max-height:none;overflow:visible;padding:10px}
 .wl-pop-title{font-size:12px}
 .wl-pop-label{font-size:10px;color:var(--secondary);margin:6px 0 0}
 .wl-pop ul{list-style:none;margin:0;padding:0}
@@ -232,7 +235,8 @@
 .wl-px small{font-size:10px}
 .wl-row .stock-code strong{flex-wrap:wrap;row-gap:2px}
 .wl-row .stock-code .wl-ticker{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wl-row .stock-code .wl-name{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-row .stock-code .wl-name{font-size:11px;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-row .stock-code .instrument-tag{font-size:9px}
 .wl-row .mk-board-tag:is(.leverage,.limit) svg{color:inherit}
 .mk-board-tag.call-warrant{color:#ad70eb;background:#ad70eb14}
 .wl-empty{display:flex;min-height:100%;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:32px 16px;color:var(--secondary)}
@@ -1163,6 +1167,9 @@ body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 .mk-category-chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;max-width:100%;padding:10px 0;scrollbar-width:none}
 .mk-category-chips>.chip{flex:0 0 auto}
 .mk-body:has(>.mk-board-empty){display:flex;flex-direction:column}
+.mk-discover .mk-discover-name{display:block;color:var(--secondary);font-size:9px}
+.mk-discover>.hub-tabs{flex-wrap:nowrap}
+.mk-discover>.hub-tabs>.tab{flex:none}
 .mk-discover .hub-symbol .hub-stock-name{flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
 .hub-symbol .hub-stock-name .mk-board-tag{flex-direction:row}
 .mk-board-tag{display:inline-flex;align-items:center;justify-content:center;gap:1px;flex:none;border:1px solid currentColor;border-radius:3px;font-size:9px;font-weight:500;line-height:1.2;padding:1px 3px;min-height:16px}
@@ -1202,7 +1209,7 @@ body[data-theme=light] .mk-board-tag.leverage{color:#6350c5}body[data-theme=ligh
 .wl-search-field .icon-btn,.wl-search [data-wl-close]{color:var(--secondary);flex:none}
 .wl-search-empty{min-height:132px;display:grid;place-items:center;text-align:center}
 
-:is(.wl-row,.holding-symbol) .mk-board-tag.notation{width:16px;height:16px;padding:0}
+.mk-board-tag.is-square{box-sizing:border-box;width:16px;min-width:16px;height:16px;padding:0}
 .holding-symbol{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .holding-identity>small{display:block;color:var(--secondary);max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 

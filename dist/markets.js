@@ -166,22 +166,27 @@
   const SPECIAL = ['Day Trade', 'Trading Limit', 'UMA', 'Suspended', 'Unsuspended', 'FCA', 'FCA Out', 'Notasi Khusus'];
   // Use explicit memberships for demo suspension and event badges.
   const specialEvents = { Suspended: ['MKNT'], UMA: [], Unsuspended: [], 'FCA Out': [] };
-  const specialMembers = cat => Object.hasOwn(specialEvents,cat) ? stocks.filter(s=>specialEvents[cat].includes(s.code)) : stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
+  const notationLetters = code => [...new Set(window.MAPS_STOCK_DETAIL_TAGS?.notation.byCode[code] || '')];
+  function specialMembers(cat) {
+    if (Object.hasOwn(specialEvents, cat)) return stocks.filter(s => specialEvents[cat].includes(s.code));
+    if (cat === 'FCA') return stocks.filter(s => notationLetters(s.code).includes('X'));
+    if (cat === 'Notasi Khusus') return stocks.filter(s => notationLetters(s.code).length);
+    return stocks.filter(s => H.hash(cat + s.code) % 7 === 0).slice(0, 8);
+  }
   // Illustrative badge values follow the supplied visual reference; board membership remains the existing demo sample.
   const dayTradeBadges={AADI:'4x',GOTO:'5x',WIFI:'2x'};
   function specialTags(s, cat, badge=(value,kind)=>stockBadge(value,kind,cat+' '+value)) {
-    const notation = ({GOTO:['N'],CBRE:['E','X'],GIAA:['E','X'],MENN:['S','Y','X'],LAPD:['E','X']})[s.code] || [['E'],['X'],['L'],['M']][H.hash(s.code)%4];
     let values,kind;
     if(cat==='Day Trade'){values=[dayTradeBadges[s.code]||'4x'];kind='leverage'}
     else if(cat==='Trading Limit'){values=['TL'];kind='limit'}
     else if(cat==='Suspended'){values=['SUSPENDED'];kind='suspended'}
     else if(cat==='Unsuspended'){values=['UNSUSPENDED'];kind='resumed'}
-    else if(cat==='FCA'||cat==='Notasi Khusus'){values=cat==='FCA'?[...new Set([...notation,'X'])]:notation;kind='notation'}
+    else if(cat==='FCA'||cat==='Notasi Khusus'){values=notationLetters(s.code);kind='notation'}
     else{values=[cat.toUpperCase()];kind='notation'}
     return values.map(value=>badge(value,kind,cat)).join('');
   }
   function stockBadge(value,kind,label){
-    return `<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}" aria-label="${esc(label)}">${['leverage','limit'].includes(kind)?icon('zap'):''}${esc(value)}</span>`;
+    return `<span class="mk-board-tag ${kind}${kind==='notation'?' stock-notation':''}${value.length===1&&!['leverage','limit'].includes(kind)?' is-square':''}" aria-label="${esc(label)}">${['leverage','limit'].includes(kind)?icon('zap'):''}${esc(value)}</span>`;
   }
   function issuerTags(s,categories=SPECIAL,renderBadge=(value,kind,cat)=>stockBadge(value,kind,cat+' '+value)){
     const seen=new Set();
@@ -194,40 +199,50 @@
       .map(cat=>specialTags(s,cat,uniqueBadge)).join('');
   }
   function listNotationBadge(s){
-    const notation=window.MAPS_STOCK_DETAIL_TAGS?.notation.byCode[s.code];
-    return notation?stockBadge(notation.length===1?notation:'!','notation','Notasi Khusus: '+[...notation].join(', ')):'';
+    const notation=notationLetters(s.code);
+    return notation.length?stockBadge(notation.length===1?notation[0]:'!','notation','Notasi Khusus: '+notation.join(', ')):'';
   }
   function listStockTags(s){
     if(MAPSInstruments.get(s.code))return MAPSInstruments.tag(s.code);
     const warrant=/\bcall (?:waran|warrant)\b/i.test(s.name)?stockBadge('C','call-warrant','Call warrant'):'';
     return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+warrant+listNotationBadge(s);
   }
+  const discoverSymbol = (s, badge = '') => symbolCell(s, `<small class="mk-discover-name">${esc(s.name)}</small>`, badge);
+
+  function warrantList(type) {
+    const pattern = new RegExp('^[A-Z]{6}' + (type === 'Call Warrant' ? 'C' : 'P') + '[FGHJKMNQUVXZ][0-9][A-Z0-9]$');
+    const rows = stocks.filter(s => pattern.test(s.code));
+    if (!rows.length) return `<div class="mk-board-empty">${empty('No ' + type + ' available', '', 'table-2')}</div>`;
+    return table(['Symbol', 'Price'], rows.map(s => [discoverSymbol(s), H.changeCell(s)]), rows.map(s => s.code));
+  }
   function discover() {
     const u = universe();
     let body, sub = '';
     if (v.discover === 'Trending') {
       const rows = [...u].sort((a, b) => (b.freq * Math.abs(b.chg)) - (a.freq * Math.abs(a.chg))).slice(0, 15);
-      body = table(['Symbol', 'Price', 'Value', 'Lot', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume / 100), compact(r.freq)]), rows.map(r => r.s.code));
+      body = table(['Symbol', 'Price', 'Value', 'Lot', 'Freq'], rows.map(r => [discoverSymbol(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume / 100), compact(r.freq)]), rows.map(r => r.s.code));
     } else if (v.discover === 'Movers') {
       const tabs = ['Top Gainer', 'Top Loser', 'Top Value', 'Top Volume', 'Top Frequency', 'IEP/IEV', 'Net Foreign'];
       sub = `<div class="hub-chips mk-category-chips" data-keep-scroll="mk-mover-tabs" role="group" aria-label="Mover ranking">${tabs.map(t => `<button class="chip ${t === v.movers ? 'active' : ''}" data-hub-set="mk.movers" data-value="${t}" aria-pressed="${t === v.movers}">${t}</button>`).join('')}</div>`;
       const key = { 'Top Gainer': r => r.chg, 'Top Loser': r => -r.chg, 'Top Value': r => r.value, 'Top Volume': r => r.volume, 'Top Frequency': r => r.freq }[v.movers];
       if (v.movers === 'IEP/IEV') {
         const rows = u.slice(0, 15);
-        body = table(['Symbol', 'IEP', 'IEV', 'Chg'], rows.map(r => { const iep = Math.round(r.s.price * (1 + rand('iep' + r.s.code, -0.02, 0.02))); return [symbolCell(r.s), fmt(iep), compact(rand('iev' + r.s.code, 1e4, 9e6)), `<span class="${tone(iep - r.s.prev)}">${signedPct((iep - r.s.prev) / r.s.prev * 100)}</span>`]; }), rows.map(r => r.s.code));
+        body = table(['Symbol', 'IEP', 'IEV', 'Chg'], rows.map(r => { const iep = Math.round(r.s.price * (1 + rand('iep' + r.s.code, -0.02, 0.02))); return [discoverSymbol(r.s), fmt(iep), compact(rand('iev' + r.s.code, 1e4, 9e6)), `<span class="${tone(iep - r.s.prev)}">${signedPct((iep - r.s.prev) / r.s.prev * 100)}</span>`]; }), rows.map(r => r.s.code));
       } else if (v.movers === 'Net Foreign') {
         const rows = u.map(r => ({ ...r, nf: rand('nf' + r.s.code, -2.5e11, 2.5e11) })).sort((a, b) => b.nf - a.nf).slice(0, 15);
-        body = table(['Symbol', 'Price', 'Net Foreign', 'Value'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), `<span class="${tone(r.nf)}">${compact(r.nf)}</span>`, compact(r.value)]), rows.map(r => r.s.code));
+        body = table(['Symbol', 'Price', 'Net Foreign', 'Value'], rows.map(r => [discoverSymbol(r.s), H.changeCell(r.s), `<span class="${tone(r.nf)}">${compact(r.nf)}</span>`, compact(r.value)]), rows.map(r => r.s.code));
       } else {
         const rows = [...u].sort((a, b) => key(b) - key(a)).slice(0, 15);
-        body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
+        body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [discoverSymbol(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
       }
     } else if (v.discover === 'Rights, Warrants & ETFs') {
       const rows = MAPSInstruments.quotes().map(({code})=>H.stockBy(code));
       body = table(['Symbol', 'Instrument', 'Price (IDR)', 'Action'], rows.map(s=>[
-        symbolCell(s), MAPSInstruments.tag(s.code), fmt(s.price),
+        discoverSymbol(s), MAPSInstruments.tag(s.code), fmt(s.price),
         '<button class="btn buy small" data-action="portfolio-buy" data-code="'+s.code+'" aria-label="Buy '+s.code+'">Buy</button>'
       ]), rows.map(s=>s.code));
+    } else if (v.discover === 'Put Warrant' || v.discover === 'Call Warrant') {
+      body = warrantList(v.discover);
     } else if (v.discover === 'HSC') {
       body = window.MAPSStockDetail?.hscDirectory({showSource:false}) || '';
     } else {
@@ -235,11 +250,11 @@
       const rows = specialMembers(v.special);
       body = rows.length
         ? table(['Symbol', 'Price', 'Value', 'Lot', 'Freq'], rows.map(s => [
-          symbolCell(s, '', specialTags(s, v.special)), H.changeCell(s), compact(valueOf(s)), compact(volumeOf(s) / 100), compact(freqOf(s))
+          discoverSymbol(s, specialTags(s, v.special)), H.changeCell(s), compact(valueOf(s)), compact(volumeOf(s) / 100), compact(freqOf(s))
         ]), rows.map(s => s.code))
         : `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','', 'table-2')}</div>`;
     }
-    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus', 'HSC', 'Rights, Warrants & ETFs'], v.discover), sub + body);
+    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus', 'HSC', 'Rights, Warrants & ETFs', 'Put Warrant', 'Call Warrant'], v.discover), sub + body);
   }
   function table(head, rows, codes = []) {
     return `<table class="data hub-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${codes[i] ? `data-hub-row="${codes[i]}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -599,7 +614,7 @@
     document.querySelector(`[data-mk-drag="${id}"]`)?.focus();
   });
 
-  window.MAPSMarkets = { page, embeddedRunningTrade:()=>runningTrade(true), topbarActions, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, listStockTags, listNotationBadge, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
+  window.MAPSMarkets = { page, embeddedRunningTrade:()=>runningTrade(true), topbarActions, openTapeSource: sourceDialog, tapeSourceLabel, tapeSourceCodes, issuerTags, notationLetters, listStockTags, listNotationBadge, isSuspended: code => specialEvents.Suspended.includes(code), insiderRows, recentTrades: () => {seedTrades();return trades}, panel: id => { panel.widget = true; try { return ({ ihsg, discover, global, overview })[id]?.() || ''; } finally { panel.widget = false; } } };
   // Markets panels are also available as workspace widgets (they share the Markets page tab state).
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([

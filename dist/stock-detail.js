@@ -96,19 +96,27 @@
   'UMA': ['Unusual Market Activity', 'Penanda aktivitas pasar yang tidak biasa.'],
   'Suspended': ['Suspended', 'Perdagangan saham dihentikan sementara pada data demo MAPS.'],
   'Unsuspended': ['Unsuspended', 'Perdagangan saham dibuka kembali.'],
+  'FCA': ['FCA', 'Saham tercatat di Papan Pemantauan Khusus dengan mekanisme Full Call Auction.'],
   'FCA Out': ['FCA Out', 'Saham keluar dari pemantauan dengan mekanisme Full Call Auction.']
  };
+ function detailSector(s){
+  const underlying=MAPSInstruments.get(s.code)?.underlying||s.underlying;
+  return (underlying&&by(underlying)?.sector)||s.sector||'Equity';
+ }
+ function detailNotation(code){return window.MAPSMarkets?.notationLetters(code)||[...(tagData.notation.byCode[code]||'')]}
  function detailTags(s){
-  const letters=[...(tagData.notation.byCode[s.code]||'')],types=typesFor(s);
-  const infoTag=(value,kind,category)=>`<button type="button" class="${kind==='sector'?'tag stock-classification '+kind:'mk-board-tag '+kind} sd-clickable-tag" data-sd-issuer-tag="${category}" aria-haspopup="dialog" aria-label="${esc(category===value?category:category+' '+value)}">${['leverage','limit'].includes(kind)?icon('zap'):''}${esc(value)}</button>`;
+  const letters=detailNotation(s.code),types=typesFor(s);
+  const instrument=MAPSInstruments.get(s.code),sector=detailSector(s);
+  const instrumentTag=instrument?.type!==sector?MAPSInstruments.tag(s.code):'';
+  const infoTag=(value,kind,category)=>`<button type="button" class="${kind==='sector'?'tag stock-classification '+kind:'mk-board-tag '+kind} sd-clickable-tag${kind==='notation'&&value.length===1?' is-square':''}" data-sd-issuer-tag="${category}" aria-haspopup="dialog" aria-label="${esc(category===value?category:category+' '+value)}">${['leverage','limit'].includes(kind)?icon('zap'):''}${esc(value)}</button>`;
   const issuer=window.MAPSMarkets?.issuerTags(s,['Day Trade','Trading Limit','UMA','Suspended','Unsuspended','FCA Out'],infoTag)||'';
-  return `${infoTag(s.sector||'Equity','sector','Sector')}${hscCodes.has(s.code)?infoTag('HSC','sector','HSC'):''}${issuer}
-   ${letters.length?`<button type="button" class="mk-board-tag notation sd-clickable-tag" data-sd-notation aria-haspopup="dialog" aria-label="Notasi Khusus ${letters.join(', ')}">${letters.join(' • ')}</button>`:''}
+  return `${instrumentTag}${s.sector==='Call Warrant'&&sector!==s.sector?'<span class="instrument-tag">Call Warrant</span>':''}${infoTag(sector,'sector','Sector')}${hscCodes.has(s.code)?infoTag('HSC','sector','HSC'):''}${issuer}${letters.includes('X')?infoTag('FCA','notation','FCA'):''}
+   ${letters.map(letter=>`<button type="button" class="mk-board-tag notation is-square sd-clickable-tag" data-sd-notation aria-haspopup="dialog" aria-label="Notasi Khusus ${esc(letter)}">${esc(letter)}</button>`).join('')}
    ${types.length?`<button type="button" class="sd-stock-types sd-clickable-tag" data-sd-stock-types aria-haspopup="dialog" aria-label="Stock Type: ${types.map(code=>stockTypes[code][0]).join(', ')}">${types.map(code=>`<span class="sd-type-letter" title="${stockTypes[code][0]}">${code}</span>`).join('')}</button>`:''}`;
  }
  function directorySearch(label){return `<div class="wl-search-field sd-sector-search">${icon('search')}<input type="search" data-sd-sector-query aria-label="Search ${label} stocks" placeholder="Search ticker or company"><button type="button" class="icon-btn small" data-sd-sector-clear aria-label="Clear ${label} search" hidden>${icon('circle-x')}</button></div>`;}
  function openSector(){
-  const selected=by(ui.code),sector=selected.sector||'Equity';
+  const selected=by(ui.code),sector=detailSector(selected);
   const members=stocks.filter(s=>(s.sector||'Equity')===sector).sort((a,b)=>a.code.localeCompare(b.code));
   const rows=members.map(s=>`<li data-directory-code="${s.code}" data-directory-name="${esc(s.name)}"><button type="button" class="stock-row sd-sector-stock" data-detail-stock="${s.code}" ${s.code===selected.code?'aria-current="true"':''}>
    <span class="stock-code">${H.logo(s)}<span><strong>${s.code}</strong><small title="${esc(s.name)}">${esc(s.name)}</small></span></span>
@@ -148,10 +156,9 @@
   portfolioDrawer('High Shareholding Concentration',hscDirectory());
  }
  function openNotation(){
-  const {byCode}=tagData.notation;
-  const letters=[...(byCode[ui.code]||'')];
+  const letters=detailNotation(ui.code);
   if(!letters.length)return;
-  modal('Notasi Khusus · '+ui.code,`<ul class="sd-type-legend sd-notation-legend">${letters.map(code=>`<li><strong class="mk-board-tag notation">${code}</strong><p>${esc(notationMeaning[code])}</p></li>`).join('')}</ul>`);
+  modal('Notasi Khusus · '+ui.code,`<ul class="sd-type-legend sd-notation-legend">${letters.map(code=>`<li><strong class="mk-board-tag notation">${code}</strong><p>${esc(notationMeaning[code]||'Deskripsi notasi belum tersedia.')}</p></li>`).join('')}</ul>`);
  }
  function openStockTypes(){
   const active=typesFor(by(ui.code));
@@ -166,7 +173,7 @@
  }
  function topbar(){
   const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);
-  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div><div class="sd-issuer-tags">${MAPSInstruments.get(s.code)?MAPSInstruments.tag(s.code):detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
+  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><div class="sd-identity-group"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div></div><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
  }
  const favoriteLists=()=>MAPSWatchlists.lists().filter(list=>list.favorite&&!list.virtual);
  function favoriteSections(){
