@@ -13,7 +13,7 @@
  function setRecent(codes){recent=codes;try{localStorage.setItem('maps-detail-recent',JSON.stringify(codes))}catch{}}
  function stockTrigger(){
   const s=by(ui.code)||stocks[0];
-  return `<button type="button" class="wm-symbol-trigger sd-stock-search-trigger" data-sd-search aria-label="Search issuer stock (${esc(s.code)})" aria-haspopup="listbox" aria-expanded="false">${H.logo(s)}<span>${esc(s.code)}</span>${icon('pencil')}</button>`;
+  return `<button type="button" class="wm-symbol-trigger sd-stock-search-trigger" data-sd-search aria-label="Search issuer stock (${esc(s.code)})" aria-haspopup="listbox" aria-expanded="false">${H.logo(s)}<span>${esc(s.code)}</span>${icon('pencil')}<span class="sd-company-label">${esc(s.name)}</span></button>`;
  }
  function searchStock(){MAPSStockPicker.open({id:'stock-detail',slot:document.querySelector('[data-sd-symbol-slot]'),label:'Issuer stock search',getCode:()=>ui.code,getRecent:()=>recent,setRecent,restore:stockTrigger,onSelect:(code,remember)=>{remember();open(code)}})}
  const quote=s=>`<strong data-live-px="${s.code}">${fmt(s.price)}</strong><span class="${H.tone(pct(s))}" data-sd-change="${s.code}">${H.signed(s.price-s.prev,0)} (${H.signedPct(pct(s))})</span>`;
@@ -173,7 +173,7 @@
  }
  function topbar(){
   const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);
-  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><div class="sd-identity-group"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div></div><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}${uiText('Watchlist')}</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
+  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}${uiText('Watchlist')}</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
  }
  const favoriteLists=()=>MAPSWatchlists.lists().filter(list=>list.favorite&&!list.virtual);
  function favoriteSections(){
@@ -197,9 +197,10 @@
       <h2 class="panel-title${favorites.length>1?' sr-only':''}" id="${key}-title" title="${esc(list.name)}">${esc(list.name)}</h2>
       ${favorites.length>1?`<select class="panel-title sd-favorite-switch" data-sd-favorite-switch aria-label="Switch favorite watchlist for ${esc(list.name)}">${favorites.map(option=>`<option value="${esc(option.id)}" ${option.id===list.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select>`:''}
       <span class="muted sd-favorite-count">${fmt(rows.length)} Stock</span>
-      <div class="sd-favorite-header-add"><button type="button" class="icon-btn small" data-sd-favorite-add aria-label="Add stock to ${esc(list.name)}" title="Add New" aria-haspopup="listbox">${icon('plus')}</button></div>
+      ${MAPSWatchlists.addStockButton(slot.id,list.name)}
      </header>
-     <div class="watch-rows" data-keep-scroll="${key}-rows-${id}">${MAPSWatchlists.favoriteRows(list,rows,stock?.code)}</div>
+     ${MAPSWatchlists.favoriteAddMenu(list,slot.id)}
+     <div class="watch-rows" data-keep-scroll="${key}-rows-${id}">${MAPSWatchlists.favoriteRows(list,rows,stock?.code,slot.id)}</div>
     </div>
     <div class="panel sd-favorite-chart">
      <header class="panel-header"><h3 class="panel-title">Chart${stock?' · '+stock.code:''}</h3></header>
@@ -214,10 +215,15 @@
   }).join('');
  }
  const favoriteSlot=section=>favoritePanelSlots.find(slot=>slot.id===section.dataset.sdFavoriteSlot);
- function selectFavoriteStock(section,code){
-  const slot=favoriteSlot(section),titleId=section.getAttribute('aria-labelledby');
-  if(!slot)return;
+ function setFavoriteStock(section,code){
+  const slot=favoriteSlot(section);
+  if(!slot)return false;
   slot.stockCode=code;
+  return true;
+ }
+ function selectFavoriteStock(section,code){
+  if(!setFavoriteStock(section,code))return;
+  const titleId=section.getAttribute('aria-labelledby');
   H.rerender();
   document.getElementById(titleId)?.closest('[data-sd-favorite]')?.querySelector('.wl-row.active')?.focus({preventScroll:true});
  }
@@ -235,21 +241,6 @@
   const source=favoritePanelSlots.find(panel=>panel.sourceId===slot.listId);
   if(source)source.sourceId=slot.sourceId;
   favoritePanelSlots=favoritePanelSlots.filter(panel=>panel!==slot);
- }
- function addFavoriteStock(button){
-  const section=button.closest('[data-sd-favorite]');
-  const id=section.dataset.sdFavorite,name=document.getElementById(section.getAttribute('aria-labelledby')).textContent;
-  const existing=new Set(MAPSWatchlists.codesFor(id));
-  const markup=button.outerHTML;
-  MAPSStockPicker.open({
-   slot:button.parentElement,label:'Add stock to '+name,placeholder:'Search ticker or company',caption:name,
-   getCode:()=>'',getRecent:()=>recent,setRecent,restore:()=>markup,filter:stock=>!existing.has(stock.code),
-   onSelect:(code,remember)=>{
-    if(!MAPSWatchlists.add(id,code))return;
-    remember();
-    selectFavoriteStock(section,code);
-   }
-  });
  }
  function page(){const s=by(ui.code)||stocks[0];return `<div class="sd-page" data-sd-page data-detail-code="${s.code}"><div class="sd-grid ${ui.hidden?'sd-list-hidden':''}"><aside id="sd-watchlist-panel" class="sd-watchlist" aria-label="Stock watchlist">${MAPSWatchlists.panel(ui.code)}${ui.hidden?'':watchlistToggle()}</aside><div class="sd-center">${ui.hidden?watchlistToggle():''}<section class="panel sd-detail-panel" aria-label="Issuer details">${tabbar('Details',tabs,ui.tab)}<div class="sd-detail-content ${ui.tab==='Chart'?'is-chart':''}" role="tabpanel" aria-label="${ui.tab}" data-keep-scroll="sd-detail-${ui.tab}" data-fund-code="${ui.code}">${detailContent()}</div></section></div><aside class="sd-right" aria-label="Market cards" tabindex="0" data-keep-scroll="sd-market-cards"><section class="panel sd-book-panel">${tabbar('Market',['Orderbook','Order Queue','Done Details','Trade Book'],ui.book)}<div class="sd-market-content${ui.book==='Orderbook'?' is-orderbook':''}" data-sd-market data-keep-scroll="sd-book-${ui.book}">${ui.book==='Orderbook'?book():ui.book==='Order Queue'?queue():ui.book==='Done Details'?tapeTable(true):tradebook()}</div></section><section class="panel sd-activity-panel" aria-labelledby="sd-running-title"><div class="panel-header sd-tabbar"><h2 id="sd-running-title" class="panel-title">Running Trade</h2><span class="sd-running-symbol">${esc(s.code)}</span></div><div class="sd-activity-content">${runningTrade()}</div></section>${brokerCards.map(brokerCard).join('')}</aside></div>${favoriteSections()}</div>`}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -281,7 +272,6 @@
   if(d.sdTab){const key={Details:'tab',Market:'book'}[d.sdTab];ui[key]=d.value;H.rerender();return}
   if(d.sdScroll){b.closest('.sd-tabbar').querySelector('.sd-tabs').scrollBy({left:Number(d.sdScroll)*220,behavior:'smooth'});return}
   if(d.sdFrame){ui.frame=d.sdFrame;H.rerender();return}
-  if(d.sdFavoriteAdd!==undefined){addFavoriteStock(b);return}
   if(d.sdFavoriteStock){selectFavoriteStock(b.closest('[data-sd-favorite]'),d.sdFavoriteStock);return}
   if(d.sdOrder){MAPSPortfolio.open(d.sdOrderCode||ui.code,d.sdOrder);if(d.sdPrice){const field=document.querySelector('#portfolio-price');if(field){field.value=d.sdPrice;field.dispatchEvent(new Event('input',{bubbles:true}))}}return}
   if(d.sdWatch!==undefined){MAPSWatchlists.promptAdd(ui.code);return}
@@ -316,7 +306,7 @@
  function afterRender(){window.MAPSDetailLayout?.mount();afterRenderTabs()}
  function afterRenderTabs(){document.querySelectorAll('.sd-page .sd-table-wrap,.sd-page .table-wrap').forEach(el=>{const host=el.closest('.sd-detail-content,.sd-market-content,.sd-activity-content');if(!host||el.closest('.sd-action-card')||el.closest('.sd-orderbook-rows'))return;const available=host.clientHeight-el.offsetTop-12;el.style.maxHeight=Math.max(110,available)+'px'});document.querySelectorAll('.sd-detail-content,.sd-market-content,.sd-activity-content').forEach(el=>el.classList.toggle('sd-has-empty',!!el.querySelector('.hub-empty,.empty')&&!el.querySelector('table,.fund-widget-metrics')));document.querySelectorAll('.sd-tabs').forEach(el=>{const sync=()=>{const left=el.previousElementSibling,right=el.nextElementSibling,fits=el.scrollWidth<=el.parentElement.clientWidth-24;left.hidden=fits||el.scrollLeft<2;right.hidden=fits||el.scrollLeft+el.clientWidth>=el.scrollWidth-2;left.disabled=left.hidden;right.disabled=right.hidden};el.onscroll=sync;sync()})}
  document.addEventListener('keydown',e=>{const tab=e.target.closest('.sd-tabs>[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const items=[...tab.parentElement.children],i=items.indexOf(tab),j=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length,group=items[j].dataset.sdTab,value=items[j].dataset.value;items[j].click();document.querySelector(`.sd-tabs [data-sd-tab="${group}"][data-value="${value}"]`)?.focus()});
- window.MAPSStockDetail={open,page,topbar,searchStock,hscDirectory,reportView,afterRender,afterRenderTabs,refreshMarketData,removeFavoriteSlot,code:()=>ui.code};
+ window.MAPSStockDetail={open,page,topbar,searchStock,hscDirectory,reportView,afterRender,afterRenderTabs,refreshMarketData,removeFavoriteSlot,setFavoriteStock,code:()=>ui.code};
  if(MAPSDemoLogin.isLoggedIn()){if(!location.hash||location.hash==='#login')openHomePage();else route()}
  function refreshMarketData(){
   document.querySelectorAll('[data-sd-change]').forEach(el=>{

@@ -29,7 +29,7 @@
     list.codes = MAPSInstruments.normalizeCodes(list.codes || []);
     list.pinned = MAPSInstruments.normalizeCodes(list.pinned || []);
   }
-  const ui = { menu: '', q: '', renaming: '', adding: false, draftSort: null };
+  const ui = { menu: '', addSlot: '', q: '', renaming: '', adding: false, draftSort: null };
 
   function save() {
     try {
@@ -154,15 +154,20 @@
       ${results?`<ul>${results}</ul>`:`<div class="wl-search-empty">${H.empty('No results','Try a ticker or company name.','search-x')}</div>`}
     </div>`;
   }
+  const addOpen = (slot = '') => ui.menu === 'add' && ui.addSlot === slot;
+  function addStockButton(slot = '', name = '', empty = false) {
+    return `<button type="button" class="${empty?'btn small orange':'icon-btn small'}" data-wl-menu="add" aria-label="${esc(name?'Add stock to '+name:empty?'Add Stocks':'Add stock')}" title="Add New" aria-haspopup="dialog" aria-expanded="${addOpen(slot)}">${icon('plus')}${empty?'Add Stocks':''}</button>`;
+  }
+  const favoriteAddMenu = (list, slot) => addOpen(slot) ? addMenu(list) : '';
   function stockRow(s, selectedCode, g, selection){
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
       const tags = window.MAPSMarkets?.listStockTags(s) || '';
       return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
   }
-  function favoriteRows(list,rows,selectedCode){
+  function favoriteRows(list,rows,selectedCode,slot){
     const g=group(list.id);
     if(rows.length)return rows.map(s=>stockRow(s,selectedCode,g,`data-sd-favorite-stock="${s.code}"`)).join('');
-    return emptyList(list,`<div class="sd-favorite-add-slot"><button type="button" class="btn small orange" data-sd-favorite-add aria-haspopup="listbox">${icon('plus')}Add Stocks</button></div>`);
+    return emptyList(list,addStockButton(slot,list.name,true));
   }
   function emptyList(list,addButton=''){
     return `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${list.id==='portfolio'?'Holdings appear here after your first buy.':'Add your favorite stocks and monitor them here.'}</span>${addButton}</div>`;
@@ -171,9 +176,9 @@
     const l = active(), rows = sorted(l), g = group(l.id);
     const sortLabel = g ? (g.sort.custom && g.sort.by === 'Alphabetical' && g.id === DEFAULT ? 'Added order' : g.sort.by + (g.sort.dir === 'Descending' ? ' ↓' : ' ↑')) : 'Fixed';
     const head = `<div class="wl-bar"><button class="wl-group-btn" data-wl-menu="groups" aria-expanded="${ui.menu === 'groups'}">${esc(l.name)} <small>${l.codes.length}</small>${icon('chevron-down')}</button><div class="grow"></div>
-      <button class="icon-btn small" data-wl-menu="add" aria-label="Add stock" title="Add New">${icon('plus')}</button><button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
-    const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : ui.menu === 'add' ? addMenu(l) : '';
-    const body = rows.length ? rows.map(s=>stockRow(s,selectedCode,g,`data-stock="${s.code}"`)).join('') : emptyList(l,g?`<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>`:'');
+      ${addStockButton()}<button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
+    const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : addOpen() ? addMenu(l) : '';
+    const body = rows.length ? rows.map(s=>stockRow(s,selectedCode,g,`data-stock="${s.code}"`)).join('') : emptyList(l,g?addStockButton('','',true):'');
     return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">${uiText('Watchlist')}</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
 
@@ -186,10 +191,25 @@
 
   // ---------- events ----------
   const rerender = () => H.rerender();
+  function closeAddMenu(popup) {
+    const slot = popup.closest('[data-sd-favorite-slot]')?.dataset.sdFavoriteSlot;
+    ui.menu='';
+    rerender();
+    const scope = slot ? document.querySelector(`[data-sd-favorite-slot="${CSS.escape(slot)}"]`) : document;
+    scope?.querySelector('[data-wl-menu="add"]')?.focus({preventScroll:true});
+  }
   document.addEventListener('click', e => {
     const t = e.target;
     const m = t.closest('[data-wl-menu]');
-    if (m) { e.preventDefault(); ui.menu = ui.menu === m.dataset.wlMenu ? '' : m.dataset.wlMenu; ui.draftSort = null; ui.adding = false; ui.renaming = ''; rerender(); if (ui.menu === 'add') document.getElementById('wl-q')?.focus(); return; }
+    if (m) {
+      e.preventDefault();
+      const menu=m.dataset.wlMenu,slot=m.closest('[data-sd-favorite-slot]')?.dataset.sdFavoriteSlot||'';
+      ui.menu=ui.menu===menu&&(menu!=='add'||ui.addSlot===slot)?'':menu;
+      ui.addSlot=slot;ui.draftSort=null;ui.adding=false;ui.renaming='';
+      rerender();
+      if(ui.menu==='add')document.getElementById('wl-q')?.focus({preventScroll:true});
+      return;
+    }
     const pick = t.closest('[data-wl-pick]');
     if (pick) { data.active = pick.dataset.wlPick; ui.menu = ''; save(); rerender(); return; }
     const fav = t.closest('[data-wl-fav]');
@@ -230,9 +250,18 @@
     }
     if (t.closest('[data-wl-adding]')) { ui.adding = true; rerender(); document.querySelector('[data-wl-create] input')?.focus(); return; }
     if (t.closest('[data-wl-clear]')) { ui.q=''; rerender(); document.getElementById('wl-q')?.focus(); return; }
-    if (t.closest('[data-wl-close]')) { ui.menu=''; rerender(); document.querySelector('[data-wl-menu="add"]')?.focus(); return; }
+    const close=t.closest('[data-wl-close]');
+    if(close){closeAddMenu(close);return;}
     const ad = t.closest('[data-wl-add]');
-    if (ad) { toggle(active().id,ad.dataset.wlAdd); rerender(); document.getElementById('wl-q')?.focus(); return; }
+    if (ad) {
+      const favorite=ad.closest('[data-sd-favorite]'),id=favorite?.dataset.sdFavorite||active().id,code=ad.dataset.wlAdd;
+      const adding=!codesFor(id).includes(code);
+      toggle(id,code);
+      if(favorite&&adding)window.MAPSStockDetail?.setFavoriteStock(favorite,code);
+      rerender();
+      document.getElementById('wl-q')?.focus({preventScroll:true});
+      return;
+    }
     if (t.closest('[data-wl-sort-save]')) { const g = group(active().id); if (g && ui.draftSort) { g.sort = { by: ui.draftSort.by, dir: ui.draftSort.dir }; save(); } ui.menu = ''; ui.draftSort = null; rerender(); return; }
     const ps = t.closest('[data-wl-prompt-save]');
     if (ps) {
@@ -259,6 +288,10 @@
     if (e.target.id !== 'wl-q') return;
     ui.q = e.target.value; const pos = e.target.selectionStart; rerender();
     const q = document.getElementById('wl-q'); q?.focus(); q?.setSelectionRange(pos, pos);
+  });
+  document.addEventListener('keydown', e => {
+    const popup=e.target.closest('.wl-search');
+    if(e.key==='Escape'&&popup){e.preventDefault();closeAddMenu(popup);}
   });
   function rowMenu(code, anchor, l) {
     const g = group(l.id), extras = [];
@@ -315,6 +348,6 @@
     const next=document.querySelector(`[data-workspace-watch-stock="${CSS.escape(code)}"]`);
     if(next&&!overlay.innerHTML){next.parentElement.scrollLeft=left;next.focus({preventScroll:true})}
   });
-  window.MAPSWatchlists = { get DEFAULT(){return defaultGroup()?.id||DEFAULT}, panel, lists, sorted, favoriteRows, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
+  window.MAPSWatchlists = { get DEFAULT(){return defaultGroup()?.id||DEFAULT}, panel, lists, sorted, favoriteRows, favoriteAddMenu, addStockButton, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
   if (state.page === 'trading') render();
 })();

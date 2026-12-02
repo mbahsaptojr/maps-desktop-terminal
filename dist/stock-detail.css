@@ -8,10 +8,7 @@
 :is(.sd-watchlist,.sd-favorite-list) .wl-row{min-height:var(--watchlist-row-height)}
 .sd-favorite-unstar{flex:none;color:var(--orange)}
 :is(.sd-watchlist .wl-group-btn small,.sd-favorite-count){font-size:10px}
-.sd-favorite-header-add{display:flex;align-items:center;flex:none}
-.sd-favorite-header-add:has(>.wm-panel-search-field){flex:1;min-width:0}
-.sd-favorite-list .panel-header:has(>.sd-favorite-header-add>.wm-panel-search-field)>:not(.sd-favorite-header-add){display:none}
-.sd-favorite-add-slot{width:100%;max-width:200px}
+.sd-favorite-list .wl-search{top:48px;max-height:min(75%,calc(100% - 56px))}
 .sd-favorite-grid .watch-rows{overflow:auto;min-height:0}
 .sd-favorite-grid .sd-chart{min-height:0}
 .sd-favorite-book .sd-orderbook-rows{flex:1;min-height:0}

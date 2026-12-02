@@ -393,6 +393,23 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .wm-widget-body .ticket-body .btn.full {
   flex-shrink: 0;
 }
+.wm-classic-canvas [data-widget-type="ticket"]>.wm-widget-body{overflow:visible;container:classic-order-ticket / size}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-body{gap:3px;padding:4px 8px}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-body .form-field{min-width:0}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-body .form-field label{margin-bottom:3px}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-input-row{padding-top:2px}
+.wm-classic-canvas [data-widget-type="ticket"] .stepper button{width:min(32px,27%);padding-inline:2px}
+.wm-classic-canvas [data-widget-type="ticket"] .stepper input{min-width:0}
+.wm-classic-canvas [data-widget-type="ticket"] .qty-shortcuts{margin-top:2px}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-total{gap:2px;line-height:1.25}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-total .between{gap:4px}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-total .between>:last-child{white-space:nowrap}
+.wm-classic-canvas [data-widget-type="ticket"] .ticket-error{line-height:1.25}
+@container classic-order-ticket (min-width:220px) and (min-height:360px){
+  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)){gap:8px}
+  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)) .ticket-input-row{padding-top:0}
+  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)) .qty-shortcuts{margin-top:0}
+}
 
 .ticket-body .ticket-market-fields{grid-template-columns:minmax(0,1fr)}
 
@@ -433,15 +450,15 @@ body[data-theme="light"] .ticket-body .btn.sell:is([type="submit"],[data-action=
 .ticket .side-toggle button:first-child{grid-column:1}
 .ticket .side-toggle button:last-child{grid-column:2}
 .ticket .side-toggle button.active:first-child,
-.po-order-form .side-toggle [data-portfolio-side="Buy"]:is(:hover,:focus-visible){
+:is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle :is([data-portfolio-side="Buy"],[data-side="Buy"]):is(:hover,:focus-visible){
   clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);
 }
 .ticket .side-toggle button.active:last-child,
-.po-order-form .side-toggle [data-portfolio-side="Sell"]:is(:hover,:focus-visible){
+:is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle :is([data-portfolio-side="Sell"],[data-side="Sell"]):is(:hover,:focus-visible){
   clip-path:polygon(9px 0,100% 0,100% 100%,0 100%);
 }
 .ticket .side-toggle button.active:focus-visible,
-.po-order-form .side-toggle [data-portfolio-side]:focus-visible{outline-offset:-3px}
+:is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button:focus-visible{outline-offset:-3px}
 
 .book-table td{width:auto}
 .book-table th,.book-table button{padding-inline:5px}
@@ -632,8 +649,9 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .topbar-stock{gap:12px}
 .topbar-stock .sd-heading{flex:1;min-width:0;min-height:0;height:100%;padding:0;gap:10px;border:0;flex-wrap:nowrap}
 .topbar-stock .sd-stock-title{flex:1;min-width:0}
-.topbar-stock .sd-identity-group{display:flex;align-items:center;gap:8px;min-width:0;padding-inline:8px;background:var(--subtle);border-radius:var(--button-radius)}
-.topbar-stock .sd-identity-row .sd-stock-search-trigger{height:36px;padding:0;gap:7px;border:0;background:transparent;font-size:15px}
+.topbar-stock .sd-identity-row .sd-symbol-slot{flex:0 1 auto;min-width:0;max-width:none}
+.topbar-stock .sd-identity-row .sd-stock-search-trigger{height:36px;padding:0 8px;gap:7px;border:0;border-radius:var(--button-radius);background:var(--subtle);font-size:15px}
+.topbar-stock .sd-identity-row .sd-stock-search-trigger:hover{background:var(--muted)}
 .topbar-stock .sd-stock-search-trigger:is(:hover,:focus-visible)>svg{color:var(--text)}
 .topbar-stock .sd-stock-search-trigger .hub-logo{width:24px;height:24px;flex-basis:24px}
 .topbar-stock .sd-identity-row .sd-stock-search-trigger>svg{display:block}
@@ -649,7 +667,7 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .topbar-stock .sd-heading-quote>span{font-size:10px}
 .topbar-stock .prototype-watermark{display:none}
 .rail-nav .nav-item[data-page="watchlist"][aria-current="page"]>svg{fill:currentColor}
-.topbar-stock .sd-company-label{min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-stock .sd-stock-search-trigger>.sd-company-label{flex:0 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 #workspace>.sd-page,#workspace .mk-page>.content-page{padding:var(--panel-gap)}
 @media(max-width:1100px){
  .topbar-stock{height:auto;min-height:var(--topbar-height);flex-basis:auto;flex-wrap:wrap;padding-block:5px}
