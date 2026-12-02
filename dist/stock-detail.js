@@ -6,11 +6,16 @@
  let savedCode;try{savedCode=MAPSInstruments.normalizeCode(localStorage.getItem('maps-detail-stock'))}catch{}
  const ui={code:stocks.some(s=>s.code===savedCode)?savedCode:'BBCA',tab:'Chart',book:'Orderbook',frame:'1D',analysis:'Daily',period:'Latest',investor:'All Investor',market:'Regular',paused:false,side:'All',hidden:false,corporateType:'All',corporateSample:false,seasonYears:4};
  const reportView=MAPSFundamentals.createReportView();let frozenTape=[];
+ let favoritePanelSlots=[];
  const by=code=>stocks.find(s=>s.code===MAPSInstruments.normalizeCode(code)),stockLink=code=>`<button class="sd-stock-link" data-detail-stock="${code}">${esc(code)}</button>`;
  function open(code=ui.code,replace=false){code=MAPSInstruments.normalizeCode(code);window.MAPSStockPicker?.close();if(!by(code)){toast('Stock is not in the sample universe.');return}if(ui.code!==code){ui.corporateSample=false;ui.corporateType='All'}ui.code=code;ui.paused=false;frozenTape=[];try{localStorage.setItem('maps-detail-stock',code)}catch{}closeModal();window.MAPSFastTrade?.followStock(code);state.page='watchlist';const hash='#watchlist/'+encodeURIComponent(code);if(location.hash!==hash)history[replace?'replaceState':'pushState']({mapsPage:'watchlist',code},'',hash);H.rerender();document.getElementById('workspace').scrollTop=0}
  let recent=[];try{recent=JSON.parse(localStorage.getItem('maps-detail-recent')||'[]');recent=Array.isArray(recent)?MAPSInstruments.normalizeCodes(recent):[]}catch{}
- const stockTrigger=()=>MAPSStockPicker.trigger(ui.code,'Search issuer stock','data-sd-search');
- function searchStock(){MAPSStockPicker.open({id:'stock-detail',slot:document.querySelector('[data-sd-symbol-slot]'),label:'Issuer stock search',getCode:()=>ui.code,getRecent:()=>recent,setRecent:codes=>{recent=codes;try{localStorage.setItem('maps-detail-recent',JSON.stringify(codes))}catch{}},restore:stockTrigger,onSelect:(code,remember)=>{remember();open(code)}})}
+ function setRecent(codes){recent=codes;try{localStorage.setItem('maps-detail-recent',JSON.stringify(codes))}catch{}}
+ function stockTrigger(){
+  const s=by(ui.code)||stocks[0];
+  return `<button type="button" class="wm-symbol-trigger sd-stock-search-trigger" data-sd-search aria-label="Search issuer stock (${esc(s.code)})" aria-haspopup="listbox" aria-expanded="false">${H.logo(s)}<span>${esc(s.code)}</span>${icon('pencil')}</button>`;
+ }
+ function searchStock(){MAPSStockPicker.open({id:'stock-detail',slot:document.querySelector('[data-sd-symbol-slot]'),label:'Issuer stock search',getCode:()=>ui.code,getRecent:()=>recent,setRecent,restore:stockTrigger,onSelect:(code,remember)=>{remember();open(code)}})}
  const quote=s=>`<strong data-live-px="${s.code}">${fmt(s.price)}</strong><span class="${H.tone(pct(s))}" data-sd-change="${s.code}">${H.signed(s.price-s.prev,0)} (${H.signedPct(pct(s))})</span>`;
  const table=(headers,rows,attributes='',tradeIds=null)=>`<div class="sd-table-wrap" ${attributes}><table class="data"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr${tradeIds?` data-trade-id="${tradeIds[i]}"`:''}>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')||(tradeIds?'<tr data-trade-id="empty"><td colspan="5">No trades match this filter</td></tr>':'')}</tbody></table></div>`;
  function tabbar(group,items,current){return `<div class="sd-tabbar"><button class="icon-btn small" data-sd-scroll="-1" aria-label="Scroll ${group} tabs left">${icon('chevron-left')}</button><div class="sd-tabs" role="tablist" aria-label="${group}" data-keep-scroll="sd-tabs-${group}">${items.map(t=>`<button role="tab" aria-selected="${t===current}" class="${t===current?'active':''}" data-sd-tab="${group}" data-value="${t}">${t}</button>`).join('')}</div><button class="icon-btn small" data-sd-scroll="1" aria-label="Scroll ${group} tabs right">${icon('chevron-right')}</button></div>`}
@@ -18,10 +23,9 @@
  function tapeTable(done=false){const rows=tape();return rows.length||!done?table(done?['Time','Price','Buyer','Seller','Lot']:['Time','Price','Change','Action','Lot'],rows.map((t,i)=>{const tm=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(t.time);return done?[tm,fmt(t.price),H.brokers[i%H.brokers.length].code,H.brokers[(i+7)%H.brokers.length].code,fmt(t.lot)]:[tm,fmt(t.price),`<span class="${H.tone(t.price-by(ui.code).prev)}">${H.signedPct((t.price/by(ui.code).prev-1)*100)}</span>`,`<span class="${t.side==='Buy'?'up':'down'}">${t.side}</span>`,fmt(t.lot)]}), '',done?null:rows.map(t=>t.id)):H.empty('No trades match this filter')}
  function queue(){const s=by(ui.code);return table(['Order ID','Side','Price','Lot','Orders'],Array.from({length:18},(_,i)=>{const bid=i%2===0,price=MAPSDemoTrading.stepPrice(s.price,bid?-1:1);return [`DEMO-${s.code}-${String(i+1).padStart(3,'0')}`,`<span class="${bid?'up':'down'}">${bid?'Bid':'Ask'}</span>`,fmt(price),fmt(Math.round(H.rand(s.code+'q'+i,10,2000))),fmt(Math.round(H.rand(s.code+'f'+i,1,25)))]}))}
  function tradebook(){const agg=new Map();for(const t of tape()){if(!agg.has(t.price))agg.set(t.price,{buy:0,sell:0});agg.get(t.price)[t.side==='Buy'?'buy':'sell']+=t.lot}return table(['Price','Buy lot','Sell lot','Total'],[...agg].sort((a,b)=>b[0]-a[0]).map(([p,q])=>[fmt(p),`<span class="up">${fmt(q.buy)}</span>`,`<span class="down">${fmt(q.sell)}</span>`,fmt(q.buy+q.sell)]))}
- function book(){
-  const s=by(ui.code);
-  const {rows,buyLots,sellLots,depth}=bookLadder(s,(price,side)=>`<button class="sd-price" data-sd-order="${side==='bid'?'Sell':'Buy'}" data-sd-price="${price}">${fmt(price)}</button>`);
-  return `${bookSummary(s)}<div class="sd-orderbook-rows"><div class="sd-table-wrap" tabindex="0" role="region" aria-label="Orderbook price levels" data-keep-scroll="sd-orderbook-rows"><table class="data"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>Ask</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table></div><div class="sd-depth"><span>Bid ${fmt(buyLots)} lots</span><span>Ask ${fmt(sellLots)} lots</span></div></div>${bookDepth(depth)}`;
+ function book(s=by(ui.code),scrollKey='sd-orderbook-rows'){
+  const {rows,buyLots,sellLots,depth}=bookLadder(s,(price,side)=>`<button class="sd-price" data-sd-order-code="${s.code}" data-sd-order="${side==='bid'?'Sell':'Buy'}" data-sd-price="${price}">${fmt(price)}</button>`);
+  return `${bookSummary(s)}<div class="sd-orderbook-rows"><div class="sd-table-wrap" tabindex="0" role="region" aria-label="Orderbook price levels" data-keep-scroll="${esc(scrollKey)}"><table class="data"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>Ask</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table></div><div class="sd-depth"><span>Bid ${fmt(buyLots)} lots</span><span>Ask ${fmt(sellLots)} lots</span></div></div>${bookDepth(depth)}`;
  }
  const brokerFilters=()=>`<div class="sd-filters"><label>Period<select data-sd-filter="period">${['Latest','Last 7D','This Month','Last 1M','Last 3M'].map(x=>`<option ${ui.period===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Investor<select data-sd-filter="investor">${H.INVESTORS.map(x=>`<option ${ui.investor===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Market<select data-sd-filter="market">${H.MARKETS.map(x=>`<option ${ui.market===x?'selected':''}>${x}</option>`).join('')}</select></label></div>`;
  function broker(kind){if(kind==='Inventory Analysis')return inventory();return brokerFilters()+MAPSBroker.detail(ui.code,kind,{period:ui.period,investor:ui.investor,market:ui.market})}
@@ -162,9 +166,85 @@
  }
  function topbar(){
   const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);
-  return `<div class="sd-heading"><div class="sd-stock-title">${H.logo(s)}<div><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div><div class="sd-issuer-tags">${MAPSInstruments.get(s.code)?MAPSInstruments.tag(s.code):detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
+  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-company-label">${esc(s.name)}</div><div class="sd-issuer-tags">${MAPSInstruments.get(s.code)?MAPSInstruments.tag(s.code):detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}Watchlist</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn" data-sd-alert>${icon('bell')}Alert</button><button class="btn buy" data-sd-order="Buy">Buy</button><button class="btn sell" data-sd-order="Sell">Sell</button></div></div>`;
  }
- function page(){const s=by(ui.code)||stocks[0];return `<div class="sd-page" data-sd-page data-detail-code="${s.code}"><div class="sd-grid ${ui.hidden?'sd-list-hidden':''}"><aside id="sd-watchlist-panel" class="sd-watchlist" aria-label="Stock watchlist">${MAPSWatchlists.panel(ui.code)}${ui.hidden?'':watchlistToggle()}</aside><div class="sd-center">${ui.hidden?watchlistToggle():''}<section class="panel sd-detail-panel" aria-label="Issuer details">${tabbar('Details',tabs,ui.tab)}<div class="sd-detail-content ${ui.tab==='Chart'?'is-chart':''}" role="tabpanel" aria-label="${ui.tab}" data-keep-scroll="sd-detail-${ui.tab}" data-fund-code="${ui.code}">${detailContent()}</div></section></div><aside class="sd-right" aria-label="Market cards" tabindex="0" data-keep-scroll="sd-market-cards"><section class="panel sd-book-panel">${tabbar('Market',['Orderbook','Order Queue','Done Details','Trade Book'],ui.book)}<div class="sd-market-content${ui.book==='Orderbook'?' is-orderbook':''}" data-sd-market data-keep-scroll="sd-book-${ui.book}">${ui.book==='Orderbook'?book():ui.book==='Order Queue'?queue():ui.book==='Done Details'?tapeTable(true):tradebook()}</div></section><section class="panel sd-activity-panel" aria-labelledby="sd-running-title"><div class="panel-header sd-tabbar"><h2 id="sd-running-title" class="panel-title">Running Trade</h2></div><div class="sd-activity-content">${runningTrade()}</div></section>${brokerCards.map(brokerCard).join('')}</aside></div></div>`}
+ const favoriteLists=()=>MAPSWatchlists.lists().filter(list=>list.favorite&&!list.virtual);
+ function favoriteSections(){
+  const favorites=favoriteLists();
+  const byId=new Map(favorites.map(list=>[list.id,list]));
+  favoritePanelSlots=favoritePanelSlots.filter(slot=>byId.has(slot.sourceId));
+  for(const list of favorites){
+   if(favoritePanelSlots.some(slot=>slot.sourceId===list.id))continue;
+   const id=favoritePanelSlots.some(slot=>slot.id===list.id)?'slot-'+crypto.randomUUID():list.id;
+   favoritePanelSlots.push({id,sourceId:list.id,listId:list.id});
+  }
+  return favoritePanelSlots.map(slot=>{
+   const list=byId.get(slot.listId)||favorites[0];
+   slot.listId=list.id;
+   const id=esc(list.id),key='sd-favorite-'+esc(slot.id),rows=MAPSWatchlists.sorted(list);
+   const stock=rows.find(s=>s.code===slot.stockCode)||rows.find(s=>s.code===ui.code)||rows[0];
+   return `<section class="sd-favorite-grid" data-sd-favorite="${id}" data-sd-favorite-slot="${esc(slot.id)}" aria-labelledby="${key}-title">
+    <div class="panel wl-panel sd-favorite-list">
+     <header class="panel-header">
+      <button type="button" class="icon-btn small sd-favorite-unstar" data-wl-fav="${id}" aria-pressed="true" aria-label="Unfavorite ${esc(list.name)}" title="Remove from favorites">${icon('star')}</button>
+      <h2 class="panel-title${favorites.length>1?' sr-only':''}" id="${key}-title" title="${esc(list.name)}">${esc(list.name)}</h2>
+      ${favorites.length>1?`<select class="panel-title sd-favorite-switch" data-sd-favorite-switch aria-label="Switch favorite watchlist for ${esc(list.name)}">${favorites.map(option=>`<option value="${esc(option.id)}" ${option.id===list.id?'selected':''}>${esc(option.name)}</option>`).join('')}</select>`:''}
+      <span class="muted sd-favorite-count">${fmt(rows.length)} Stock</span>
+      <div class="sd-favorite-header-add"><button type="button" class="icon-btn small" data-sd-favorite-add aria-label="Add stock to ${esc(list.name)}" title="Add New" aria-haspopup="listbox">${icon('plus')}</button></div>
+     </header>
+     <div class="watch-rows" data-keep-scroll="${key}-rows-${id}">${MAPSWatchlists.favoriteRows(list,rows,stock?.code)}</div>
+    </div>
+    <div class="panel sd-favorite-chart">
+     <header class="panel-header"><h3 class="panel-title">Chart${stock?' · '+stock.code:''}</h3></header>
+     ${stock?`<div class="wm-tv-slot sd-chart" data-tv-chart="${key}" data-code="${stock.code}" data-frame="1D"></div>`:`<div class="sd-favorite-placeholder">${H.empty('No stock selected','','chart-candlestick')}</div>`}
+    </div>
+    <div class="panel sd-favorite-book">
+     <header class="panel-header"><h3 class="panel-title">Orderbook${stock?' · '+stock.code:''}</h3></header>
+     ${stock?`<div class="sd-market-content is-orderbook" data-sd-favorite-book="${stock.code}">${book(stock,key+'-book-'+id)}</div>`:`<div class="sd-favorite-placeholder">${H.empty('No stock selected','','list')}</div>`}
+    </div>
+    <div class="sd-favorite-resize" data-sd-favorite-resize role="separator" aria-orientation="horizontal" aria-label="Resize ${esc(list.name)} panels" tabindex="0"></div>
+   </section>`;
+  }).join('');
+ }
+ const favoriteSlot=section=>favoritePanelSlots.find(slot=>slot.id===section.dataset.sdFavoriteSlot);
+ function selectFavoriteStock(section,code){
+  const slot=favoriteSlot(section),titleId=section.getAttribute('aria-labelledby');
+  if(!slot)return;
+  slot.stockCode=code;
+  H.rerender();
+  document.getElementById(titleId)?.closest('[data-sd-favorite]')?.querySelector('.wl-row.active')?.focus({preventScroll:true});
+ }
+ function switchFavoriteWatchlist(select){
+  const section=select.closest('[data-sd-favorite]'),slot=favoriteSlot(section);
+  if(!slot||slot.listId===select.value||!favoriteLists().some(list=>list.id===select.value))return;
+  slot.listId=select.value;
+  slot.stockCode=undefined;
+  H.rerender();
+  document.getElementById(section.getAttribute('aria-labelledby'))?.parentElement.querySelector('[data-sd-favorite-switch]')?.focus({preventScroll:true});
+ }
+ function removeFavoriteSlot(section){
+  const slot=favoriteSlot(section);
+  if(!slot)return;
+  const source=favoritePanelSlots.find(panel=>panel.sourceId===slot.listId);
+  if(source)source.sourceId=slot.sourceId;
+  favoritePanelSlots=favoritePanelSlots.filter(panel=>panel!==slot);
+ }
+ function addFavoriteStock(button){
+  const section=button.closest('[data-sd-favorite]');
+  const id=section.dataset.sdFavorite,name=document.getElementById(section.getAttribute('aria-labelledby')).textContent;
+  const existing=new Set(MAPSWatchlists.codesFor(id));
+  const markup=button.outerHTML;
+  MAPSStockPicker.open({
+   slot:button.parentElement,label:'Add stock to '+name,placeholder:'Search ticker or company',caption:name,
+   getCode:()=>'',getRecent:()=>recent,setRecent,restore:()=>markup,filter:stock=>!existing.has(stock.code),
+   onSelect:(code,remember)=>{
+    if(!MAPSWatchlists.add(id,code))return;
+    remember();
+    selectFavoriteStock(section,code);
+   }
+  });
+ }
+ function page(){const s=by(ui.code)||stocks[0];return `<div class="sd-page" data-sd-page data-detail-code="${s.code}"><div class="sd-grid ${ui.hidden?'sd-list-hidden':''}"><aside id="sd-watchlist-panel" class="sd-watchlist" aria-label="Stock watchlist">${MAPSWatchlists.panel(ui.code)}${ui.hidden?'':watchlistToggle()}</aside><div class="sd-center">${ui.hidden?watchlistToggle():''}<section class="panel sd-detail-panel" aria-label="Issuer details">${tabbar('Details',tabs,ui.tab)}<div class="sd-detail-content ${ui.tab==='Chart'?'is-chart':''}" role="tabpanel" aria-label="${ui.tab}" data-keep-scroll="sd-detail-${ui.tab}" data-fund-code="${ui.code}">${detailContent()}</div></section></div><aside class="sd-right" aria-label="Market cards" tabindex="0" data-keep-scroll="sd-market-cards"><section class="panel sd-book-panel">${tabbar('Market',['Orderbook','Order Queue','Done Details','Trade Book'],ui.book)}<div class="sd-market-content${ui.book==='Orderbook'?' is-orderbook':''}" data-sd-market data-keep-scroll="sd-book-${ui.book}">${ui.book==='Orderbook'?book():ui.book==='Order Queue'?queue():ui.book==='Done Details'?tapeTable(true):tradebook()}</div></section><section class="panel sd-activity-panel" aria-labelledby="sd-running-title"><div class="panel-header sd-tabbar"><h2 id="sd-running-title" class="panel-title">Running Trade</h2><span class="sd-running-symbol">${esc(s.code)}</span></div><div class="sd-activity-content">${runningTrade()}</div></section>${brokerCards.map(brokerCard).join('')}</aside></div>${favoriteSections()}</div>`}
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.detailStock){e.preventDefault();e.stopImmediatePropagation();open(d.detailStock);return}
   if(d.sdSectorClear!==undefined){
@@ -194,7 +274,9 @@
   if(d.sdTab){const key={Details:'tab',Market:'book'}[d.sdTab];ui[key]=d.value;H.rerender();return}
   if(d.sdScroll){b.closest('.sd-tabbar').querySelector('.sd-tabs').scrollBy({left:Number(d.sdScroll)*220,behavior:'smooth'});return}
   if(d.sdFrame){ui.frame=d.sdFrame;H.rerender();return}
-  if(d.sdOrder){MAPSPortfolio.open(ui.code,d.sdOrder);if(d.sdPrice){const field=document.querySelector('#portfolio-price');if(field){field.value=d.sdPrice;field.dispatchEvent(new Event('input',{bubbles:true}))}}return}
+  if(d.sdFavoriteAdd!==undefined){addFavoriteStock(b);return}
+  if(d.sdFavoriteStock){selectFavoriteStock(b.closest('[data-sd-favorite]'),d.sdFavoriteStock);return}
+  if(d.sdOrder){MAPSPortfolio.open(d.sdOrderCode||ui.code,d.sdOrder);if(d.sdPrice){const field=document.querySelector('#portfolio-price');if(field){field.value=d.sdPrice;field.dispatchEvent(new Event('input',{bubbles:true}))}}return}
   if(d.sdWatch!==undefined){MAPSWatchlists.promptAdd(ui.code);return}
   if(d.sdHide!==undefined){ui.hidden=!ui.hidden;H.rerender();document.querySelector('[data-sd-hide]')?.focus({preventScroll:true});return}
   if(d.sdPause!==undefined){if(!ui.paused)frozenTape=structuredClone(MAPSLive.tape(ui.code,24));ui.paused=!ui.paused;H.rerender();return}
@@ -215,7 +297,10 @@
   directory.querySelector('[data-sd-sector-empty]').hidden=visible>0;
   directory.querySelector('.sd-sector-results').scrollTop=0;
  });
- document.addEventListener('change',e=>{if(e.target.dataset.sdFilter){ui[e.target.dataset.sdFilter]=e.target.value;H.rerender()}});
+ document.addEventListener('change',e=>{
+  if(e.target.hasAttribute('data-sd-favorite-switch')){switchFavoriteWatchlist(e.target);return}
+  if(e.target.dataset.sdFilter){ui[e.target.dataset.sdFilter]=e.target.value;H.rerender()}
+ });
  document.addEventListener('click',e=>{const target=e.target.closest('[data-news-stock],[data-discovery-stock],[data-detail-stock]');if(target){const code=target.dataset.newsStock||target.dataset.discoveryStock||target.dataset.detailStock;e.preventDefault();e.stopImmediatePropagation();open(code);return}const frame=e.target.closest('[data-analysis-widget="stock-detail-analysis"][data-analysis-frame]');if(frame){e.preventDefault();e.stopImmediatePropagation();ui.analysis=frame.dataset.analysisFrame;H.rerender();return}const nav=e.target.closest('[data-page]');if(nav&&state.page==='watchlist'&&!['watchlist','settings'].includes(nav.dataset.page)&&location.hash.startsWith('#watchlist'))history.pushState({mapsPage:nav.dataset.page},'',location.pathname+location.search)},true);
  function route(){if(!window.MAPSDemoLogin?.isLoggedIn())return;const match=location.hash.match(/^#watchlist(?:\/([A-Z0-9-]+))?$/);if(match){open(match[1]||ui.code,true)}else if(state.page==='watchlist'){state.page=history.state?.mapsPage||'trading';render()}}
  window.addEventListener('resize',afterRender);
@@ -224,7 +309,7 @@
  function afterRender(){window.MAPSDetailLayout?.mount();afterRenderTabs()}
  function afterRenderTabs(){document.querySelectorAll('.sd-page .sd-table-wrap,.sd-page .table-wrap').forEach(el=>{const host=el.closest('.sd-detail-content,.sd-market-content,.sd-activity-content');if(!host||el.closest('.sd-action-card')||el.closest('.sd-orderbook-rows'))return;const available=host.clientHeight-el.offsetTop-12;el.style.maxHeight=Math.max(110,available)+'px'});document.querySelectorAll('.sd-detail-content,.sd-market-content,.sd-activity-content').forEach(el=>el.classList.toggle('sd-has-empty',!!el.querySelector('.hub-empty,.empty')&&!el.querySelector('table,.fund-widget-metrics')));document.querySelectorAll('.sd-tabs').forEach(el=>{const sync=()=>{const left=el.previousElementSibling,right=el.nextElementSibling,fits=el.scrollWidth<=el.parentElement.clientWidth-24;left.hidden=fits||el.scrollLeft<2;right.hidden=fits||el.scrollLeft+el.clientWidth>=el.scrollWidth-2;left.disabled=left.hidden;right.disabled=right.hidden};el.onscroll=sync;sync()})}
  document.addEventListener('keydown',e=>{const tab=e.target.closest('.sd-tabs>[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const items=[...tab.parentElement.children],i=items.indexOf(tab),j=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length,group=items[j].dataset.sdTab,value=items[j].dataset.value;items[j].click();document.querySelector(`.sd-tabs [data-sd-tab="${group}"][data-value="${value}"]`)?.focus()});
- window.MAPSStockDetail={open,page,topbar,searchStock,hscDirectory,reportView,afterRender,afterRenderTabs,refreshMarketData,code:()=>ui.code};
+ window.MAPSStockDetail={open,page,topbar,searchStock,hscDirectory,reportView,afterRender,afterRenderTabs,refreshMarketData,removeFavoriteSlot,code:()=>ui.code};
  if(MAPSDemoLogin.isLoggedIn()){if(!location.hash||location.hash==='#login')openHomePage();else route()}
  function refreshMarketData(){
   document.querySelectorAll('[data-sd-change]').forEach(el=>{
@@ -237,6 +322,11 @@
   const bookHost=document.querySelector('[data-sd-market]');
   if(ui.book==='Orderbook'&&bookHost)MAPSLive.syncBook(bookHost,book());
 
+  document.querySelectorAll('[data-sd-favorite-book]').forEach(host=>{
+   if(host.getBoundingClientRect().top>=innerHeight)return;
+   const s=by(host.dataset.sdFavoriteBook),scrollKey=host.querySelector('[data-keep-scroll]').dataset.keepScroll;
+   MAPSLive.syncBook(host,book(s,scrollKey));
+  });
   const host=document.querySelector('[data-sd-tape] tbody');
   if(!host||ui.paused)return;
   const next=document.createElement('template');

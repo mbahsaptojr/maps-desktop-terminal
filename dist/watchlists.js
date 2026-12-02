@@ -3,13 +3,13 @@
  * Watchlist groups (reference: mapping-fitur-watchlist-desktop.md, W01–W10).
  * Decisions the reference left open, made explicit here:
  *  - The active group and the active stock are separate: switching or emptying a group never clears the analysed stock.
- *  - "All Watchlist" combines every group and adds new stocks to "My watchlist". "Portfolio" mirrors current holdings.
+ *  - "All Watchlist" combines every group and adds new stocks to the default or first remaining group. "Portfolio" mirrors current holdings.
  *  - Sort and pins are stored per group; pinned rows always stay on top in pin order.
- *  - Remove in a custom group affects only that group; Remove in All Watchlist clears all group memberships. Deleting a group needs confirmation; "My watchlist" cannot be deleted.
+ *  - Remove in a custom group affects only that group; Remove in All Watchlist clears all group memberships. Deleting a group needs confirmation.
  */
 (() => {
   const H = window.MAPSHub;
-  const KEY = 'maps-watchlists-v1', DEFAULT = 'default', MAX_NAME = 30;
+  const KEY = 'maps-watchlists-v1', DEFAULT = 'default', DEFAULT_NAME='My watchlist', MAX_NAME = 30;
   const SORTS = ['Alphabetical', 'Price', 'Price Change (%)', 'Volume', 'Value', 'Market Cap', 'Current PE Ratio (TTM)', 'Current Price to Book Value', 'Return on Equity (TTM)', 'Dividend Yield'];
 
   let data;
@@ -20,7 +20,7 @@
     data = {
       active: DEFAULT,
       groups: [
-        { id: DEFAULT, name: 'My watchlist', favorite: true, codes: Array.isArray(legacy) ? legacy : stocks.slice(0, 8).map(s => s.code), pinned: [], sort: { by: 'Alphabetical', dir: 'Ascending', custom: true } },
+        { id: DEFAULT, name: DEFAULT_NAME, favorite: true, codes: Array.isArray(legacy) ? legacy : stocks.slice(0, 8).map(s => s.code), pinned: [], sort: { by: 'Alphabetical', dir: 'Ascending', custom: true } },
         { id: 'banks', name: 'Banks', favorite: false, codes: stocks.filter(s => s.sector === 'Banking').map(s => s.code), pinned: [], sort: { by: 'Price Change (%)', dir: 'Descending' } }
       ]
     };
@@ -34,10 +34,11 @@
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
-      localStorage.setItem('maps-watch-codes', JSON.stringify(group(DEFAULT).codes));
+      localStorage.setItem('maps-watch-codes', JSON.stringify(defaultGroup()?.codes||[]));
     } catch { toast('Browser storage is unavailable. Watchlist changes last for this session.'); }
   }
   const group = id => data.groups.find(g => g.id === id);
+  const defaultGroup = () => group(DEFAULT)||data.groups[0];
   const holdingsCodes = () => [...new Set((state.holdings || []).map(h => h.code))].filter(c => H.stockBy(c));
   function lists() {
     const union = [...new Set(data.groups.flatMap(g => g.codes))];
@@ -48,11 +49,24 @@
       ...data.groups.map(g => ({ ...g, virtual: false }))
     ];
   }
-  const active = () => lists().find(l => l.id === data.active) || lists().find(l => l.id === DEFAULT);
+  function active(){
+    const options=lists();
+    return options.find(l=>l.id===data.active)||options.find(l=>l.id===DEFAULT)||options.find(l=>!l.virtual)||options[0];
+  }
   function codesFor(idOrName) { const l = lists().find(x => x.id === idOrName || x.name === idOrName); return l ? l.codes : []; }
 
   // ---------- mutations ----------
-  function add(id, code) { const g = group(id); if (!g || g.codes.includes(code)) return false; g.codes.push(code); save(); return true; }
+  function add(id,code){
+    let g=id===DEFAULT?defaultGroup():group(id);
+    if(!g&&id===DEFAULT){
+      g={id:DEFAULT,name:DEFAULT_NAME,favorite:false,codes:[],pinned:[],sort:{by:'Alphabetical',dir:'Ascending',custom:true}};
+      data.groups.push(g);
+    }
+    if(!g||g.codes.includes(code))return false;
+    g.codes.push(code);
+    save();
+    return true;
+  }
   function remove(id, code) {
     const groups=id==='all'?data.groups:[group(id)].filter(Boolean);
     if(!groups.length)return;
@@ -111,10 +125,10 @@
     const all = lists();
     const row = l => {
       if (ui.renaming === l.id) return `<li class="wl-g-row editing"><form data-wl-rename-form="${l.id}"><input name="name" value="${esc(l.name)}" maxlength="${MAX_NAME}" aria-label="Watchlist name" required><button class="btn small primary">Save</button></form></li>`;
-      return `<li class="wl-g-row ${l.id === data.active ? 'active' : ''}"><button class="wl-g-pick" data-wl-pick="${l.id}">${icon(l.id === 'all' ? 'layers' : l.id === 'portfolio' ? 'briefcase-business' : 'list')}<span>${esc(l.name)}</span><small>${l.codes.length}</small></button>${l.virtual ? '' : `<button class="icon-btn small ${l.favorite ? 'is-on' : ''}" data-wl-fav="${l.id}" aria-pressed="${!!l.favorite}" aria-label="${l.favorite ? 'Unfavorite' : 'Favorite'} ${esc(l.name)}" title="Favorite">${icon('star')}</button><button class="icon-btn small" data-wl-rename="${l.id}" aria-label="Rename ${esc(l.name)}" title="Rename">${icon('pencil')}</button>${l.id === DEFAULT ? '' : `<button class="icon-btn small" data-wl-delete="${l.id}" aria-label="Delete ${esc(l.name)}" title="Delete">${icon('trash-2')}</button>`}`}</li>`;
+      return `<li class="wl-g-row ${l.id === data.active ? 'active' : ''}"><button class="wl-g-pick" data-wl-pick="${l.id}">${icon(l.id === 'all' ? 'layers' : l.id === 'portfolio' ? 'briefcase-business' : 'list')}<span>${esc(l.name)}</span><small>${l.codes.length}</small></button>${l.virtual ? '' : `<button class="icon-btn small ${l.favorite ? 'is-on' : ''}" data-wl-fav="${l.id}" aria-pressed="${!!l.favorite}" aria-label="${l.favorite ? 'Unfavorite' : 'Favorite'} ${esc(l.name)}" title="Favorite">${icon('star')}</button><button class="icon-btn small" data-wl-rename="${l.id}" aria-label="Rename ${esc(l.name)}" title="Rename">${icon('pencil')}</button><button class="icon-btn small" data-wl-delete="${l.id}" aria-label="Delete ${esc(l.name)}" title="Delete">${icon('trash-2')}</button>`}</li>`;
     };
     const favs = all.filter(l => !l.virtual && l.favorite), others = all.filter(l => !l.virtual && !l.favorite);
-    return `<div class="wl-pop" role="dialog" aria-label="My Watchlist"><strong class="wl-pop-title">My Watchlist</strong><ul>${all.filter(l => l.virtual).map(row).join('')}</ul>${favs.length ? `<p class="wl-pop-label">${icon('star')}Favorite</p><ul>${favs.map(row).join('')}</ul>` : ''}${others.length ? `<p class="wl-pop-label">Others</p><ul>${others.map(row).join('')}</ul>` : ''}
+    return `<div class="wl-pop" role="dialog" aria-label="My Watchlist"><strong class="wl-pop-title">My Watchlist</strong><ul>${all.filter(l => l.virtual).map(row).join('')}</ul>${favs.length ? `<p class="wl-pop-label">Favorite</p><ul>${favs.map(row).join('')}</ul>` : ''}${others.length ? `<p class="wl-pop-label">Others</p><ul>${others.map(row).join('')}</ul>` : ''}
       ${ui.adding ? `<form class="wl-add-form" data-wl-create><input name="name" placeholder="Watchlist Name" maxlength="${MAX_NAME}" aria-label="Watchlist Name" required><button class="btn small primary">Save</button></form>` : `<button class="btn small wl-add-btn" data-wl-adding>${icon('plus')}Add Watchlist</button>`}</div>`;
   }
   function sortMenu(l) {
@@ -128,17 +142,30 @@
     </div>`;
   }
   function addMenu(l) {
-    const q=ui.q.trim().toLowerCase(), all=l.id==='all', g=group(all?DEFAULT:l.id);
+    const q=ui.q.trim().toLowerCase(), all=l.id==='all', g=all?defaultGroup():group(l.id);
     const rows=stocks.filter(s=>!q||s.code.toLowerCase().includes(q)||s.name.toLowerCase().includes(q)).slice(0,30);
     const results=rows.map(s=>{
       const inList=l.codes.includes(s.code);
-      const label=inList?`Remove ${s.code} from ${l.name}`:`Add ${s.code} to ${g?.name||l.name}`;
-      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · ${MAPSInstruments.get(s.code)?.type||'Stock'}</small></span>${g?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
+      const label=inList?`Remove ${s.code} from ${l.name}`:`Add ${s.code} to ${g?.name||DEFAULT_NAME}`;
+      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · ${MAPSInstruments.get(s.code)?.type||'Stock'}</small></span>${g||all?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
     }).join('');
     return `<div class="wl-pop wl-search" role="dialog" aria-label="Search Stocks">
       <div class="hub-row"><div class="wl-search-field">${icon('search')}<input id="wl-q" type="search" placeholder="Search Stocks" value="${esc(ui.q)}" aria-label="Search Stocks">${ui.q?`<button type="button" class="icon-btn small" data-wl-clear aria-label="Clear search">${icon('circle-x')}</button>`:''}</div><button type="button" class="icon-btn small" data-wl-close aria-label="Close search">${icon('x')}</button></div>
       ${results?`<ul>${results}</ul>`:`<div class="wl-search-empty">${H.empty('No results','Try a ticker or company name.','search-x')}</div>`}
     </div>`;
+  }
+  function stockRow(s, selectedCode, g, selection){
+      const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
+      const tags = window.MAPSMarkets?.listStockTags(s) || '';
+      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
+  }
+  function favoriteRows(list,rows,selectedCode){
+    const g=group(list.id);
+    if(rows.length)return rows.map(s=>stockRow(s,selectedCode,g,`data-sd-favorite-stock="${s.code}"`)).join('');
+    return emptyList(list,`<div class="sd-favorite-add-slot"><button type="button" class="btn small orange" data-sd-favorite-add aria-haspopup="listbox">${icon('plus')}Add Stocks</button></div>`);
+  }
+  function emptyList(list,addButton=''){
+    return `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${list.id==='portfolio'?'Holdings appear here after your first buy.':'Add your favorite stocks and monitor them here.'}</span>${addButton}</div>`;
   }
   function panel(selectedCode=state.stock) {
     const l = active(), rows = sorted(l), g = group(l.id);
@@ -146,11 +173,7 @@
     const head = `<div class="wl-bar"><button class="wl-group-btn" data-wl-menu="groups" aria-expanded="${ui.menu === 'groups'}">${esc(l.name)} <small>${l.codes.length}</small>${icon('chevron-down')}</button><div class="grow"></div>
       <button class="icon-btn small" data-wl-menu="add" aria-label="Add stock" title="Add New">${icon('plus')}</button><button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
     const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : ui.menu === 'add' ? addMenu(l) : '';
-    const body = rows.length ? rows.map(s => {
-      const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
-      const tags = window.MAPSMarkets?.listStockTags(s) || '';
-      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" data-stock="${s.code}" data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
-    }).join('') : `<div class="wl-empty">${icon('star')}<strong>Your Watchlist is Empty</strong><span>${l.id === 'portfolio' ? 'Holdings appear here after your first buy.' : 'Add your favorite stocks and monitor them here.'}</span>${g ? `<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>` : ''}</div>`;
+    const body = rows.length ? rows.map(s=>stockRow(s,selectedCode,g,`data-stock="${s.code}"`)).join('') : emptyList(l,g?`<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>`:'');
     return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
 
@@ -170,13 +193,41 @@
     const pick = t.closest('[data-wl-pick]');
     if (pick) { data.active = pick.dataset.wlPick; ui.menu = ''; save(); rerender(); return; }
     const fav = t.closest('[data-wl-fav]');
-    if (fav) { const g = group(fav.dataset.wlFav); g.favorite = !g.favorite; save(); rerender(); return; }
+    if (fav) {
+      const g=group(fav.dataset.wlFav);
+      if(!g)return;
+      const fromPanel=fav.closest('[data-sd-favorite]');
+      g.favorite=!g.favorite;
+      if(fromPanel&&!g.favorite)window.MAPSStockDetail?.removeFavoriteSlot?.(fromPanel);
+      save();
+      rerender();
+      if(fromPanel){
+        const next=document.querySelector('.sd-favorite-unstar')||document.querySelector('#sd-watchlist-panel [data-wl-menu="groups"]');
+        next?.focus({preventScroll:true});
+      }
+      return;
+    }
     const rn = t.closest('[data-wl-rename]');
     if (rn) { ui.renaming = rn.dataset.wlRename; rerender(); document.querySelector('[data-wl-rename-form] input')?.select(); return; }
     const del = t.closest('[data-wl-delete]');
-    if (del) { const g = group(del.dataset.wlDelete); modal('Delete watchlist?', `<p>“${esc(g.name)}” and its ${g.codes.length} stocks will be removed from this browser. Stocks in other watchlists are not affected. This cannot be undone.</p>`, btn('Cancel', 'close', '') + `<button class="btn danger" data-wl-delete-confirm="${g.id}">Delete</button>`); return; }
+    if (del) {
+      const g=group(del.dataset.wlDelete);
+      if(!g)return;
+      modal('Delete watchlist?',`<p>Delete “${esc(g.name)}” and its ${g.codes.length} stock entries from this browser?</p>`,btn('Cancel','close','')+`<button class="btn danger" data-wl-delete-confirm="${esc(g.id)}">Delete</button>`);
+      return;
+    }
     const dc = t.closest('[data-wl-delete-confirm]');
-    if (dc) { const g = group(dc.dataset.wlDeleteConfirm); data.groups = data.groups.filter(x => x.id !== g.id); if (data.active === g.id) data.active = DEFAULT; save(); closeModal(); rerender(); toast(`Deleted “${g.name}”.`); return; }
+    if (dc) {
+      const g=group(dc.dataset.wlDeleteConfirm);
+      if(!g)return;
+      data.groups=data.groups.filter(x=>x!==g);
+      if(data.active===g.id)data.active=defaultGroup()?.id||'all';
+      save();
+      closeModal();
+      rerender();
+      toast(`Deleted “${g.name}”.`);
+      return;
+    }
     if (t.closest('[data-wl-adding]')) { ui.adding = true; rerender(); document.querySelector('[data-wl-create] input')?.focus(); return; }
     if (t.closest('[data-wl-clear]')) { ui.q=''; rerender(); document.getElementById('wl-q')?.focus(); return; }
     if (t.closest('[data-wl-close]')) { ui.menu=''; rerender(); document.querySelector('[data-wl-menu="add"]')?.focus(); return; }
@@ -209,16 +260,26 @@
     ui.q = e.target.value; const pos = e.target.selectionStart; rerender();
     const q = document.getElementById('wl-q'); q?.focus(); q?.setSelectionRange(pos, pos);
   });
-  function rowMenu(code, anchor) {
-    const l = active(), g = group(l.id), extras = [];
+  function rowMenu(code, anchor, l) {
+    const g = group(l.id), extras = [];
     if(g)extras.push({label:g.pinned.includes(code)?'Unpin':'Pin to top',icon:g.pinned.includes(code)?'pin-off':'pin',run:()=>{togglePin(g.id,code);rerender()}});
     if(g||l.id==='all')extras.push({label:'Remove from '+l.name,icon:'trash-2',run:()=>{remove(l.id,code);rerender();toast(`${code} removed from “${l.name}”.`)}});
     extras.push({ label: 'Keystats', icon: 'gauge', run: () => keystats(code) });
     H.openMenu(code, anchor, extras);
   }
   document.addEventListener('contextmenu', e => {
-    const row = e.target.closest('[data-wl-row]'); if (!row) return;
-    e.preventDefault(); rowMenu(row.dataset.wlRow, { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) });
+    const row = e.target.closest('[data-wl-row]');
+    if(!row)return;
+    const favorite = row.closest('[data-sd-favorite]');
+    const list = favorite ? group(favorite.dataset.sdFavorite) : active();
+    if(!list)return;
+    e.preventDefault();
+    const anchor = e.clientX || e.clientY ? {
+      getBoundingClientRect: () => ({left:e.clientX,top:e.clientY,bottom:e.clientY}),
+      focus: options => row.focus(options),
+      get isConnected(){return row.isConnected}
+    } : row;
+    rowMenu(row.dataset.wlRow,anchor,list);
   });
   // Keystats opens as a dialog over the workspace, without changing the selected stock (W08).
   function keystats(code) {
@@ -254,6 +315,6 @@
     const next=document.querySelector(`[data-workspace-watch-stock="${CSS.escape(code)}"]`);
     if(next&&!overlay.innerHTML){next.parentElement.scrollLeft=left;next.focus({preventScroll:true})}
   });
-  window.MAPSWatchlists = { DEFAULT, panel, lists, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
+  window.MAPSWatchlists = { get DEFAULT(){return defaultGroup()?.id||DEFAULT}, panel, lists, sorted, favoriteRows, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
   if (state.page === 'trading') render();
 })();

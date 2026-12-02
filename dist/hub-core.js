@@ -282,9 +282,10 @@
   // Hides the sidebar, top bar and ticker and asks the browser for full screen. If the browser
   // refuses (e.g. inside an embedded preview), the in-app focus mode still applies. Esc exits.
   const focusOn = () => document.body.classList.contains('app-focus');
-  function fullscreenButton() {
+  function fullscreenButton(useArrows = false) {
     const on = focusOn();
-    return `<button class="icon-btn hub-fs-btn ${on ? 'is-on' : ''}" data-hub-fullscreen aria-pressed="${on}" aria-label="${on ? 'Exit full screen' : 'Full screen'}" title="${on ? 'Exit full screen (Esc)' : 'Full screen — hide menus and use the whole screen'}">${icon(on ? 'minimize' : 'maximize')}</button>`;
+    const symbol = on ? 'minimize' : 'maximize';
+    return `<button class="icon-btn hub-fs-btn ${on ? 'is-on' : ''}" data-hub-fullscreen aria-pressed="${on}" aria-label="${on ? 'Exit full screen' : 'Full screen'}" title="${on ? 'Exit full screen (Esc)' : 'Full screen — hide menus and use the whole screen'}">${icon(useArrows ? symbol + '-2' : symbol)}</button>`;
   }
   function setFocus(on) {
     document.body.classList.toggle('app-focus', on);
@@ -317,7 +318,7 @@
     document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus();
   });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || document.querySelector('#overlay .modal') || document.querySelector('.hub-menu')) return;
+    if (e.defaultPrevented || e.key !== 'Escape' || document.querySelector('#overlay .modal') || document.querySelector('.hub-menu')) return;
     const scope = Object.keys(maxed).find(k => maxed[k] && document.querySelector(`[data-hub-max^="${k}:"]`));
     if (scope) { const id = maxed[scope]; maxed[scope] = null; rerender(); document.querySelector(`[data-hub-max="${scope}:${id}"]`)?.focus(); return; }
     // A maximized panel is restored first; the next Esc leaves in-app full screen.

@@ -253,7 +253,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.locator('.sd-watchlist .mk-board-tag.suspended').count(),1);
  const issuer=page.locator('.sd-heading');
  await page.evaluate(()=>MAPSStockDetail.open('BMRI'));
- assert.equal(await issuer.locator('.sd-stock-title > .hub-logo img').getAttribute('src'),'assets/stocks/figma/BMRI.png');
+ const issuerSearch=issuer.getByRole('button',{name:'Search issuer stock (BMRI)'}),issuerLogo=issuerSearch.locator('.hub-logo img');
+ assert.equal(await issuerLogo.getAttribute('src'),'assets/stocks/figma/BMRI.png');
+ await issuerLogo.click();
+ const issuerInput=issuer.getByRole('combobox',{name:'Issuer stock search'});
+ assert.equal(await issuerInput.inputValue(),'BMRI');
+ await issuerInput.press('Escape');
+ assert.equal(await issuerSearch.evaluate(el=>el===document.activeElement),true);
  assert.equal(await issuer.locator('.mk-board-tag.suspended').count(),0);
  await page.evaluate(()=>MAPSStockDetail.open('MKNT'));
  assert.equal(await issuer.locator('.mk-board-tag.suspended').textContent(),'SUSPENDED');

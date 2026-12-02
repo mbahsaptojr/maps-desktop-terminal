@@ -21,12 +21,15 @@ const catalog=[
 const def=t=>catalog.find(x=>x.id===t);
 const external={};const noStock=t=>['watchlist','orders','positions','allocation','movers','discovery','market-tape'].includes(t)||!!def(t)?.stockless;
 const widget=(type,x,y,w,h,code=null)=>({id:uid(),type,x,y,w,h,code,frame:'1D',ranking:'Top Gainers'});
-const multiBookCount=24;
-const multiBookSlot=i=>widget('orderbook',(i%6)*2,Math.floor(i/6)*4,2,4);
+const multiBookCount=10,compactBookCount=24;
+const standardBookColumns=5,standardBookWidth=3,standardBookHeight=7;
+const standardBookSlot=i=>widget('orderbook',(i%standardBookColumns)*standardBookWidth,Math.floor(i/standardBookColumns)*standardBookHeight,standardBookWidth,standardBookHeight);
+const compactBookSlot=i=>widget('orderbook',(i%6)*2,Math.floor(i/6)*4,2,4);
 const templates=[
 {id:'classic',name:'Classic',description:'Follow all trades and choose a stock independently in every chart, orderbook, ticket and analysis panel.',make:()=>[widget('market-tape',0,0,3,18),...['first','second'].flatMap((classicSlot,i)=>[{...widget('chart',3,i*9,6,9),classicSlot},{...widget('orderbook',9,i*9,3,9),classicSlot},{...widget('ticket',12,i*9,3,9),classicSlot}]),widget('technical',0,18,9,8),widget('financials',9,18,6,8)]},
 {id:'multi-chart',name:'Multi-chart',description:'Compare four stocks with independent stock selections.',make:()=>Array.from({length:4},(_,i)=>({...widget('chart',(i%2)*6,Math.floor(i/2)*8,6,8)}))},
-{id:'multi-book',name:'Multi-orderbook',description:'Monitor 24 orderbooks with independent stock selections.',make:()=>Array.from({length:multiBookCount},(_,i)=>multiBookSlot(i))},
+{id:'multi-book',name:'Multi-orderbook',description:'Monitor ten independently selected orderbooks in two rows of five.',visibleColumns:standardBookColumns*standardBookWidth,make:()=>Array.from({length:multiBookCount},(_,i)=>standardBookSlot(i))},
+{id:'multi-book-compact',name:'Multi order book compact',description:'Monitor 24 orderbooks with ten price rows each in a grid that fits your screen.',make:()=>Array.from({length:compactBookCount},(_,i)=>compactBookSlot(i))},
 {id:'single-stock',name:'Single stock',description:'Give the chart more room with a book, ticket and order center.',make:()=>[widget('chart',0,0,9,10),widget('orderbook',9,0,3,6),widget('ticket',9,6,3,9),widget('orders',0,10,9,5)]},
 {id:'fast-order',name:'Trading desk',description:'Keep market depth, order entry and execution status together.',make:()=>[widget('watchlist',0,0,3,14),widget('orderbook',3,0,4,6),widget('ticket',7,0,5,9),widget('running',3,6,4,8),widget('orders',7,9,5,5)]},
 {id:'research',name:'Research desk',description:'Connect a chart, key fundamentals and detailed financial statements.',make:()=>[widget('chart',0,0,8,9),widget('financials',8,0,4,8),widget('statements',0,9,12,8)]},
@@ -50,8 +53,10 @@ function migrateStatementLayout(layout){
  layout.statementLayoutVersion=1;
 }
 const BLUE_CHIP_CODES=['BMRI','BBCA','BBRI','BBNI','TLKM','ASII','UNTR','ICBP','INDF','KLBF'];
-const MULTI_TEMPLATES=new Set(['multi-chart','multi-book','swing-multi-chart','swing-dual-focus']);
-const isCompactBook=(l,w)=>l?.template==='multi-book'&&w.type==='orderbook';
+const MULTI_TEMPLATES=new Set(['multi-chart','multi-book','multi-book-compact','swing-multi-chart','swing-dual-focus']);
+const isAdaptiveMultiBook=l=>l?.template==='multi-book-compact';
+const isLegacyMultiBook=l=>l?.template==='multi-book'&&l.compactBooksVersion===3;
+const isCompactBook=(l,w)=>(isAdaptiveMultiBook(l)||isLegacyMultiBook(l))&&w.type==='orderbook';
 const geometryLimits=(l,w)=>isCompactBook(l,w)?{minW:2,minH:4}:def(w.type);
 const isMulti=l=>MULTI_TEMPLATES.has(l.template);
 const isClassic=l=>l?.template==='classic';
@@ -120,31 +125,31 @@ function populateClassicStocks(l){
  l.stockLinkVersion=1;delete l.independentStocksVersion;
 }
 
+function migrateMultiBookDraft(l){
+ if(l.template!=='multi-book'||!l.templateDraft||l.dirty||l.savedAt)return;
+ const books=workspaceOrder(l);
+ if(books.some(w=>w.type!=='orderbook'))return;
+ const oldWideGrid=books.length===6&&[1,7].some(height=>books.every((w,i)=>
+  w.x===(i%3)*4&&w.y===Math.floor(i/3)*height&&w.w===4&&w.h===height));
+ const oldTallGrid=books.length===multiBookCount&&books.every((w,i)=>
+  w.x===(i%2)*6&&w.y===Math.floor(i/2)*7&&w.w===6&&w.h===7);
+ const oldCompactGrid=[18,24].includes(books.length)&&books.every((w,i)=>
+  w.x===(i%6)*2&&w.y===Math.floor(i/6)*4&&w.w===2&&w.h===4);
+ if(!oldWideGrid&&!oldTallGrid&&!oldCompactGrid)return;
+ if(books.length>multiBookCount)l.archivedBookWidgets=[...(l.archivedBookWidgets||[]),...clone(books.slice(multiBookCount))];
+ l.widgets=Array.from({length:multiBookCount},(_,i)=>{
+  const slot=standardBookSlot(i),previous=books[i];
+  return previous?{...previous,x:slot.x,y:slot.y,w:slot.w,h:slot.h}:slot;
+ });
+ l.visibleColumns=standardBookColumns*standardBookWidth;
+ delete l.compactBooksVersion;
+}
 function populateStocks(l,session){
- if(l.template==='multi-book'&&l.compactBooksVersion!==3){
-  const books=l.widgets.filter(w=>w.type==='orderbook').sort((a,b)=>a.y-b.y||a.x-b.x);
-  const defaultGrid=books.length===6&&[1,7].some(height=>books.every((w,i)=>
-   w.x===(i%3)*4&&w.y===Math.floor(i/3)*height&&w.w===4&&w.h===height));
-  const threeRows=l.widgets.length===18&&books.length===18&&books.every((w,i)=>
-   w.x===(i%6)*2&&w.y===Math.floor(i/6)*4&&w.w===2&&w.h===4);
-  if((defaultGrid&&l.widgets.length===6)||threeRows){
-   l.widgets=Array.from({length:multiBookCount},(_,i)=>{
-    const slot=multiBookSlot(i),previous=books[i];
-    return previous?{...previous,x:slot.x,y:slot.y,w:slot.w,h:slot.h}:slot;
-   });
-  }
-  for(const w of l.widgets.filter(w=>w.type==='orderbook')){
-   w.h=Math.max(4,w.h,w.bookExpandedHeight||0);
-   delete w.bookExpanded;
-   delete w.bookCollapsedHeight;
-   delete w.bookExpandedHeight;
-  }
-  l.compactBooksVersion=3;
- }
+ migrateMultiBookDraft(l);
  if(isClassic(l)){populateClassicStocks(l);return}
  // Extension definitions arrive after this file; do not guess their stock requirements during restore.
  const valid=code=>stocks.some(s=>s.code===code),panels=l.widgets.filter(w=>def(w.type)&&!noStock(w.type)),pool=BLUE_CHIP_CODES.filter(valid);
- if(l.template==='multi-book'){
+ if(l.template==='multi-book'||isAdaptiveMultiBook(l)){
   const savedCodes=new Set(panels.map(w=>session?.symbols?.[w.id]||w.code).filter(valid));
   const unused=[...new Set([...pool,...stocks.map(s=>s.code)])].filter(code=>!savedCodes.has(code));
   for(const w of panels)if(!valid(session?.symbols?.[w.id]||w.code))w.code=unused.shift()||pool[0];
@@ -200,16 +205,21 @@ if(state.page==='layouts'){state.page='trading';store.browsing=true}
 let category='All widgets',search='',launcherTab='layouts',launcherSearch='',libraryFilter=store.layouts.find(l=>l.id===store.active)?.picker?'Templates':'All',librarySearch='',libraryStyle='All styles',maximized=null,lastStock=state.stock,pendingSymbol=null,pendingWorkspaceSave=null,history=new Map(),future=new Map();
 const active=()=>store.layouts.find(l=>l.id===store.active), getWidget=id=>active()?.widgets.find(w=>w.id===id);
 const persistLayouts=()=>{const l=active();if(l){if(!l.dirty)store.baselines[l.id]=clone(l);l.selectedStock=state.stock;sessions[l.id]={stock:state.stock,symbols:Object.fromEntries(l.widgets.map(w=>[w.id,w.code])),ticket:{side:state.side,price:state.price,lot:state.lot,expiry:state.expiry,market:state.market||'Regular',type:state.type||'Limit',ticketDirty:state.ticketDirty}}}try{sessionStorage.setItem('maps-workspace-sessions',JSON.stringify(sessions));localStorage.setItem(KEY,JSON.stringify(store))}catch{toast('Workspace storage is unavailable. Keep this tab open to retain edits.')}};
-function checkpoint(){const l=active();if(!l)return;const h=history.get(l.id)||[];h.push(clone(l.widgets));history.set(l.id,h.slice(-30));future.set(l.id,[])}
+function checkpoint(l=active(),includeLayout=false){
+ if(!l)return;
+ const h=history.get(l.id)||[];
+ h.push(includeLayout?{widgets:clone(l.widgets),layout:clone(l),session:clone(sessions[l.id])}:{widgets:clone(l.widgets)});
+ history.set(l.id,h.slice(-30));future.set(l.id,[]);
+}
 function changed(){active().dirty=true;persistLayouts();render()}
 function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function workspaceColumns(widgets){return widgets.reduce((columns,w)=>Math.max(columns,Math.ceil(w.x+w.w)),12)}
+function workspaceColumns(widgets,visibleColumns=12){return widgets.reduce((columns,w)=>Math.max(columns,Math.ceil(w.x+w.w)),visibleColumns)}
 // Reorder like Markets, then place panels in reading order using their existing sizes.
 function workspaceOrder(layout){return [...layout.widgets].sort((a,b)=>a.y-b.y||a.x-b.x)}
 function reorderWorkspace(layout,id,to){
  const order=workspaceOrder(layout),from=order.findIndex(w=>w.id===id);if(from<0)return order.map(w=>({...w}));
  const [moving]=order.splice(from,1);order.splice(Math.max(0,Math.min(order.length,to)),0,moving);
- const placed=[],columns=workspaceColumns(layout.widgets);let x=0,y=0;
+ const placed=[],columns=workspaceColumns(layout.widgets,layout.visibleColumns);let x=0,y=0;
  for(const panel of order){while(x+panel.w>columns||placed.some(p=>overlap(p,{...panel,x,y}))){x++;if(x+panel.w>columns){x=0;y++}}placed.push({...panel,x,y});x+=panel.w;if(x>=columns){x=0;y++}}
  return placed;
 }
@@ -217,7 +227,7 @@ function pixelGridPosition(offset,step){
  const whole=Math.round(offset/step);
  return Math.abs(offset-whole*step)<=.5?whole:Math.round(offset)/step;
 }
-function workspaceDrop(layout,id,x,y,overId,columns=workspaceColumns(layout.widgets),scale={x:100,y:50}){
+function workspaceDrop(layout,id,x,y,overId,columns=workspaceColumns(layout.widgets,layout.visibleColumns),scale={x:100,y:50}){
  const original=layout.widgets,moving=original.find(w=>w.id===id),others=original.filter(w=>w.id!==id);
  const rect={...moving,x:Math.max(0,Math.min(columns-moving.w,x)),y:Math.max(0,y)},requested={x:rect.x,y:rect.y};
  if(isCompactBook(layout,moving))return {valid:true,kind:'move',rect,widgets:[...others.map(w=>({...w})),rect]};
@@ -230,7 +240,7 @@ function workspaceDrop(layout,id,x,y,overId,columns=workspaceColumns(layout.widg
 }
 function resolveGeometry(layout,target,requested,mode='move',original=target){
  const d=geometryLimits(layout,target),others=layout.widgets.filter(p=>p.id!==target.id);
- const columns=Math.max(workspaceColumns(mode==='add'?others:[...others,original]),isCompactBook(layout,target)&&mode==='resize'?Math.ceil(requested.x+requested.w):0);
+ const columns=Math.max(workspaceColumns(mode==='add'?others:[...others,original],layout.visibleColumns),isCompactBook(layout,target)&&mode==='resize'?Math.ceil(requested.x+requested.w):0);
  const w={x:requested.x,y:requested.y,w:Math.max(d.minW,Math.min(12,Math.round(requested.w))),h:Math.max(d.minH,Math.min(30,Math.round(requested.h)))};
  w.x=Math.max(0,Math.min(columns-w.w,w.x));w.y=Math.max(0,w.y);
  if(isCompactBook(layout,target)&&mode!=='add')return w;
@@ -274,8 +284,8 @@ function launch(id){
  if(opening)store.open.push(id);
  populateStocks(l);restoreTicket(l);state.page='trading';maximized=null;persistLayouts();render();
 }
-function miniature(widgets){const columns=workspaceColumns(widgets),height=Math.max(1,...widgets.map(w=>w.y+w.h));return `<div class="layout-mini" aria-hidden="true">${widgets.map(w=>`<div class="mini-panel mini-${w.type}" style="left:${w.x/columns*100}%;top:${w.y/height*100}%;width:${w.w/columns*100}%;height:${w.h/height*100}%"><span></span>${w.type==='chart'?'<svg viewBox="0 0 100 45" preserveAspectRatio="none"><path d="M0 36 L8 32 L15 34 L21 23 L29 28 L38 19 L46 22 L54 10 L61 15 L72 7 L79 12 L88 3 L100 6" fill="none" stroke="var(--orange)" stroke-width="1.5"/></svg>':Array.from({length:4},(_,i)=>`<i style="width:${45+i*12}%"></i>`).join('')}</div>`).join('')}</div>`}
-function layoutCard(l,isTemplate){const widgets=isTemplate?l.make():l.widgets;return `<article class="layout-card" data-layout-card="${isTemplate?l.id:'saved'}"><button class="layout-preview" ${isTemplate?`data-wm-template="${l.id}"`:`data-wm-open="${l.id}"`} aria-label="Open ${esc(l.name)} workspace">${miniature(widgets)}</button><div class="between"><button class="layout-name" ${isTemplate?`data-wm-template="${l.id}"`:`data-wm-open="${l.id}"`}>${esc(l.name)}</button>${isTemplate?`<span class="tag">${l.style||'Standard'}</span>`:`<button class="icon-btn small" data-wm-menu="${l.id}" aria-label="Manage ${esc(l.name)}">${icon('ellipsis')}</button>`}</div><p>${isTemplate?l.description:`${widgets.length} widgets · ${l.dirty?'Draft changes':l.savedAt?'Saved in this browser':'Unsaved workspace'}`}</p></article>`}
+function miniature(widgets,visibleColumns){const columns=workspaceColumns(widgets,visibleColumns),height=Math.max(1,...widgets.map(w=>w.y+w.h));return `<div class="layout-mini" aria-hidden="true">${widgets.map(w=>`<div class="mini-panel mini-${w.type}" style="left:${w.x/columns*100}%;top:${w.y/height*100}%;width:${w.w/columns*100}%;height:${w.h/height*100}%"><span></span>${w.type==='chart'?'<svg viewBox="0 0 100 45" preserveAspectRatio="none"><path d="M0 36 L8 32 L15 34 L21 23 L29 28 L38 19 L46 22 L54 10 L61 15 L72 7 L79 12 L88 3 L100 6" fill="none" stroke="var(--orange)" stroke-width="1.5"/></svg>':Array.from({length:4},(_,i)=>`<i style="width:${45+i*12}%"></i>`).join('')}</div>`).join('')}</div>`}
+function layoutCard(l,isTemplate){const widgets=isTemplate?l.make():l.widgets;return `<article class="layout-card" data-layout-card="${isTemplate?l.id:'saved'}"><button class="layout-preview" ${isTemplate?`data-wm-template="${l.id}"`:`data-wm-open="${l.id}"`} aria-label="Open ${esc(l.name)} workspace">${miniature(widgets,l.visibleColumns)}</button><div class="between"><button class="layout-name" ${isTemplate?`data-wm-template="${l.id}"`:`data-wm-open="${l.id}"`}>${esc(l.name)}</button>${isTemplate?`<span class="tag">${l.style||'Standard'}</span>`:`<button class="icon-btn small" data-wm-menu="${l.id}" aria-label="Manage ${esc(l.name)}">${icon('ellipsis')}</button>`}</div><p>${isTemplate?l.description:`${widgets.length} widgets · ${l.dirty?'Draft changes':l.savedAt?'Saved in this browser':'Unsaved workspace'}`}</p></article>`}
 function gallery(){
  const q=librarySearch.trim().toLowerCase(),showTemplates=libraryFilter!=='Saved',showSaved=libraryFilter!=='Templates';
  const visibleTemplates=templates.filter(t=>(libraryStyle==='All styles'||(t.style||'Standard')===libraryStyle)&&(t.name+' '+t.description+' '+(t.style||'Standard')).toLowerCase().includes(q));
@@ -287,15 +297,15 @@ function gallery(){
 function launcherTrigger(){return `<button class="icon-btn wm-launcher-trigger" data-action="layout-launcher" aria-label="Workspaces and widgets" aria-haspopup="dialog" title="Templates and widgets">${icon('layout-grid-plus')}</button>`}
 function workspaceSearch(){return `<div class="wm-search">${icon('search')}<input id="layout-search" type="search" value="${esc(librarySearch)}" placeholder="Search workspaces" aria-label="Search workspaces"></div>`}
 function library(){return `${store.open.length?tabs():''}<div class="workspace-bar wm-library-header"><div class="workspace-title">${launcherTrigger()}<h1>Choose a workspace</h1></div><div class="wm-library-actions">${workspaceSearch()}<button class="btn primary" data-wm-action="new-canvas">${icon('plus')}New workspace</button></div></div><div class="content-page">${gallery()}</div>`}
-function tabs(layout){return `<div class="workspace-tabs${layout?' wm-workspace-bar':''}"><div class="wm-tab-navigation">${tabScrollArrow(-1)}<div class="wm-tab-scroll"><div class="wm-tab-list" role="tablist" aria-label="Open workspaces">${store.open.map(id=>{const l=store.layouts.find(l=>l.id===id);const isActive=state.page==='trading'&&!store.browsing&&store.active===id;const tabIcon=l.newTab?'panels-top-left':l.template==='multi-chart'||l.template==='swing-multi-chart'?'boxes':l.template==='single-stock'?'chart-no-axes-column-increasing':'panels-top-left';return `<div class="workspace-tab ${isActive?'active':''}"><button role="tab" aria-label="${esc(l.name)}" aria-selected="${isActive}" data-wm-open="${id}">${icon(tabIcon)}<span class="workspace-tab-name">${esc(l.name)}</span>${l.newTab&&isActive?'<span class="unsaved-mark" aria-hidden="true" title="New workspace tab"></span>':''}</button>${layout&&isActive?`<button class="wm-tab-rename icon-btn" data-wm-action="rename" aria-label="Rename workspace" title="Rename workspace">${icon('pen')}</button>`:''}<button class="tab-close" data-wm-close="${id}" aria-label="Close ${esc(l.name)} tab">${icon('x')}</button></div>`}).join('')}</div><button class="icon-btn wm-new-tab" data-wm-action="new" aria-label="New workspace tab">${icon('plus')}</button></div>${tabScrollArrow(1)}</div><div class="wm-tab-actions${layout?' workspace-actions':''}">${layout?workspaceTabActions(layout):''}${window.MAPSHub?MAPSHub.fullscreenButton():''}<button class="btn wm-browse-workspaces" data-wm-action="library" aria-label="Browse workspaces" title="Browse workspaces">${icon('layout-template')}<span>Browse workspaces</span></button></div></div>`}
+function tabs(layout){return `<div class="workspace-tabs${layout?' wm-workspace-bar':''}"><div class="wm-tab-navigation">${tabScrollArrow(-1)}<div class="wm-tab-scroll"><div class="wm-tab-list" role="tablist" aria-label="Open workspaces">${store.open.map(id=>{const l=store.layouts.find(l=>l.id===id);const isActive=state.page==='trading'&&!store.browsing&&store.active===id;const tabIcon=l.newTab?'panels-top-left':l.template==='multi-chart'||l.template==='swing-multi-chart'?'boxes':l.template==='single-stock'?'chart-no-axes-column-increasing':'panels-top-left';return `<div class="workspace-tab ${isActive?'active':''}"><button role="tab" aria-label="${esc(l.name)}" aria-selected="${isActive}" data-wm-open="${id}">${icon(tabIcon)}<span class="workspace-tab-name">${esc(l.name)}</span>${l.newTab&&isActive?'<span class="unsaved-mark" aria-hidden="true" title="New workspace tab"></span>':''}</button>${layout&&isActive?`<button class="wm-tab-rename icon-btn" data-wm-action="rename" aria-label="Rename workspace" title="Rename workspace">${icon('pen')}</button>`:''}<button class="tab-close" data-wm-close="${id}" aria-label="Close ${esc(l.name)} tab">${icon('x')}</button></div>`}).join('')}</div><button class="icon-btn wm-new-tab" data-wm-action="new" aria-label="New workspace tab">${icon('plus')}</button></div>${tabScrollArrow(1)}</div><div class="wm-tab-actions${layout?' workspace-actions':''}">${layout?workspaceTabActions(layout):''}${window.MAPSHub?MAPSHub.fullscreenButton(true):''}<button class="btn wm-browse-workspaces" data-wm-action="library" aria-label="Browse workspaces" title="Browse workspaces">${icon('layout-template')}<span>Browse workspaces</span></button></div></div>`}
 function tabScrollArrow(direction){
  const label=direction<0?'Scroll tabs left':'Scroll tabs right';
  return `<button type="button" class="icon-btn wm-tab-arrow" data-wm-tab-scroll="${direction}" aria-label="${label}" title="${label}" hidden>${icon(direction<0?'chevron-left':'chevron-right')}</button>`;
 }
-function workspaceTabActions(l){return `<button class="icon-btn" data-wm-action="undo" aria-label="Undo workspace change" ${(history.get(l.id)||[]).length?'':'disabled'}>${icon('undo-2')}</button><button class="icon-btn ${l.locked?'wm-lock-active':''}" data-wm-action="lock" aria-label="${l.locked?'Unlock':'Lock'} workspace" title="${l.locked?'Unlock':'Lock'} workspace">${icon(l.locked?'lock-keyhole':'lock-keyhole-open')}</button><button class="btn" data-wm-action="save" aria-label="Save" title="${workspaceSaveStatus(l)}">${icon('save')}<span>Save</span></button><button class="btn orange" data-wm-action="catalog" aria-label="Add widget" title="Add widget" ${l.locked?'disabled':''}>${icon('plus')}<span>Add widget</span></button><button class="icon-btn" data-wm-menu="${l.id}" aria-label="Workspace options">${icon('ellipsis')}</button>`}
+function workspaceTabActions(l){return `${templates.some(t=>t.id===l.template)?`<button class="icon-btn" data-wm-reset="${l.id}" aria-label="Reset layout" title="Reset layout" ${l.locked?'disabled':''}>${icon('rotate-ccw')}</button>`:''}<button class="icon-btn ${l.locked?'wm-lock-active':''}" data-wm-action="lock" aria-label="${l.locked?'Unlock':'Lock'} workspace" title="${l.locked?'Unlock':'Lock'} workspace">${icon(l.locked?'lock-keyhole':'lock-keyhole-open')}</button><button class="btn" data-wm-action="save" aria-label="Save" title="${workspaceSaveStatus(l)}">${icon('save')}<span>Save</span></button><button class="btn orange" data-wm-action="catalog" aria-label="Add widget" title="Add widget" ${l.locked?'disabled':''}>${icon('plus')}<span>Add widget</span></button><button class="icon-btn" data-wm-menu="${l.id}" aria-label="Workspace options">${icon('ellipsis')}</button>`}
 function emptyWorkspace(l){return `${tabs()}<div class="content-page wm-new-tab-page"><header class="wm-new-tab-intro"><div class="workspace-title">${launcherTrigger()}<h1>Set up your trading workspace</h1></div><div class="wm-library-actions">${workspaceSearch()}<button class="btn orange" data-wm-action="create-canvas">${icon('plus')}Create workspace</button></div></header>${gallery()}</div>`}
 function workspaceSaveStatus(l){return l.dirty?'Unsaved changes':l.savedAt?'Saved locally':'Unsaved workspace'}
-function workspace(){const l=active();if(!l||store.browsing)return library();if(l.picker||(!l.widgets.length&&!l.blankCanvas))return emptyWorkspace(l);return `${tabs(l)}${state.discoveryReturn?`<button class="btn discovery-return" data-action="discovery-return">${icon('arrow-left')}Back to screening results</button>`:''}<div class="wm-watch-dock">${window.MAPSWatchlists?.workspaceStrip()||''}</div>${l.widgets.length?`<div class="widget-canvas ${isClassic(l)?'wm-classic-canvas':''} ${l.template==='multi-book'?'wm-multi-book-canvas':''} ${l.locked?'locked':''} ${maximized?'has-maximized':''}" aria-label="Editable workspace" data-workspace-id="${l.id}" style="--wm-canvas-columns:${workspaceColumns(l.widgets)}">${l.widgets.map((w,index)=>renderWidget(w,index+1)).join('')}</div>`:`<div class="wm-blank-canvas" role="region" aria-label="Empty workspace canvas"><div class="wm-blank-canvas-action"><strong>Your canvas is empty</strong><p>Add a widget to start building your workspace.</p><button class="btn orange" data-wm-action="catalog">${icon('plus')}Add widget</button></div></div>`}`}
+function workspace(){const l=active();if(!l||store.browsing)return library();if(l.picker||(!l.widgets.length&&!l.blankCanvas&&!l.template))return emptyWorkspace(l);return `${tabs(l)}${state.discoveryReturn?`<button class="btn discovery-return" data-action="discovery-return">${icon('arrow-left')}Back to screening results</button>`:''}<div class="wm-watch-dock">${window.MAPSWatchlists?.workspaceStrip()||''}</div>${l.widgets.length?`<div class="widget-canvas ${isClassic(l)?'wm-classic-canvas':''} ${isAdaptiveMultiBook(l)?'wm-adaptive-book-canvas':isLegacyMultiBook(l)?'wm-multi-book-canvas':l.template==='multi-book'&&l.visibleColumns?'wm-standard-book-canvas':''} ${l.locked?'locked':''} ${maximized?'has-maximized':''}" aria-label="Editable workspace" data-workspace-id="${l.id}" style="--wm-canvas-columns:${workspaceColumns(l.widgets,l.visibleColumns)}${l.visibleColumns?`;--wm-visible-columns:${l.visibleColumns}`:""}">${l.widgets.map((w,index)=>renderWidget(w,index+1)).join('')}</div>`:`<div class="wm-blank-canvas" role="region" aria-label="Empty workspace canvas"><div class="wm-blank-canvas-action"><strong>Your canvas is empty</strong><p>Add a widget to start building your workspace.</p><button class="btn orange" data-wm-action="catalog">${icon('plus')}Add widget</button></div></div>`}`}
 let panelSearch=null;
 function symbolTrigger(w){return MAPSStockPicker.trigger(w.code,'Search '+def(w.type).name+' stock',`data-wm-search="${w.id}"`)}
 function closePanelSearch(focus=false){MAPSStockPicker.close(focus);panelSearch=null}
@@ -316,8 +326,8 @@ function widgetGeometry(w){
   '--widget-height':w.h*50-10+'px'
  };
 }
-function renderWidget(w,stack=0){const d=def(w.type),l=active();if(!d)return '';const source=isClassic(l)&&w.classicSlot,compact=isCompactBook(l,w);return `<section class="wm-widget panel ${maximized===w.id?'wm-maximized':''} " ${source?`data-classic-slot="${w.classicSlot}"`:isClassic(l)&&!noStock(w.type)?'data-classic-detail':''} data-widget-id="${w.id}" data-widget-type="${w.type}" ${compact?'data-compact-book':''} tabindex="-1" aria-label="${d.name} widget" style="--wm-stack:${stack};${Object.entries(widgetGeometry(w)).map(([key,value])=>key+':'+value).join(';')}"><header class="wm-widget-header" data-wm-header="${w.id}" ${!l.locked&&!maximized?'tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"':''} aria-label="${d.name} panel header" title="${l.locked?'Workspace locked':'Drag header to move panel'}">${noStock(w.type)?`<h2>${d.name}</h2>`:''}${!noStock(w.type)?`<span class="wm-symbol-slot" data-symbol-slot="${w.id}">${symbolTrigger(w)}</span>`:''}<div class="grow"></div>${w.type==='market-tape'?tradeColumnsButton():''}${!l.locked?`<button class="icon-btn small" data-wm-dup-widget="${w.id}" aria-label="Duplicate ${d.name} widget" title="Duplicate widget">${icon('copy')}</button>`:''}<button class="icon-btn small" data-wm-max="${w.id}" aria-label="${maximized===w.id?'Restore':'Maximize'} ${d.name}">${icon(maximized===w.id?'minimize':'maximize')}</button>${!l.locked?`<button class="icon-btn small wm-widget-close" data-wm-remove="${w.id}" aria-label="Remove ${d.name} widget">${icon('x')}</button>`:''}</header><div class="wm-widget-body" tabindex="0">${content(w)}</div>${!l.locked?`<button class="wm-resize-handle" data-wm-resize="${w.id}" data-wm-edge="se" aria-label="Resize ${d.name} widget" title="Drag to resize; arrow keys adjust width and height">${icon('grip')}</button>${[['w','left'],['e','right'],['n','top'],['s','bottom'],['nw','top-left'],['ne','top-right'],['sw','bottom-left']].map(([edge,label])=>`<button class="wm-edge-handle edge-${edge}" data-wm-resize="${w.id}" data-wm-edge="${edge}" aria-label="Resize ${d.name} from ${label}" title="Resize ${label} edge"></button>`).join('')}`:''}</section>`}
-function content(w){if(w.type==='market-tape')return marketTape(w);if(!w.code&&!noStock(w.type))return `<div class="empty wm-stock-empty">${icon('search')}<strong>Select a Stock</strong><p>Pilih saham yuk — choose from Watchlist or search.</p><button class="btn" data-wm-search="${w.id}">Find a stock</button></div>`;if(external[w.type])return external[w.type](w);if(w.type==='financials')return window.MAPSFundamentals?.widget(w.code,w.id)||'';if(w.type==='statements')return window.MAPSFundamentals?.statementWidget(w.code,w.id,w.reportView||=(MAPSFundamentals.createReportView()))||'';return withContext(w,()=>{const s=stock(w.code);switch(w.type){case 'technical':return window.MAPSDiscovery?.technical(w.code,w.analysisFrame||'Daily',w.id)||'';case 'discovery':return `<div class="panel-pad"><p>Find a stock and send it to this workspace.</p>${['EZ Finder','Candle','Graphic'].map(t=>`<button class="btn" data-discovery-tab="${t}">${t}</button>`).join('')}</div>`;case 'chart':if(MAPSInstruments.get(s.code)?.underlying)return MAPSInstruments.derivativeChart(s.code);return `<div class="wm-chart-toolbar"><span class="wm-tv-source" title="IDX chart data is end-of-day (EOD), not real-time. TradingView prices may differ from MAPS simulated quotes and orders.">TradingView · IDX · EOD</span><div class="grow"></div>${['1D','1W','1M'].map(f=>`<button class="${w.frame===f?'active':''}" data-wm-frame="${w.id},${f}" aria-label="Show ${f} candle interval" aria-pressed="${w.frame===f}">${f}</button>`).join('')}</div><div class="wm-tv-slot" data-tv-chart="${w.id}" data-code="${esc(w.code)}" data-frame="${w.frame||'1D'}"></div>`;case 'watchlist':return watchlist();case 'orderbook':if(isCompactBook(active(),w))return orderbook(w.id,'',{sparse:true});if(isClassic(active()))return orderbook(w.id);return orderbook(w.id,`<div class="wm-book-actions"><button class="btn buy" data-action="portfolio-buy" data-code="${w.code}">Buy ${w.code}</button><button class="btn sell" data-action="portfolio-sell" data-code="${w.code}">Sell ${w.code}</button></div>`);case 'ticket':return panelTicket(w)?renderClassicTicket(w):ticket();case 'orders':return orderPanel();case 'positions':return `<div class="table-wrap">${positionsTable()}</div>`;case 'allocation':return allocation();case 'financials':return `<div class="wm-detail"><div class="between"><div><h3>${s.code}</h3><small>${s.sector}</small></div><span class="tag">IDX</span></div><div class="quote-price"><strong>${fmt(s.price)}</strong>${changeText(s)}</div>${[['Market cap',s.cap],['P/E (TTM)',s.pe===null?'—':fmt(s.pe,1)+'×'],['Price / book',fmt(s.pb,1)+'×'],['Return on equity',fmt(s.roe,1)+'%'],['Volume',s.volume],['Value',s.value]].map(([k,v])=>`<div class="stat-line"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;case 'news':return `<div class="wm-news-list">${newsList(w.code).map((title,i)=>`<button class="news-item" data-wm-article="${w.id},${i}"><small>${w.code} · SAMPLE RESEARCH</small><h3>${title}</h3><p class="tiny muted">Illustrative content · Company research</p></button>`).join('')}</div>`;case 'running':if(window.MAPSLive?.on())return liveRunning(s);return `<div class="wm-tape-caption">${s.code} · sample tape, no live connection</div><table class="data"><thead><tr><th>Time</th><th>Price</th><th>Action</th><th>Lot</th><th>Value</th></tr></thead><tbody>${Array.from({length:multiBookCount},(_,i)=>{const p=s.price+(i%3-1)*(s.price>5000?25:5),lot=5+i*7,buy=i%3!==1;return `<tr><td>10:${44-Math.floor(i/6)}:${String(59-i%6*8).padStart(2,'0')}</td><td class="${buy?'up':'down'}">${fmt(p)}</td><td class="${buy?'up':'down'}">${buy?'Buy':'Sell'}</td><td>${lot}</td><td>${fmt(p*lot*100)}</td></tr>`}).join('')}</tbody></table>`;case 'movers':{let list=[...stocks];if(w.ranking==='Top Value')list=list.filter(s=>s.valueRaw!==null);if(w.ranking==='Top Volume')list=list.filter(s=>s.volumeRaw!==null);if(w.ranking==='Top Losers')list.sort((a,b)=>pct(a)-pct(b));else if(w.ranking==='Top Value')list.sort((a,b)=>magnitude(b.value)-magnitude(a.value));else if(w.ranking==='Top Volume')list.sort((a,b)=>magnitude(b.volume)-magnitude(a.volume));else list.sort((a,b)=>pct(b)-pct(a));return `<div class="wm-movers-filter"><select data-wm-ranking="${w.id}" aria-label="Market movers ranking">${['Top Gainers','Top Losers','Top Value','Top Volume'].map(t=>`<option ${w.ranking===t?'selected':''}>${t}</option>`).join('')}</select><small>Sample universe</small></div><table class="data"><thead><tr><th>Stock</th><th>Last</th><th>Change</th><th>Value</th></tr></thead><tbody>${list.slice(0,20).map(s=>`<tr><td><button data-stock="${s.code}">${s.code}</button></td><td>${fmt(s.price)}</td><td>${changeText(s)}</td><td>${s.value}</td></tr>`).join('')}</tbody></table>`}default:return ''}})}
+function renderWidget(w,stack=0){const d=def(w.type),l=active();if(!d)return '';const source=isClassic(l)&&w.classicSlot,compact=isCompactBook(l,w),adaptive=isAdaptiveMultiBook(l),movable=!l.locked&&!adaptive;return `<section class="wm-widget panel ${maximized===w.id?'wm-maximized':''} " ${source?`data-classic-slot="${w.classicSlot}"`:isClassic(l)&&!noStock(w.type)?'data-classic-detail':''} data-widget-id="${w.id}" data-widget-type="${w.type}" ${compact?'data-compact-book':''} tabindex="-1" aria-label="${d.name} widget" style="--wm-stack:${stack};${adaptive?'':Object.entries(widgetGeometry(w)).map(([key,value])=>key+':'+value).join(';')}"><header class="wm-widget-header" ${adaptive?'':`data-wm-header="${w.id}"`} ${movable&&!maximized?'tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"':''} aria-label="${d.name} panel header" title="${adaptive?d.name:l.locked?'Workspace locked':'Drag header to move panel'}">${noStock(w.type)?`<h2>${d.name}</h2>`:''}${!noStock(w.type)?`<span class="wm-symbol-slot" data-symbol-slot="${w.id}">${symbolTrigger(w)}</span>`:''}<div class="grow"></div>${w.type==='market-tape'?tradeColumnsButton():''}${!l.locked?`<button class="icon-btn small" data-wm-dup-widget="${w.id}" aria-label="Duplicate ${d.name} widget" title="Duplicate widget">${icon('copy')}</button>`:''}<button class="icon-btn small" data-wm-max="${w.id}" aria-label="${maximized===w.id?'Restore':'Maximize'} ${d.name}" aria-pressed="${maximized===w.id}">${icon(maximized===w.id?'minimize-2':'maximize-2')}</button>${!l.locked?`<button class="icon-btn small wm-widget-close" data-wm-remove="${w.id}" aria-label="Remove ${d.name} widget">${icon('x')}</button>`:''}</header><div class="wm-widget-body" tabindex="0">${content(w)}</div>${movable?`<button class="wm-resize-handle" data-wm-resize="${w.id}" data-wm-edge="se" aria-label="Resize ${d.name} widget" title="Drag to resize; arrow keys adjust width and height">${icon('grip')}</button>${[['w','left'],['e','right'],['n','top'],['s','bottom'],['nw','top-left'],['ne','top-right'],['sw','bottom-left']].map(([edge,label])=>`<button class="wm-edge-handle edge-${edge}" data-wm-resize="${w.id}" data-wm-edge="${edge}" aria-label="Resize ${d.name} from ${label}" title="Resize ${label} edge"></button>`).join('')}`:''}</section>`}
+function content(w){if(w.type==='market-tape')return marketTape(w);if(!w.code&&!noStock(w.type))return `<div class="empty wm-stock-empty">${icon('search')}<strong>Select a Stock</strong><p>Pilih saham yuk — choose from Watchlist or search.</p><button class="btn" data-wm-search="${w.id}">Find a stock</button></div>`;if(external[w.type])return external[w.type](w);if(w.type==='financials')return window.MAPSFundamentals?.widget(w.code,w.id)||'';if(w.type==='statements')return window.MAPSFundamentals?.statementWidget(w.code,w.id,w.reportView||=(MAPSFundamentals.createReportView()))||'';return withContext(w,()=>{const s=stock(w.code);switch(w.type){case 'technical':return window.MAPSDiscovery?.technical(w.code,w.analysisFrame||'Daily',w.id)||'';case 'discovery':return `<div class="panel-pad"><p>Find a stock and send it to this workspace.</p>${['EZ Finder','Candle','Graphic'].map(t=>`<button class="btn" data-discovery-tab="${t}">${t}</button>`).join('')}</div>`;case 'chart':if(MAPSInstruments.get(s.code)?.underlying)return MAPSInstruments.derivativeChart(s.code);return `<div class="wm-chart-toolbar"><span class="wm-tv-source" title="IDX chart data is end-of-day (EOD), not real-time. TradingView prices may differ from MAPS simulated quotes and orders.">TradingView · IDX · EOD</span><div class="grow"></div>${['1D','1W','1M'].map(f=>`<button class="${w.frame===f?'active':''}" data-wm-frame="${w.id},${f}" aria-label="Show ${f} candle interval" aria-pressed="${w.frame===f}">${f}</button>`).join('')}</div><div class="wm-tv-slot" data-tv-chart="${w.id}" data-code="${esc(w.code)}" data-frame="${w.frame||'1D'}"></div>`;case 'watchlist':return watchlist();case 'orderbook':if(isAdaptiveMultiBook(active()))return orderbook(w.id,'',{rowCount:10});if(isCompactBook(active(),w))return orderbook(w.id,'',{sparse:true});if(isClassic(active())||active().template==='multi-book')return orderbook(w.id);return orderbook(w.id,`<div class="wm-book-actions"><button class="btn buy" data-action="portfolio-buy" data-code="${w.code}">Buy ${w.code}</button><button class="btn sell" data-action="portfolio-sell" data-code="${w.code}">Sell ${w.code}</button></div>`);case 'ticket':return panelTicket(w)?renderClassicTicket(w):ticket();case 'orders':return orderPanel();case 'positions':return `<div class="table-wrap">${positionsTable()}</div>`;case 'allocation':return allocation();case 'financials':return `<div class="wm-detail"><div class="between"><div><h3>${s.code}</h3><small>${s.sector}</small></div><span class="tag">IDX</span></div><div class="quote-price"><strong>${fmt(s.price)}</strong>${changeText(s)}</div>${[['Market cap',s.cap],['P/E (TTM)',s.pe===null?'—':fmt(s.pe,1)+'×'],['Price / book',fmt(s.pb,1)+'×'],['Return on equity',fmt(s.roe,1)+'%'],['Volume',s.volume],['Value',s.value]].map(([k,v])=>`<div class="stat-line"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;case 'news':return `<div class="wm-news-list">${newsList(w.code).map((title,i)=>`<button class="news-item" data-wm-article="${w.id},${i}"><small>${w.code} · SAMPLE RESEARCH</small><h3>${title}</h3><p class="tiny muted">Illustrative content · Company research</p></button>`).join('')}</div>`;case 'running':if(window.MAPSLive?.on())return liveRunning(s);return `<div class="wm-tape-caption">${s.code} · sample tape, no live connection</div><table class="data"><thead><tr><th>Time</th><th>Price</th><th>Action</th><th>Lot</th><th>Value</th></tr></thead><tbody>${Array.from({length:24},(_,i)=>{const p=s.price+(i%3-1)*(s.price>5000?25:5),lot=5+i*7,buy=i%3!==1;return `<tr><td>10:${44-Math.floor(i/6)}:${String(59-i%6*8).padStart(2,'0')}</td><td class="${buy?'up':'down'}">${fmt(p)}</td><td class="${buy?'up':'down'}">${buy?'Buy':'Sell'}</td><td>${lot}</td><td>${fmt(p*lot*100)}</td></tr>`}).join('')}</tbody></table>`;case 'movers':{let list=[...stocks];if(w.ranking==='Top Value')list=list.filter(s=>s.valueRaw!==null);if(w.ranking==='Top Volume')list=list.filter(s=>s.volumeRaw!==null);if(w.ranking==='Top Losers')list.sort((a,b)=>pct(a)-pct(b));else if(w.ranking==='Top Value')list.sort((a,b)=>magnitude(b.value)-magnitude(a.value));else if(w.ranking==='Top Volume')list.sort((a,b)=>magnitude(b.volume)-magnitude(a.volume));else list.sort((a,b)=>pct(b)-pct(a));return `<div class="wm-movers-filter"><select data-wm-ranking="${w.id}" aria-label="Market movers ranking">${['Top Gainers','Top Losers','Top Value','Top Volume'].map(t=>`<option ${w.ranking===t?'selected':''}>${t}</option>`).join('')}</select><small>Sample universe</small></div><table class="data"><thead><tr><th>Stock</th><th>Last</th><th>Change</th><th>Value</th></tr></thead><tbody>${list.slice(0,20).map(s=>`<tr><td><button data-stock="${s.code}">${s.code}</button></td><td>${fmt(s.price)}</td><td>${changeText(s)}</td><td>${s.value}</td></tr>`).join('')}</tbody></table>`}default:return ''}})}
 function tapeValue(v){return window.MAPSHub?.compact?window.MAPSHub.compact(v):Math.abs(v)>=1e9?fmt(v/1e9,1)+'B':Math.abs(v)>=1e6?fmt(v/1e6,1)+'M':Math.abs(v)>=1e3?fmt(v/1e3,1)+'K':fmt(v)}
 function liveRunning(s){const rows=MAPSLive.tape(s.code).slice(0,24);return `<div class="wm-tape-caption"><span class="live-dot" aria-hidden="true"></span>${s.code} · simulated live tape</div><table class="data"><thead><tr><th>Time</th><th>Price</th><th>Action</th><th>Lot</th><th>Value</th></tr></thead><tbody>${rows.map(t=>`<tr data-trade-id="${t.id}"><td>${new Date(t.time).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'})}</td><td class="${t.price>=s.prev?'up':'down'}">${fmt(t.price)}</td><td class="${t.side==='Buy'?'up':'down'}">${t.side}</td><td>${fmt(t.lot)}</td><td>${tapeValue(t.value)}</td></tr>`).join('')}</tbody></table>`}
 function widgetTapeSource(w){return w.tapeSource||(w.tapeStock?{codes:[w.tapeStock]}:null)}
@@ -461,7 +471,27 @@ function openLauncher(tab='layouts'){
 
 function editName(id=store.active,duplicate=false){const l=store.layouts.find(x=>x.id===id);modal(duplicate?'Duplicate workspace':'Rename workspace',`<p>${duplicate?'Create an independent copy of the widget configuration.':'Give this workspace a name you can find again.'}</p><div class="form-field"><label for="workspace-name">Workspace name</label><input id="workspace-name" maxlength="48" value="${esc(l.name+(duplicate?' copy':''))}"></div>`,btn('Cancel','close','')+`<button class="btn primary" data-wm-save-name="${id}" data-duplicate="${duplicate}">${duplicate?'Create copy':'Rename workspace'}</button>`);overlay.querySelector('#workspace-name').focus();overlay.querySelector('#workspace-name').select()}
 function newLayout(blankCanvas=false){const l={id:uid(),newTab:true,picker:!blankCanvas,blankCanvas,templateDraft:true,widgets:[],dirty:false,savedAt:null,locked:false,statementLayoutVersion:1};store.layouts.push(l);librarySearch='';libraryStyle='All styles';libraryFilter='Templates';closeModal();launch(l.id)}
-function manage(id){const l=store.layouts.find(x=>x.id===id);modal(esc(l.name),`<div class="layout-menu-actions"><button data-wm-open="${id}">${icon('panels-top-left')}Open workspace</button><button data-wm-rename="${id}">${icon('pencil')}Rename workspace</button><button data-wm-duplicate="${id}">${icon('copy')}Duplicate workspace</button><button data-wm-restore="${id}">${icon('undo-2')}Restore last saved layout</button>${l.builtin?`<button data-wm-reset="${id}">${icon('rotate-ccw')}Reset Classic layout</button>`:''}<button data-wm-delete="${id}" class="up">${icon('trash-2')}Delete workspace</button></div><div class="notice">${l.dirty?'This workspace has unsaved changes.':'Saved in this browser.'} Closing its tab does not delete it.</div>`)}
+function manage(id){const l=store.layouts.find(x=>x.id===id);modal(esc(l.name),`<div class="layout-menu-actions"><button data-wm-open="${id}">${icon('panels-top-left')}Open workspace</button><button data-wm-rename="${id}">${icon('pencil')}Rename workspace</button><button data-wm-duplicate="${id}">${icon('copy')}Duplicate workspace</button><button data-wm-restore="${id}">${icon('undo-2')}Restore last saved layout</button>${templates.some(t=>t.id===l.template)?`<button data-wm-reset="${id}" ${l.locked?'disabled':''}>${icon('rotate-ccw')}Reset layout</button>`:''}<button data-wm-delete="${id}" class="up">${icon('trash-2')}Delete workspace</button></div><div class="notice">${l.dirty?'This workspace has unsaved changes.':'Saved in this browser.'} Closing its tab does not delete it.</div>`)}
+function resetTemplate(id,confirmed=false){
+ const l=store.layouts.find(layout=>layout.id===id),t=templates.find(template=>template.id===l?.template);
+ if(!t||l.locked)return;
+ if(!confirmed){
+  modal('Reset layout?',`<p>Restore the default ${esc(t.name)} widgets and arrangement? This resets panel settings, stock selections and any unsent order drafts in this workspace.</p>`,btn('Cancel','close','')+`<button class="btn primary" data-wm-confirm-reset="${id}">Reset layout</button>`);
+  return;
+ }
+ checkpoint(l,true);
+ l.widgets=t.make();
+ Object.assign(l,{visibleColumns:t.visibleColumns,dirty:true,stockLinkVersion:0,selectedStock:null,focusedPanel:null,
+  classicFocusVersion:1,classicTradingVersion:2,classicIndependentVersion:1});
+ delete l.classicSlots;
+ delete l.classicActiveSlot;
+ delete l.compactBooksVersion;
+ delete sessions[id];
+ populateStocks(l);
+ if(l===active()){maximized=null;restoreTicket(l)}
+ closeModal();persistLayouts();render();
+ toast('Template layout restored. Press Ctrl/⌘ + Z to recover the previous layout.');
+}
 function saveWorkspace(l,name=l.name){l.name=name;l.templateDraft=false;l.newTab=false;l.savedAt=Date.now();l.dirty=false;store.snapshots[l.id]=clone(l);persistLayouts()}
 function workspaceSaveDialog(l,next,allowSkip=true){
  pendingWorkspaceSave={id:l.id,next};
@@ -500,23 +530,27 @@ function focusPanel(target){
 document.addEventListener('pointerdown',e=>focusPanel(e.target),true);
 document.addEventListener('focusin',e=>focusPanel(e.target),true);
 window.addEventListener('blur',()=>requestAnimationFrame(()=>{if(document.activeElement?.tagName==='IFRAME')focusPanel(document.activeElement)}));
-function fitMultiBookCanvas(canvas){
+const bookCanvasSelector='#workspace > :is(.wm-multi-book-canvas,.wm-standard-book-canvas)';
+function fitMultiBookCanvas(){
+ const canvas=app.querySelector(bookCanvasSelector);
+ if(!canvas||innerWidth<=900)return;
  const workspace=canvas.parentElement,style=getComputedStyle(canvas);
  const top=canvas.getBoundingClientRect().top-workspace.getBoundingClientRect().top+workspace.scrollTop;
- const rows=16,gap=parseFloat(style.rowGap);
+ const standard=canvas.classList.contains('wm-standard-book-canvas');
+ const rows=standard?standardBookHeight*2:16,gap=parseFloat(style.rowGap);
  const available=workspace.clientHeight-top-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
- canvas.style.setProperty('--wm-canvas-row',Math.max(20,(available-(rows-1)*gap)/rows)+'px');
+ const rowHeight=(available-(rows-1)*gap)/rows;
+ canvas.style.setProperty('--wm-canvas-row',Math.max(20,standard?Math.min(34,rowHeight):rowHeight)+'px');
 }
-const multiBookSizeObserver=new ResizeObserver(entries=>{
- const canvas=entries[0].target.querySelector(':scope > .wm-multi-book-canvas');
- if(canvas)fitMultiBookCanvas(canvas);
-});
+const multiBookSizeObserver=new ResizeObserver(fitMultiBookCanvas);
 function afterRender(){
  multiBookSizeObserver.disconnect();
- const bookCanvas=app.querySelector('#workspace > .wm-multi-book-canvas');
+ const bookCanvas=app.querySelector(bookCanvasSelector);
  if(bookCanvas){
-  fitMultiBookCanvas(bookCanvas);
-  multiBookSizeObserver.observe(bookCanvas.parentElement);
+  fitMultiBookCanvas();
+  const workspace=bookCanvas.parentElement;
+  multiBookSizeObserver.observe(workspace);
+  multiBookSizeObserver.observe(workspace.querySelector('.wm-watch-dock'));
  }
  const focused=active()?.focusedPanel;
  if(focused)app.querySelector(`[data-widget-id="${focused}"]`)?.classList.add('wm-keyboard-active');
@@ -539,14 +573,14 @@ function startDrag(e,handle){
  const box=el.getBoundingClientRect(),grid=el.parentElement,main=app.querySelector('#workspace');
  const canvas=grid.getBoundingClientRect();
  const original=workspaceOrder(active()).map(p=>({...p}));
- workspaceMove={id,layoutId:store.active,el,grid,main,handle,pointerId:e.pointerId,x:e.clientX,y:e.clientY,pointer:{x:e.clientX,y:e.clientY},pointerChanged:true,grabX:e.clientX-box.left,grabY:e.clientY-box.top,originX:box.left-canvas.left,originY:box.top-canvas.top,started:false,original,widgets:original,valid:false,...canvasMetrics(grid),extent:grid.offsetHeight,minHeight:grid.style.minHeight,columns:workspaceColumns(original),initialColumns:grid.style.getPropertyValue('--wm-canvas-columns'),scrollStart:{left:main.scrollLeft,top:main.scrollTop}};
+ workspaceMove={id,layoutId:store.active,el,grid,main,handle,pointerId:e.pointerId,x:e.clientX,y:e.clientY,pointer:{x:e.clientX,y:e.clientY},pointerChanged:true,grabX:e.clientX-box.left,grabY:e.clientY-box.top,originX:box.left-canvas.left,originY:box.top-canvas.top,started:false,original,widgets:original,valid:false,...canvasMetrics(grid),extent:grid.offsetHeight,minHeight:grid.style.minHeight,columns:workspaceColumns(original,active().visibleColumns),initialColumns:grid.style.getPropertyValue('--wm-canvas-columns'),scrollStart:{left:main.scrollLeft,top:main.scrollTop}};
  handle.setPointerCapture(e.pointerId);
  e.preventDefault();e.stopPropagation();
 }
 function startResize(e,handle){
  const id=handle.dataset.wmResize,w=getWidget(id),tile=handle.closest('.wm-widget'),grid=tile.parentElement,edge=handle.dataset.wmEdge||'se',origin={...clone(w),clientX:e.clientX,clientY:e.clientY},{unit,row}=canvasMetrics(grid);
  let next={x:w.x,y:w.y,w:w.w,h:w.h},didMove=false;e.preventDefault();e.stopPropagation();handle.setPointerCapture(e.pointerId);tile.classList.add('wm-dragging');
- const layout=active(),limits=geometryLimits(layout,w),columns=workspaceColumns(layout.widgets);
+ const layout=active(),limits=geometryLimits(layout,w),columns=workspaceColumns(layout.widgets,layout.visibleColumns);
  const move=ev=>{const dx=Math.round((ev.clientX-origin.clientX)/unit),dy=Math.round((ev.clientY-origin.clientY)/row);next=resolveGeometry(active(),w,resizeBox(origin,edge,dx,dy,limits,isCompactBook(layout,w)?columns+Math.max(0,dx):columns),'resize',origin);didMove=Object.keys(next).some(k=>next[k]!==w[k]);for(const [key,value] of Object.entries(widgetGeometry(next)))tile.style.setProperty(key,value)};
  const cleanup=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',cancel);tile.classList.remove('wm-dragging')};
  const up=ev=>{move(ev);cleanup();if(didMove){checkpoint();Object.assign(w,next);changed()}else render()},cancel=()=>{cleanup();render()};handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',cancel);
@@ -628,7 +662,7 @@ function finishWorkspaceMove(commit){
   const layout=active();
   layout.widgets=m.widgets;
   layout.dirty=true;
-  m.grid.style.setProperty('--wm-canvas-columns',workspaceColumns(layout.widgets));
+  m.grid.style.setProperty('--wm-canvas-columns',workspaceColumns(layout.widgets,layout.visibleColumns));
   const tiles=new Map([...m.grid.children].map(tile=>[tile.dataset.widgetId,tile]));
   layout.widgets.forEach((widget,index)=>{
    const tile=tiles.get(widget.id);
@@ -637,9 +671,7 @@ function finishWorkspaceMove(commit){
    tile.style.setProperty('--wm-stack',index+1);
   });
   persistLayouts();
-  const undo=app.querySelector('[data-wm-action="undo"]');
   const save=app.querySelector('[data-wm-action="save"]');
-  if(undo)undo.disabled=false;
   if(save)save.title=workspaceSaveStatus(layout);
   m.main.scrollTo(offset);
  }
@@ -673,18 +705,25 @@ function keyboardGeometry(e,handle){
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||active().locked||maximized)return;e.preventDefault();e.stopPropagation();
  const id=handle.dataset.wmHeader||handle.dataset.wmResize,w=getWidget(id),resize=!!handle.dataset.wmResize,dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,dy=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0,original=clone(w);
  if(!w)return;
- if(resize){checkpoint();Object.assign(w,resizeBox(w,handle.dataset.wmEdge||'se',dx,dy,geometryLimits(active(),w),workspaceColumns(active().widgets)+(isCompactBook(active(),w)?Math.max(0,dx):0)));settle(active(),id,'resize',original)}else if(isCompactBook(active(),w)){checkpoint();w.x=Math.max(0,w.x+dx);w.y=Math.max(0,w.y+dy)}else{const order=workspaceOrder(active()),i=order.findIndex(w=>w.id===id),to=i+(dx||dy);if(to<0||to>=order.length)return;checkpoint();active().widgets=reorderWorkspace(active(),id,to)}
+ if(resize){checkpoint();Object.assign(w,resizeBox(w,handle.dataset.wmEdge||'se',dx,dy,geometryLimits(active(),w),workspaceColumns(active().widgets,active().visibleColumns)+(isCompactBook(active(),w)?Math.max(0,dx):0)));settle(active(),id,'resize',original)}else if(isCompactBook(active(),w)){checkpoint();w.x=Math.max(0,w.x+dx);w.y=Math.max(0,w.y+dy)}else{const order=workspaceOrder(active()),i=order.findIndex(w=>w.id===id),to=i+(dx||dy);if(to<0||to>=order.length)return;checkpoint();active().widgets=reorderWorkspace(active(),id,to)}
  changed();app.querySelector(`[${resize?'data-wm-resize':'data-wm-header'}="${id}"]${resize?`[data-wm-edge="${handle.dataset.wmEdge||'se'}"]`:''}`)?.focus();
 }
 const wmActions={
  library(){closeModal();store.browsing=true;maximized=null;state.page='trading';persistLayouts();render()},new:()=>newLayout(),'new-canvas':()=>newLayout(true),catalog:openCatalog,save,
  rename(){editName()},
  'create-canvas'(){const l=active();if(!l)return;l.picker=false;l.blankCanvas=true;l.templateDraft=true;l.dirty=false;store.browsing=false;persistLayouts();render()},
- 'skip-workspace-save'(){const pending=pendingWorkspaceSave;pendingWorkspaceSave=null;if(!pending)return;const l=store.layouts.find(l=>l.id===pending.id);if(l){const baseline=store.snapshots[l.id]||store.baselines[l.id];if(baseline)Object.assign(l,clone(baseline));else{l.widgets=clone(history.get(l.id)?.[0]||templates.find(t=>t.id===l.template)?.make()||[]);populateStocks(l)}l.dirty=false;history.delete(l.id);future.delete(l.id);delete sessions[l.id];if(l.id===store.active)restoreTicket(l);persistLayouts()}closeModal();pending.next()},
+ 'skip-workspace-save'(){const pending=pendingWorkspaceSave;pendingWorkspaceSave=null;if(!pending)return;const l=store.layouts.find(l=>l.id===pending.id);if(l){const baseline=store.snapshots[l.id]||store.baselines[l.id];if(baseline)Object.assign(l,clone(baseline));else{l.widgets=clone(history.get(l.id)?.[0]?.widgets||templates.find(t=>t.id===l.template)?.make()||[]);populateStocks(l)}l.dirty=false;history.delete(l.id);future.delete(l.id);delete sessions[l.id];if(l.id===store.active)restoreTicket(l);persistLayouts()}closeModal();pending.next()},
  'save-workspace-continue'(){const name=overlay.querySelector('#workspace-name')?.value.trim(),pending=pendingWorkspaceSave,l=pending&&store.layouts.find(l=>l.id===pending.id);if(!name){overlay.querySelector('#workspace-name')?.focus();return}if(!l)return;saveWorkspace(l,name);pendingWorkspaceSave=null;closeModal();pending.next()},
  'confirm-symbol'(){const fn=pendingSymbol;pendingSymbol=null;closeModal();fn?.()},
  lock(){maximized=null;active().locked=!active().locked;persistLayouts();render();toast(active().locked?'Workspace locked. Widgets stay in place.':'Workspace unlocked. Move, resize or add widgets.')},
- undo(){const l=active();if(!l||store.browsing)return;const h=history.get(l.id)||[];if(!h.length)return;const f=future.get(l.id)||[];f.push(clone(l.widgets));future.set(l.id,f);l.widgets=h.pop();history.set(l.id,h);if(isClassic(l))populateStocks(l);changed();toast('Workspace change undone.')},
+ undo(){const l=active();if(!l||store.browsing)return;const h=history.get(l.id)||[];if(!h.length)return;const f=future.get(l.id)||[];f.push(clone(l.widgets));future.set(l.id,f);const previous=h.pop();history.set(l.id,h);
+  if(previous.layout){
+   for(const key of Object.keys(l))if(!(key in previous.layout))delete l[key];
+   Object.assign(l,previous.layout);
+   sessions[l.id]=previous.session;
+   maximized=null;restoreTicket(l);
+  }else{l.widgets=previous.widgets;if(isClassic(l))populateStocks(l)}
+  changed();toast('Workspace change undone.')},
  'finish-remove'(){const id=overlay.querySelector('[data-remove-id]')?.dataset.removeId;if(id){closeModal();removeWidget(id,true)}},
  'delete-confirm'(){
   const id=overlay.querySelector('[data-delete-layout]')?.dataset.deleteLayout;
@@ -700,7 +739,7 @@ const wmActions={
   persistLayouts();closeModal();render();toast('Workspace deleted from this browser.');
  }
 };
-function removeWidget(id,confirmed=false){if(active().locked)return;const w=getWidget(id);if(!w)return;if(w.type==='ticket'&&(panelTicket(w)?classicDraft(w).ticketDirty:state.ticketDirty)&&!confirmed){modal('Remove order ticket?',`<p>Your ticket has unsent changes. Removing this widget does not submit an order.</p><span data-remove-id="${id}"></span>`,btn('Keep ticket','close','')+`<button class="btn primary" data-wm-action="finish-remove">Remove widget</button>`);return}checkpoint();active().widgets=active().widgets.filter(w=>w.id!==id);if(maximized===id)maximized=null;changed();toast(def(w.type).name+' removed. Use Undo to restore it.')}
+function removeWidget(id,confirmed=false){if(active().locked)return;const w=getWidget(id);if(!w)return;if(w.type==='ticket'&&(panelTicket(w)?classicDraft(w).ticketDirty:state.ticketDirty)&&!confirmed){modal('Remove order ticket?',`<p>Your ticket has unsent changes. Removing this widget does not submit an order.</p><span data-remove-id="${id}"></span>`,btn('Keep ticket','close','')+`<button class="btn primary" data-wm-action="finish-remove">Remove widget</button>`);return}checkpoint();active().widgets=active().widgets.filter(w=>w.id!==id);if(maximized===id)maximized=null;changed();toast(def(w.type).name+' removed. Press Ctrl/⌘ + Z to restore it.')}
 document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;const data=el.dataset,isWM=Object.keys(data).some(k=>k.startsWith('wm'));if(!isWM){const tile=el.closest('[data-widget-id]');if(tile){const w=getWidget(tile.dataset.widgetId);if(data.stock){e.preventDefault();e.stopImmediatePropagation();window.MAPSStockDetail?MAPSStockDetail.open(data.stock):selectStock(data.stock);return}if(data.price){e.preventDefault();e.stopImmediatePropagation();if(!w.code)return;const target=active().widgets.find(p=>p.type==='ticket'&&p.code===w.code&&(!isClassic(active())||p.classicSlot===w.classicSlot))||(isClassic(active())?active().widgets.find(p=>p.type==='ticket'&&p.code===w.code):null);if(!target||target.code!==w.code){window.MAPSPortfolio?.open(w.code,'Buy',false,Number(data.price));return}selectPanelStock(w.code,false,false,target.id,Number(data.price));return}}return}e.preventDefault();e.stopImmediatePropagation();
  if(data.wmTapeSource){
   const w=getWidget(data.wmTapeSource);if(!w)return;
@@ -712,7 +751,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el
  if(data.wmTapePause){const w=getWidget(data.wmTapePause);w.tapePaused=!w.tapePaused;if(w.tapePaused){w.tapePausedLive=!!window.MAPSLive?.on();w.tapePausedRows=clone(window.MAPSMarkets?.recentTrades?.()||[])}else{delete w.tapePausedRows;delete w.tapePausedLive}persistLayouts();render();return}
  if(data.wmTapeOrder){window.MAPSPortfolio?.open(data.wmTapeOrder,data.tapeSide,false,Number(data.tapePrice));return}
  if(data.wmStyle){libraryStyle=data.wmStyle;render();return}
- if(data.wmRestore||data.wmReset){const id=data.wmRestore||data.wmReset,l=store.layouts.find(l=>l.id===id),snapshot=store.snapshots[id];if(!snapshot&&!data.wmReset){toast('Save this workspace before restoring it.');return}l.widgets=data.wmReset?templates[0].make():clone(snapshot.widgets);if(data.wmReset){l.stockLinkVersion=0;l.selectedStock=null;if(isClassic(l)){l.classicFocusVersion=0;l.classicTradingVersion=0;l.classicIndependentVersion=0;delete l.classicSlots}}else{l.selectedStock=snapshot.selectedStock||l.widgets.find(w=>w.code)?.code;if(isClassic(l)){l.classicSlots=clone(snapshot.classicSlots);l.classicActiveSlot=snapshot.classicActiveSlot}}populateStocks(l);if(l.id===store.active)restoreTicket(l);l.dirty=true;closeModal();persistLayouts();render();return}
+ if(data.wmReset||data.wmConfirmReset){resetTemplate(data.wmReset||data.wmConfirmReset,!!data.wmConfirmReset);return}
+ if(data.wmRestore){const id=data.wmRestore,l=store.layouts.find(l=>l.id===id),snapshot=store.snapshots[id];if(!snapshot){toast('Save this workspace before restoring it.');return}l.widgets=clone(snapshot.widgets);l.selectedStock=snapshot.selectedStock||l.widgets.find(w=>w.code)?.code;if(isClassic(l)){l.classicSlots=clone(snapshot.classicSlots);l.classicActiveSlot=snapshot.classicActiveSlot}populateStocks(l);if(l.id===store.active)restoreTicket(l);l.dirty=true;closeModal();persistLayouts();render();return}
 
  if(data.wmSearch){openPanelSearch(data.wmSearch);return}
  if(data.wmTabScroll){
@@ -733,7 +773,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el
  if(data.wmCategory){category=data.wmCategory;updateCatalog(true);return}
  if(data.wmAdd){previewWidget(data.wmAdd);return}
  if(data.wmSnap){placeWidget(data.wmSnap,data.wmPreviewLayout);return}
- if(data.wmRemove){removeWidget(data.wmRemove);return}if(data.wmMax){maximized=maximized===data.wmMax?null:data.wmMax;render();return}
+ if(data.wmRemove){removeWidget(data.wmRemove);return}if(data.wmMax){toggleWorkspaceMax(data.wmMax);return}
  if(data.wmFrame){const [id,frame]=data.wmFrame.split(',');getWidget(id).frame=frame;changed();return}
  if(data.wmArticle){const [id,i]=data.wmArticle.split(','),w=getWidget(id);modal(w.code+' research',`<span class="tag demo">ILLUSTRATIVE ARTICLE</span><h2 style="margin:18px 0">${newsList(w.code)[Number(i)]}</h2><p>Sample research content for ${stock(w.code).name}. The widget keeps its selected symbol while you read. No current company or market claims are made.</p>`,btn('Back to workspace','close',''));return}
 },true);
@@ -758,10 +798,16 @@ document.addEventListener('keydown',e=>{const tab=e.target.closest('[data-wm-lau
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='widget-search'){search=el.value;updateCatalog(true)}if(el.id==='launcher-search'){launcherSearch=el.value;const panel=overlay.querySelector('.launcher-panel');if(panel){panel.innerHTML=launcherLayouts();panel.scrollTop=0;icons()}}if(el.id==='layout-search'){librarySearch=el.value;const p=el.selectionStart;render();const input=app.querySelector('#layout-search');input.focus();input.setSelectionRange(p,p)}},true);
 document.addEventListener('input',e=>{if(e.target.id==='ticket-price'||e.target.id==='ticket-lot')persistLayouts()});
 
-document.addEventListener('keydown',e=>{if(e.defaultPrevented)return;if(e.key==='Escape'&&maximized&&!overlay.innerHTML){maximized=null;render()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&state.page==='trading'&&!overlay.innerHTML&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();wmActions.undo()}},true);
+document.addEventListener('keydown',e=>{if(e.defaultPrevented)return;if(e.key==='Escape'&&maximized&&!overlay.innerHTML){e.preventDefault();toggleWorkspaceMax(maximized)}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&state.page==='trading'&&!overlay.innerHTML&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();wmActions.undo()}},true);
+function toggleWorkspaceMax(id){
+ maximized=maximized===id?null:id;
+ render();
+ if(!maximized)revealWidget(id);
+ app.querySelector(`[data-wm-max="${id}"]`)?.focus({preventScroll:true});
+}
 function applyTemplate(type){
  const t=templates.find(t=>t.id===type);if(!t)return;
- const open=()=>{let l=active();if(!l||store.browsing||l.widgets.length){l=store.layouts.find(l=>l.templateDraft&&l.template===type&&!l.dirty&&!l.savedAt);if(!l){l={id:uid(),name:t.name,template:t.id,templateDraft:true,blankCanvas:true,widgets:t.make(),dirty:false,savedAt:null,locked:false,statementLayoutVersion:1,fundamentalVersion:1};populateStocks(l);store.layouts.push(l)}}else{l.template=t.id;l.templateDraft=l.newTab||/^untitled/i.test(l.name);if(l.templateDraft)l.name=t.name;l.newTab=false;l.picker=false;l.blankCanvas=true;l.widgets=t.make();l.dirty=false;populateStocks(l)}closeModal();launch(l.id)};
+ const open=()=>{let l=active();if(!l||store.browsing||l.widgets.length){l=store.layouts.find(l=>l.templateDraft&&l.template===type&&!l.dirty&&!l.savedAt);if(!l){l={id:uid(),name:t.name,template:t.id,visibleColumns:t.visibleColumns,templateDraft:true,blankCanvas:true,widgets:t.make(),dirty:false,savedAt:null,locked:false,statementLayoutVersion:1,fundamentalVersion:1};populateStocks(l);store.layouts.push(l)}}else{l.template=t.id;l.visibleColumns=t.visibleColumns;l.templateDraft=l.newTab||/^untitled/i.test(l.name);if(l.templateDraft)l.name=t.name;l.newTab=false;l.picker=false;l.blankCanvas=true;l.widgets=t.make();delete l.compactBooksVersion;l.dirty=false;populateStocks(l)}closeModal();launch(l.id)};
  if(active()?.templateDraft&&active().template===type&&!store.browsing){closeModal();return}
  beforeWorkspaceSwitch(open);
 }
@@ -851,9 +897,7 @@ Object.assign(window.MAPSWidgets,{
  maximizeActive(){
   const context=this.keyboardContext();
   if(!context){toast('Select a workspace panel first.');return}
-  maximized=maximized===context.id?null:context.id;
-  render();revealWidget(context.id);
-  app.querySelector(`[data-widget-id="${context.id}"]`)?.focus({preventScroll:true});
+  toggleWorkspaceMax(context.id);
  }
 });
 for(const layout of [...store.layouts,...Object.values(store.snapshots)])migrateStatementLayout(layout);
