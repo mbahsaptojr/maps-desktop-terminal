@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{spawn}=require('node:child_process');
 let server,browser,page;
-const base='http://127.0.0.1:4173';
+const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
 (async()=>{
  try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
  browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -18,17 +18,18 @@ const base='http://127.0.0.1:4173';
   }
   const values=await page.locator('[data-ma-allocation-value]').evaluateAll(els=>els.map(el=>Number(el.dataset.maAllocationValue)));
   const current=await page.locator('[data-ma-tab][aria-selected="true"]').textContent();
-  const kind={Stocks:'stocks',Bonds:'bonds','Mutual Funds':'funds'}[current];
+  const kind={Stocks:'stocks',ETF:'etfs',Bonds:'bonds','Mutual Funds':'funds'}[current];
   assert(Math.abs(values.reduce((a,b)=>a+b,0)-(kind?data.assets[kind].marketValue:data.total.marketValue))<.001,'Allocation excludes cash and reconciles');
   assert.equal(await page.locator('.summary-band.ma-consolidated .summary-item').count(),4);
   assert(!/NaN|Infinity/.test(await page.locator('.ma-portfolio').textContent()));
-  for(const kind of ['stocks','bonds','funds'])if(await section(kind).count())assert(Math.abs(numeric(await section(kind).locator('.ma-subtotal>strong').textContent())-data.assets[kind].marketValue)<.51);
+  for(const kind of ['stocks','etfs','bonds','funds'])if(await section(kind).count())assert(Math.abs(numeric(await section(kind).locator('.ma-subtotal>strong').textContent())-data.assets[kind].marketValue)<.51);
  }
  await page.goto(base);await page.locator('[data-page=trading]').click();await page.locator('.widget-canvas').waitFor();
  await page.locator('[data-page="portfolio"]').click();
  assert.equal(await page.locator('#ma-scenario').inputValue(),'All Assets');
- assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets','Stocks','Bonds','Mutual Funds']);
- assert.equal(await page.locator('[data-ma-section]').count(),3);
+ assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets','Stocks','ETF','Bonds','Mutual Funds']);
+ assert.equal(await page.locator('[data-ma-section]').count(),4);
+ await section('etfs').locator('[data-holding-row="XCEG"]').waitFor();
  assert.deepEqual(await section('stocks').locator('thead th').allTextContents(),['Stock↕','Last↕','Avg. price↕','Balance lot↕','Market value↕','Invested↕','Unrealized P&L↕','']);
  assert.equal(await page.locator('.holdings-table [data-action="portfolio-buy"],.holdings-table [data-action="portfolio-sell"]').count(),0);
  for(const kind of ['stocks','bonds','funds']){
@@ -59,10 +60,10 @@ const base='http://127.0.0.1:4173';
  const beforeAccount=await page.evaluate(()=>JSON.stringify({holdings:state.holdings,orders:state.orders,cash:state.cash}));
  for(const scenario of ['All Assets','Stocks Only','Bonds & Mutual Funds Only','Empty Portfolio']){
   await page.locator('#ma-scenario').selectOption(scenario);
-  assert.equal(await page.locator('[data-ma-section]').count(),{'All Assets':3,'Stocks Only':1,'Bonds & Mutual Funds Only':2,'Empty Portfolio':0}[scenario]);
+  assert.equal(await page.locator('[data-ma-section]').count(),{'All Assets':4,'Stocks Only':1,'Bonds & Mutual Funds Only':2,'Empty Portfolio':0}[scenario]);
   await reconcile();
-  for(const [name,kind] of [['Stocks','stocks'],['Bonds','bonds'],['Mutual Funds','funds']]){
-   await tab(name).click();assert.equal(await page.locator('.ma-asset-metrics .summary-item').count(),kind==='funds'?3:4);assert.equal(await section(kind).count(),1);await reconcile();
+  for(const [name,kind] of [['Stocks','stocks'],['ETF','etfs'],['Bonds','bonds'],['Mutual Funds','funds']]){
+   await tab(name).click();assert.equal(await page.locator('.ma-asset-metrics .summary-item').count(),['etfs','funds'].includes(kind)?3:4);assert.equal(await section(kind).count(),1);await reconcile();
    const data=await model();assert.equal(await section(kind).locator('tbody tr').count(),data.rows[kind].length);
   }
   await tab('All Assets').click();

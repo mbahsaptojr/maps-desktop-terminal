@@ -25,6 +25,10 @@
       ]
     };
   }
+  for (const list of data.groups) {
+    list.codes = MAPSInstruments.normalizeCodes(list.codes || []);
+    list.pinned = MAPSInstruments.normalizeCodes(list.pinned || []);
+  }
   const ui = { menu: '', q: '', renaming: '', adding: false, draftSort: null };
 
   function save() {
@@ -40,10 +44,11 @@
     return [
       { id: 'all', name: 'All Watchlist', codes: union, virtual: true },
       { id: 'portfolio', name: 'Portfolio', codes: holdingsCodes(), virtual: true },
+      { id: 'demo-instruments', name: 'Rights, Warrants & ETFs', codes: MAPSInstruments.quotes().map(s=>s.code), virtual: true },
       ...data.groups.map(g => ({ ...g, virtual: false }))
     ];
   }
-  const active = () => lists().find(l => l.id === data.active) || lists()[2];
+  const active = () => lists().find(l => l.id === data.active) || lists().find(l => l.id === DEFAULT);
   function codesFor(idOrName) { const l = lists().find(x => x.id === idOrName || x.name === idOrName); return l ? l.codes : []; }
 
   // ---------- mutations ----------
@@ -128,7 +133,7 @@
     const results=rows.map(s=>{
       const inList=l.codes.includes(s.code);
       const label=inList?`Remove ${s.code} from ${l.name}`:`Add ${s.code} to ${g?.name||l.name}`;
-      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · Stock</small></span>${g?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
+      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · ${MAPSInstruments.get(s.code)?.type||'Stock'}</small></span>${g?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
     }).join('');
     return `<div class="wl-pop wl-search" role="dialog" aria-label="Search Stocks">
       <div class="hub-row"><div class="wl-search-field">${icon('search')}<input id="wl-q" type="search" placeholder="Search Stocks" value="${esc(ui.q)}" aria-label="Search Stocks">${ui.q?`<button type="button" class="icon-btn small" data-wl-clear aria-label="Clear search">${icon('circle-x')}</button>`:''}</div><button type="button" class="icon-btn small" data-wl-close aria-label="Close search">${icon('x')}</button></div>

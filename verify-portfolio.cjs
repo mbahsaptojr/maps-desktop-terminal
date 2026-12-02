@@ -1,5 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const context=vm.createContext({window:{},document:{addEventListener(){}},sessionStorage:{getItem(){return null}}});
+vm.runInContext(fs.readFileSync('dist/portfolio-instruments.js','utf8'),context);
+context.MAPSInstruments=context.window.MAPSInstruments;
 vm.runInContext(fs.readFileSync('dist/demo-trading.js','utf8'),context);
 context.MAPSDemoTrading=context.window.MAPSDemoTrading;
 vm.runInContext(fs.readFileSync('dist/multi-asset-portfolio.js','utf8'),context);
@@ -34,4 +36,36 @@ for(const scenario of ['All Assets','Stocks Only','Bonds & Mutual Funds Only','E
 assert.equal(JSON.stringify(account),before,'Scenarios never rewrite stock holdings or orders');
 account.holdings[0].lot=0;
 assert.equal(snapshot(account,quotes,'Stocks Only').rows.stocks.length,0);
+const instruments=context.MAPSInstruments;
+const trade=context.MAPSDemoTrading;
+const accountWithInstruments={cash:30000000,realized:0,holdings:instruments.initialHoldings(),orders:[],exercises:[
+ {code:'INTP-R',quantity:104,amount:520000,status:'Process'}
+]};
+const instrumentQuotes=instruments.quotes();
+const mixed=snapshot(accountWithInstruments,instrumentQuotes,'All Assets');
+assert.equal(mixed.assets.etfs.marketValue,21600000,'ETF positions use the stock lot multiplier');
+assert.equal(mixed.assets.etfs.investedCost,21000000);
+assert.equal(snapshot(accountWithInstruments,instrumentQuotes,'Stocks Only').rows.etfs.length,0);
+assert.equal(mixed.availableCash,29480000,'Processing exercise reserves cash');
+assert.equal(trade.available(accountWithInstruments,'INTP-R'),48.96,'Processing exercise reserves rights units');
+const oversell={code:'INTP-R',side:'Sell',price:300,lot:49};
+assert.match(trade.validate(accountWithInstruments,instrumentQuotes,oversell),/Insufficient/);
+const etfOrder={code:'XCEG',side:'Sell',price:108,lot:1,filled:0,status:'Open'};
+assert.equal(trade.validate(accountWithInstruments,instrumentQuotes,etfOrder),'');
+accountWithInstruments.orders.push(etfOrder);
+assert(trade.executable(instrumentQuotes,etfOrder));
+assert(trade.fill(accountWithInstruments,instrumentQuotes,etfOrder));
+assert.equal(accountWithInstruments.cash,30010773,'ETF proceeds deduct the ordinary sell fee from the lot value');
+assert.equal(accountWithInstruments.holdings.find(row=>row.code==='XCEG').lot,1999);
+const oldEtfTrade={code:'GOLD-ETF',price:10754000,lot:1,side:'Sell'};
+const legacy={cash:48750000,holdings:[{code:'GOLD-ETF',lot:2,avg:10500000}],orders:[{...oldEtfTrade,id:'LEGACY',filled:1,status:'Filled',basket:true}],executions:[{...oldEtfTrade,fee:26885}]};
+const migrated=instruments.migrateEtfAccount(legacy);
+assert.equal(migrated.cash,legacy.cash);
+assert.equal(migrated.holdings[0].code,'XCEG');
+assert.equal(migrated.holdings[0].lot*migrated.holdings[0].avg*100,21000000);
+assert.equal(migrated.orders[0].filled,1000);
+assert.equal(migrated.orders[0].basket,undefined);
+assert.equal(migrated.executions[0].price*migrated.executions[0].lot*100,10754000);
+assert.equal(migrated.executions[0].fee,26885);
+assert.deepEqual(migrated,instruments.migrateEtfAccount(migrated),'Account migration is idempotent');
 console.log('Passed multi-asset fixtures, remaining cost, P&L, YTD coupons, weighted returns, cash reservations, all scenarios, reconciliation and account isolation.');

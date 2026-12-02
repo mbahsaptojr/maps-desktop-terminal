@@ -4,7 +4,7 @@
   const valuationLabel = '12 Nov 2026';
   const scenarioKey = 'maps-portfolio-scenario-v1';
   const scenarios = ['All Assets', 'Stocks Only', 'Bonds & Mutual Funds Only', 'Empty Portfolio'];
-  const assetNames = { stocks: 'Stocks', bonds: 'Bonds', funds: 'Mutual Funds' };
+  const assetNames = { stocks: 'Stocks', etfs: 'ETF', bonds: 'Bonds', funds: 'Mutual Funds' };
   const tabs = ['All Assets', ...Object.values(assetNames)];
   const colors = ['#f58220', '#4585c6', '#53a58c', '#9e82c8', '#c99a46', '#65a7bc'];
   // Fixed presentation fixtures. Bond prices are percentages of nominal; NAV is IDR/unit.
@@ -21,7 +21,7 @@
   ];
   let scenario = scenarios[0], assetTab = tabs[0];
   try { const stored = sessionStorage.getItem(scenarioKey); if (scenarios.includes(stored)) scenario = stored; } catch { /* Session-only fallback when storage is unavailable. */ }
-  const controls = Object.fromEntries(Object.keys(assetNames).map(k => [k, { query: '', sort: '', direction: 1, page: 1, size: 5 }]));
+  const controls = Object.fromEntries(Object.keys(assetNames).map(k => [k, { query: '', sort: '', direction: 1, page: 1, size: k === 'stocks' ? 10 : 5 }]));
   const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
   const totals = rows => {
     const marketValue = sum(rows, 'marketValue'), investedCost = sum(rows, 'investedCost');
@@ -31,11 +31,14 @@
   function snapshot(account = state, quotes = stocks, selected = scenario) {
     const includeStocks = ['All Assets', 'Stocks Only'].includes(selected);
     const includeOther = ['All Assets', 'Bonds & Mutual Funds Only'].includes(selected);
+    const listedPositions = includeStocks ? account.holdings.flatMap(h => {
+      const quote = quotes.find(s => s.code === h.code);
+      if (!quote || h.lot <= 0) return [];
+      return [valued({ id: h.code, name: quote.name, source: h, price: quote.price, avg: h.avg, lot: h.lot, marketValue: quote.price * h.lot * 100, investedCost: h.avg * h.lot * 100 })];
+    }) : [];
     const rows = {
-      stocks: includeStocks ? account.holdings.filter(h => h.lot > 0).map(h => {
-        const quote = quotes.find(s => s.code === h.code);
-        return valued({ id: h.code, name: quote.name, source: h, price: quote.price, avg: h.avg, lot: h.lot, marketValue: quote.price * h.lot * 100, investedCost: h.avg * h.lot * 100 });
-      }) : [],
+      stocks: listedPositions.filter(h => !MAPSInstruments.isEtf(h.id)),
+      etfs: selected === 'All Assets' ? listedPositions.filter(h => MAPSInstruments.isEtf(h.id)) : [],
       bonds: includeOther ? bonds.map(b => valued({ ...b, marketValue: b.nominal * b.price / 100, investedCost: b.nominal * b.purchase / 100,
         couponYtd: b.coupons.filter(c => c.date.startsWith(valuationDate.slice(0, 4)) && c.date <= valuationDate).reduce((a, c) => a + c.amount, 0) })) : [],
       funds: includeOther ? funds.map(f => valued({ ...f, marketValue: f.units * f.nav, investedCost: f.units * f.avg })) : []
@@ -73,6 +76,7 @@
   }
   const columns = {
     stocks: [['Stock', 'id'], ['Last', 'price'], ['Avg. price', 'avg'], ['Balance lot', 'lot'], ['Market value', 'marketValue'], ['Invested', 'investedCost'], ['Unrealized P&L', 'pnl'], ['', '']],
+    etfs: [['ETF', 'id'], ['Last', 'price'], ['Avg. price', 'avg'], ['Balance lot', 'lot'], ['Market value', 'marketValue'], ['Invested', 'investedCost'], ['Unrealized P&L', 'pnl'], ['', '']],
     bonds: [['Name', 'name'], ['Nominal Value', 'nominal'], ['Purchase Price', 'purchase'], ['Market Price', 'price'], ['Coupon Rate', 'coupon'], ['Maturity', 'maturity'], ['Market Value', 'marketValue'], ['Unrealized P&L', 'pnl']],
     funds: [['Name', 'name'], ['Category', 'category'], ['Units', 'units'], ['Avg NAV', 'avg'], ['Latest NAV', 'nav'], ['Market Value', 'marketValue'], ['Unrealized P&L', 'pnl']]
   };
@@ -94,10 +98,10 @@
     const pages = Math.max(1, Math.ceil(filtered.length / c.size)); c.page = Math.min(c.page, pages);
     const start = (c.page - 1) * c.size, visible = filtered.slice(start, start + c.size);
     let table;
-    if (kind === 'stocks') {
+    if (kind === 'stocks' || kind === 'etfs') {
       // Reuse the shared holdings cells with sortable headers.
       let column = 0;
-      table = positionsTable(false, visible.map(r => r.source)).replace(/<th(?: aria-label="Actions")?>(.*?)<\/th>/g, () => header(kind, ...columns.stocks[column++]));
+      table = positionsTable(false, visible.map(r => r.source)).replace(/<th(?: aria-label="Actions")?>(.*?)<\/th>/g, () => header(kind, ...columns[kind][column++]));
     } else table = nonStockTable(kind, visible);
     const empty = !all.length ? `No ${title.toLowerCase()} holdings in this scenario` : `No ${title.toLowerCase()} match your search`;
     return `<section class="panel ma-holdings" data-ma-section="${kind}" aria-label="${title} holdings"><div class="panel-header"><h2><span class="ma-asset-dot ma-dot-${kind}"></span>${title} <span class="ma-holding-count">${all.length}</span></h2><label class="ma-search">${icon('search')}<input id="ma-${kind}-search" type="search" data-ma-search="${kind}" aria-label="Search ${title}" placeholder="Search ${title.toLowerCase()}" value="${esc(c.query)}"></label></div><div class="table-wrap">${visible.length ? table : `<div class="empty">${icon('briefcase-business')}<strong>${empty}</strong><p>${all.length ? 'Try another name, symbol or category.' : 'Choose another asset tab or Portfolio Scenario to explore demo holdings.'}</p></div>`}</div><div class="ma-table-footer"><span>${filtered.length ? `${start + 1}–${Math.min(start + c.size, filtered.length)}` : '0'} of ${filtered.length} holdings</span><div class="ma-pagination"><label>Rows <select data-ma-size="${kind}" aria-label="${title} rows per page">${[2, 5, 10].map(n => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="icon-btn small" id="ma-${kind}-previous" aria-label="Previous ${title} page" data-ma-page="${kind}:-1" ${c.page === 1 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Page ${c.page} of ${pages}</span><button class="icon-btn small" id="ma-${kind}-next" aria-label="Next ${title} page" data-ma-page="${kind}:1" ${c.page === pages ? 'disabled' : ''}>${icon('chevron-right')}</button></div></div><div class="ma-subtotal"><span>${title} subtotal <small>· all ${all.length} holdings</small></span><strong>${money(t.marketValue)}</strong><span class="${cls(t.pnl)}">${unrealizedPnl(t.pnl,t.returnPct)}</span></div>${kind === 'stocks' ? '' : ''}</section>`;
@@ -105,7 +109,7 @@
   function renderPortfolio(history = '') {
     const data = snapshot(), kind = Object.keys(assetNames).find(k => assetNames[k] === assetTab);
     const holdings = kind ? holdingsSection(data, kind) : Object.keys(assetNames).filter(k => data.rows[k].length).map(k => holdingsSection(data, k)).join('');
-    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${t}</button>`).join('')}</div><div class="ma-page-head"><div><span class="tag demo">DEMO DATA</span><span class="tiny muted">Sample valuation · ${valuationLabel} · IDR</span></div><label class="ma-scenario" for="ma-scenario">Portfolio Scenario<select id="ma-scenario">${scenarios.map(s => `<option ${s === scenario ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>${consolidated(data)}${history || `<div class="ma-asset-tabs" role="tablist" aria-label="Portfolio asset classes">${tabs.map(t => `<button role="tab" aria-selected="${t === assetTab}" aria-controls="ma-asset-view" id="ma-tab-${tabs.indexOf(t)}" tabindex="${t === assetTab ? '0' : '-1'}" data-ma-tab="${t}" class="${t === assetTab ? 'active' : ''}">${t}</button>`).join('')}</div><div id="ma-asset-view" role="tabpanel" aria-labelledby="ma-tab-${tabs.indexOf(assetTab)}">${kind ? assetMetrics(data, kind) : ''}<div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel"><div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${activity()}</aside></div></div>`}<p class="page-note">Product-display prototype · Fixed sample valuations, no live pricing. Unrealized P&L excludes cash, realized gains, dividends and coupons. Stock trades remain simulated; buy investment includes fees and sell proceeds deduct fees.</p></div>`;
+    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${t}</button>`).join('')}</div><div class="ma-page-head"><div><span class="tag demo">DEMO DATA</span><span class="tiny muted">Sample valuation · ${valuationLabel} · IDR</span></div><label class="ma-scenario" for="ma-scenario">Portfolio Scenario<select id="ma-scenario">${scenarios.map(s => `<option ${s === scenario ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>${consolidated(data)}${history || `<div class="ma-asset-tabs" role="tablist" aria-label="Portfolio asset classes">${tabs.map(t => `<button role="tab" aria-selected="${t === assetTab}" aria-controls="ma-asset-view" id="ma-tab-${tabs.indexOf(t)}" tabindex="${t === assetTab ? '0' : '-1'}" data-ma-tab="${t}" class="${t === assetTab ? 'active' : ''}">${t}</button>`).join('')}</div><div id="ma-asset-view" role="tabpanel" aria-labelledby="ma-tab-${tabs.indexOf(assetTab)}">${kind ? assetMetrics(data, kind) : ''}<div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel"><div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, ETFs, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${activity()}</aside></div></div>`}<p class="page-note">Product-display prototype · Fixed sample valuations, no live pricing. Unrealized P&L excludes cash, realized gains, dividends and coupons. Trades remain simulated; buy investment includes fees and sell proceeds deduct fees.</p></div>`;
   }
   function detail(kind, id) {
     const r = snapshot().rows[kind]?.find(r => r.id === id); if (!r || kind === 'stocks') return;

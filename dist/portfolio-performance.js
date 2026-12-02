@@ -144,16 +144,15 @@
     const filledGross = o.price * (o.filled || 0) * 100, ff = fee(filledGross), filledNet = buy ? filledGross + ff.broker + ff.exchange : filledGross - ff.broker - ff.exchange - ff.tax;
     const line = (k, val) => `<div class="hub-row wl-ks"><span>${k}</span><b>${val}</b></div>`;
     const dash = '—', done = o.filled > 0, idxId = 'IDX' + String(H.hash(o.id) % 1e9).padStart(9, '0');
-    const holding = state.holdings.find(h => h.code === o.code);
     const change=pct(s);
     return `<div class="order-detail-content">
       <div class="order-detail-stock">${H.logo(s)}
         <div class="order-detail-identity"><div><strong>${esc(s.code)}</strong><span class="tag order-detail-side ${buy?'up':'down'}">${esc(o.side)}</span></div><div class="hub-note">${esc(s.name)}</div></div>
         <div class="order-detail-quote"><strong>${fmt(s.price)}</strong><small class="${H.tone(change)}">${H.signed(s.price-s.prev,0)} (${H.signedPct(change)})</small></div>
       </div>
-      <section><h3>Order</h3>${line('Market',o.market||'Regular')}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Expiry', (o.expiry || 'DAY') === 'DAY' ? 'Good For Day' : o.expiry)}${line('Lot', fmt(o.lot))}${line('Price', fmt(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order ID', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
-      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Price', done ? fmt(o.price) : dash)}${line('Lot', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
-      <section><h3>In My Portfolio</h3>${buy ? line('Trading Balance', money(state.cash)) : line('Available Lot', fmt(holding ? holding.lot : 0))}</section>
+      <section><h3>Order</h3>${line('Market',o.market||'Regular')}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Expiry', (o.expiry || 'DAY') === 'DAY' ? 'Good For Day' : o.expiry)}${line('Lot', fmt(o.lot))}${line('Price', fmtTradePrice(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order ID', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
+      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Price', done ? fmtTradePrice(o.price) : dash)}${line('Lot', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
+      <section><h3>In My Portfolio</h3>${buy ? line('Trading Balance', money(state.cash)) : line('Available lot', fmt(available(o.code)))}</section>
     </div>`;
   }
 

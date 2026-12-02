@@ -198,6 +198,7 @@
     return notation?stockBadge(notation.length===1?notation:'!','notation','Notasi Khusus: '+[...notation].join(', ')):'';
   }
   function listStockTags(s){
+    if(MAPSInstruments.get(s.code))return MAPSInstruments.tag(s.code);
     const warrant=/\bcall (?:waran|warrant)\b/i.test(s.name)?stockBadge('C','call-warrant','Call warrant'):'';
     return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+warrant+listNotationBadge(s);
   }
@@ -221,6 +222,12 @@
         const rows = [...u].sort((a, b) => key(b) - key(a)).slice(0, 15);
         body = table(['Symbol', 'Price', 'Value', 'Volume', 'Freq'], rows.map(r => [symbolCell(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
       }
+    } else if (v.discover === 'Rights, Warrants & ETFs') {
+      const rows = MAPSInstruments.quotes().map(({code})=>H.stockBy(code));
+      body = table(['Symbol', 'Instrument', 'Price (IDR)', 'Action'], rows.map(s=>[
+        symbolCell(s), MAPSInstruments.tag(s.code), fmt(s.price),
+        '<button class="btn buy small" data-action="portfolio-buy" data-code="'+s.code+'" aria-label="Buy '+s.code+'">Buy</button>'
+      ]), rows.map(s=>s.code));
     } else if (v.discover === 'HSC') {
       body = window.MAPSStockDetail?.hscDirectory({showSource:false}) || '';
     } else {
@@ -232,7 +239,7 @@
         ]), rows.map(s => s.code))
         : `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','', 'table-2')}</div>`;
     }
-    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus', 'HSC'], v.discover), sub + body);
+    return panel('discover', 'Discover', tabRow('discover', ['Trending', 'Movers', 'Papan Khusus', 'HSC', 'Rights, Warrants & ETFs'], v.discover), sub + body);
   }
   function table(head, rows, codes = []) {
     return `<table class="data hub-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${codes[i] ? `data-hub-row="${codes[i]}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;

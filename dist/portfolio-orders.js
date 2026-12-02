@@ -2,9 +2,9 @@
 (()=>{
  let draft=null,recentSymbols=[],mountedHost=null;
  const root=()=>mountedHost?.isConnected?mountedHost:overlay;
- try{const saved=JSON.parse(localStorage.getItem('maps-order-recent-stocks')||'[]');if(Array.isArray(saved))recentSymbols=saved.filter(code=>typeof code==='string')}catch{}
+ try{const saved=JSON.parse(localStorage.getItem('maps-order-recent-stocks')||'[]');if(Array.isArray(saved))recentSymbols=MAPSInstruments.normalizeCodes(saved.filter(code=>typeof code==='string'))}catch{}
  const selected=()=>stocks.find(s=>s.code===draft?.code);
- const capacity=()=>!selected()||!Number.isFinite(draft.price)||draft.price<=0?0:Math.min(100000,Math.max(0,draft.side==='Buy'?Math.floor(buyingPower()/(draft.price*100*(1+MAPSDemoTrading.fee('Buy')))):available(draft.code)));
+ const capacity=()=>!selected()||!Number.isFinite(draft.price)||draft.price<=0?0:Math.min(100000,Math.max(0,draft.side==='Buy'?Math.floor(buyingPower()/(draft.price*100*(1+MAPSDemoTrading.fee('Buy')))):Math.floor(available(draft.code))));
  function priceControl(field,label,value,disabled=false){return `<div class="form-field"><label for="portfolio-${field}">${label}</label><div class="stepper"><button type="button" data-po-step="${field},-1" aria-label="Decrease ${field==='price'?'price':'quantity'}" ${disabled?'disabled':''}>${icon('minus')}</button><input id="portfolio-${field}" type="number" min="${field==='price'?1:0}" ${field==='lot'?'max="100000"':''} step="1" value="${value}" ${disabled?'disabled':''}><button type="button" data-po-step="${field},1" aria-label="Increase ${field==='price'?'price':'quantity'}" ${disabled?'disabled':''}>${icon('plus')}</button></div></div>`}
  function stockTrigger(){return MAPSStockPicker.trigger(draft.code,'Search order stock','data-po-stock-search="open"')}
  function openStockSearch(){
