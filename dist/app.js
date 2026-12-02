@@ -53,7 +53,133 @@ if(saved.holdings&&!saved.instrumentDemoSeeded) {
  const known=new Set(storedHoldings.map(h=>h.code));
  storedHoldings.push(...MAPSInstruments.initialHoldings().filter(h=>!known.has(h.code)));
 }
-const state={page:'trading',sideMenuOrder:[...new Set([...savedSideMenuOrder,...defaultSideMenuOrder])],sidebarCollapsed:!!saved.sidebarCollapsed,trending:'Top Gainers',stock:null,theme:saved.theme||'dark',orders:saved.orders||structuredClone(seedOrders),holdings:storedHoldings,exercises:Array.isArray(saved.exercises)?saved.exercises:[],cash:saved.cash??48750000,executions:saved.executions||[],realized:saved.realized||0,orderTab:'Orders',quoteTab:'Chart',frame:'1D',chartMode:'Candles',ma:true,volume:true,side:'Buy',market:'Regular',price:9325,lot:10,expiry:'DAY',ticketDirty:false,selected:new Set(),portfolioTab:'My Portfolio',preset:'Momentum',watchlist:'My watchlist',layout:saved.layout||'Classic',compact:saved.compact||false,pinned:false,conditional:saved.conditional||[{id:'CR-208',code:'BBCA',side:'Sell',trigger:8900,lot:20,status:'Active'},{id:'CR-205',code:'TLKM',side:'Buy',trigger:2800,lot:25,status:'Paused'}],lastSaved:saved.layout?'Layout restored':'Layout saved',orderFilter:'All',orderQuery:'',screenSector:'All sectors',screenMinRoe:0,screenMaxPe:100,customRules:false,alerts:[]};
+const state={page:'trading',sideMenuOrder:[...new Set([...savedSideMenuOrder,...defaultSideMenuOrder])],sidebarCollapsed:!!saved.sidebarCollapsed,language:saved.language==='id'?'id':'en',trending:'Top Gainers',stock:null,theme:saved.theme||'dark',orders:saved.orders||structuredClone(seedOrders),holdings:storedHoldings,exercises:Array.isArray(saved.exercises)?saved.exercises:[],cash:saved.cash??48750000,executions:saved.executions||[],realized:saved.realized||0,orderTab:'Orders',quoteTab:'Chart',frame:'1D',chartMode:'Candles',ma:true,volume:true,side:'Buy',market:'Regular',price:9325,lot:10,expiry:'DAY',ticketDirty:false,selected:new Set(),portfolioTab:'My Portfolio',preset:'Momentum',watchlist:'My watchlist',layout:saved.layout||'Classic',compact:saved.compact||false,pinned:false,conditional:saved.conditional||[{id:'CR-208',code:'BBCA',side:'Sell',trigger:8900,lot:20,status:'Active'},{id:'CR-205',code:'TLKM',side:'Buy',trigger:2800,lot:25,status:'Paused'}],lastSaved:saved.layout?'Layout restored':'Layout saved',orderFilter:'All',orderQuery:'',screenSector:'All sectors',screenMinRoe:0,screenMaxPe:100,customRules:false,alerts:[]};
+const indonesianUI = {
+ "Settings": "Pengaturan",
+ "Language": "Bahasa",
+ "Choose the display language for MAPS.": "Pilih bahasa tampilan MAPS.",
+ "Hotkeys": "Pintasan",
+ "Appearance": "Tampilan",
+ "Side menu": "Menu samping",
+ "Workspace": "Ruang kerja",
+ "Help & data": "Bantuan & data",
+ "Settings categories": "Kategori pengaturan",
+ "Markets": "Pasar",
+ "Watchlist": "Daftar pantau",
+ "Portfolio": "Portofolio",
+ "Screener": "Penyaring saham",
+ "Broker": "Broker",
+ "Research": "Riset",
+ "Stream": "Linimasa",
+ "News": "Berita",
+ "Chat": "Obrolan",
+ "Learning Center": "Pusat Belajar",
+ "Light": "Terang",
+ "Dark": "Gelap",
+ "Main navigation": "Navigasi utama",
+ "Expand side menu": "Buka menu samping",
+ "Collapse side menu": "Ciutkan menu samping",
+ "Close dialog": "Tutup dialog",
+ "Color theme": "Tema warna",
+ "Choose how MAPS looks on this device.": "Pilih tampilan MAPS di perangkat ini.",
+ "General": "Umum",
+ "Trade": "Transaksi",
+ "Hotkey category": "Kategori pintasan",
+ "Reset hotkeys": "Atur ulang pintasan",
+ "Navigation": "Navigasi",
+ "Trading": "Perdagangan",
+ "Search stocks": "Cari saham",
+ "Search actions": "Cari tindakan",
+ "Show keyboard shortcuts": "Tampilkan pintasan keyboard",
+ "Maximize / restore panel": "Perbesar / pulihkan panel",
+ "Save workspace": "Simpan ruang kerja",
+ "Open Buy window": "Buka form beli",
+ "Open Sell window": "Buka form jual",
+ "Open Orders window": "Buka daftar pesanan",
+ "Find actions, pages and workspaces.": "Cari tindakan, halaman, dan ruang kerja.",
+ "Use the active workspace panel.": "Gunakan panel ruang kerja aktif.",
+ "Save this workspace in your browser.": "Simpan ruang kerja ini di browser.",
+ "Home page": "Halaman awal",
+ "Menu order": "Urutan menu",
+ "Reset order": "Atur ulang urutan",
+ "Workspace layout": "Tata letak ruang kerja",
+ "Open a template or a saved workspace.": "Buka templat atau ruang kerja tersimpan.",
+ "Browse workspaces": "Jelajahi ruang kerja",
+ "Price alerts": "Notifikasi harga",
+ "Manage your saved stock alerts.": "Kelola notifikasi saham tersimpan.",
+ "Manage alerts": "Kelola notifikasi",
+ "Guides for workspaces, trading and tools.": "Panduan ruang kerja, perdagangan, dan alat.",
+ "Open Learning Center": "Buka Pusat Belajar",
+ "Market data": "Data pasar",
+ "View source": "Lihat sumber",
+ "Demo data": "Data demo",
+ "Reset sample account": "Atur ulang akun demo",
+ "Restore sample orders, holdings and cash.": "Pulihkan pesanan, kepemilikan, dan saldo demo.",
+ "Reset account": "Atur ulang akun",
+ "Search symbol or company": "Cari kode saham atau perusahaan",
+ "Research Desk": "Meja riset",
+ "Fast Trade": "Transaksi cepat",
+ "Market data source": "Sumber data pasar",
+ "Account management": "Kelola akun",
+ "Demo portfolio": "Portofolio demo",
+ "Regular account": "Akun reguler",
+ "Running stocks": "Saham berjalan",
+ "Trending Stocks": "Saham tren",
+ "My Portfolio": "Portofolio Saya",
+ "Orders & history": "Pesanan & riwayat",
+ "History": "Riwayat",
+ "Performance": "Kinerja",
+ "Portfolio Scenario": "Skenario portofolio",
+ "All Assets": "Semua aset",
+ "Stocks": "Saham",
+ "Stocks Only": "Hanya saham",
+ "Bonds": "Obligasi",
+ "Mutual Funds": "Reksa dana",
+ "Bonds & Mutual Funds Only": "Hanya obligasi & reksa dana",
+ "Empty Portfolio": "Portofolio kosong",
+ "Portfolio Value": "Nilai portofolio",
+ "Total Investment": "Total investasi",
+ "Unrealized P&L": "Laba/rugi belum terealisasi",
+ "Available Cash": "Dana tersedia",
+ "Holdings": "Kepemilikan",
+ "Market Value": "Nilai pasar",
+ "Investment": "Investasi",
+ "Realized P&L": "Laba/rugi terealisasi",
+ "Portfolio allocation": "Alokasi portofolio",
+ "Recent executions": "Transaksi terbaru",
+ "Account activity": "Aktivitas akun",
+ "Order center": "Pusat pesanan",
+ "Orders": "Pesanan",
+ "Executions": "Transaksi",
+ "Exercise": "Pelaksanaan",
+ "New order": "Pesanan baru",
+ "Filter": "Filter",
+ "Withdraw selected": "Tarik yang dipilih",
+ "Buy": "Beli",
+ "Sell": "Jual",
+ "Amend": "Ubah",
+ "Withdraw": "Tarik",
+ "Save": "Simpan",
+ "Cancel": "Batal",
+ "Reset filters": "Atur ulang filter",
+ "Discover": "Jelajah",
+ "Trending": "Tren",
+ "Movers": "Penggerak pasar",
+ "Rights, Warrants & ETFs": "HMETD, Waran & ETF",
+ "Calendar": "Kalender",
+ "Today": "Hari ini",
+ "Economic": "Ekonomi",
+ "Dividend": "Dividen",
+ "Global": "Global",
+ "Market Overview": "Ringkasan pasar",
+ "Running Trade": "Transaksi berjalan",
+ "Orderbook": "Buku pesanan",
+ "Order Queue": "Antrean pesanan",
+ "Done Details": "Detail transaksi",
+ "Trade Book": "Buku transaksi",
+};
+const englishTradingTerms = new Set("Buy|Sell|Amend|Withdraw|Withdraw selected|Trades|Trade|Trading|Fast Trade|Order|Orders|Order center|Order Queue|Orderbook|Order Type|Order ID|Order ticket|Bid|Ask|Lot|Qty|Price|Last|Last Price|Avg|Avg. price|Avg price|Balance lot|Trading Limit|Day Trade|Call Warrant|Put Warrant|Warrant|Right Issue|ETF|Market running trade|Broker Summary|Broker Flow|Broker Distribution|Inventory Analysis|Top Buy|Top Sell|Limit|Market Order|Limit Order|Limit If Touched|Fill and Kill (FAK)|Trade Book|Done Details|Running Trade|Executions|Exercise|Recent executions|Trade Summary|Unrealized P&L|Realized P&L|Net Amount|Available Cash|Trading Balance|Market Value|Market value|Holdings|Portfolio Value|Total Investment|Portfolio allocation|Portfolio Allocation|Open|Done|Filled|Partial|Amended|Withdrawn|Rejected|Suspended|Unsuspended|Volume|Freq|Value|High|Low|Prev|Prev. close".split("|"));
+const uiText = label => state.language === "id" && !englishTradingTerms.has(label) ? window.MAPSTranslations?.get(label) ?? (Object.hasOwn(indonesianUI,label) ? indonesianUI[label] : label) : label;
 const app=document.querySelector('#app'), overlay=document.querySelector('#overlay');
 const stock=(code=state.stock)=>stocks.find(s=>s.code===code)||stocks[0];
 const fmt=(v,d=0)=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -77,13 +203,13 @@ const buyingPower=()=>Math.max(0,state.cash-reserved());
 // Fixed fictional identity for demo-only fields absent from the account model.
 const demoAccount=Object.freeze({name:'Demo portfolio',clientId:'DEMO-0001',email:'demo.portfolio@maps.example',type:'Regular account',status:'Active'});
 function accountOverview(){return `<div class="modal-summary"><h3>Regular account</h3><p class="tiny muted">Design preview · browser-local account</p></div><div class="modal-details">${detailLine('Cash',money(state.cash))}${detailLine('Reserved buy value',money(reserved()))}${detailLine('Buying power',money(buyingPower()))}</div><div class="notice">No credentials or real financial account are connected.</div>`}
-function persist(){try{localStorage.setItem('maps-studio-v1',JSON.stringify({sideMenuOrder:state.sideMenuOrder,sidebarCollapsed:state.sidebarCollapsed,theme:state.theme,orders:state.orders,holdings:state.holdings,instrumentDemoSeeded:true,exercises:state.exercises,cash:state.cash,executions:state.executions,realized:state.realized,layout:state.layout,compact:state.compact,conditional:state.conditional}))}catch{toast('Browser storage is unavailable. Changes last for this session.')}}
+function persist(){try{localStorage.setItem('maps-studio-v1',JSON.stringify({sideMenuOrder:state.sideMenuOrder,sidebarCollapsed:state.sidebarCollapsed,language:state.language,theme:state.theme,orders:state.orders,holdings:state.holdings,instrumentDemoSeeded:true,exercises:state.exercises,cash:state.cash,executions:state.executions,realized:state.realized,layout:state.layout,compact:state.compact,conditional:state.conditional}))}catch{toast('Browser storage is unavailable. Changes last for this session.')}}
 function toast(msg){const el=document.querySelector('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3600)}
 function icons(){if(window.lucide){const registry=window.mapsIconRegistry ||= {...lucide.icons,LayoutGridPlus:lucide.icons.Grid2X2Plus};lucide.createIcons({icons:registry,attrs:{'stroke-width':1.7}})}}
 function closeModal(){overlay.innerHTML='';document.removeEventListener('keydown',trapFocus);if(window.lastFocus?.isConnected)window.lastFocus.focus({preventScroll:true})}
 function trapFocus(e){if(e.key==='Escape'){closeModal();return}if(e.key!=='Tab')return;const els=[...overlay.querySelectorAll('button,input,select,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
-function modal(title,body,actions='',wide=false){window.lastFocus=document.activeElement;overlay.innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><h2 id="modal-title">${title}</h2>${ib('x','close','Close dialog')}</header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}</section></div>`;icons();overlay.querySelector('input,button,select')?.focus();document.addEventListener('keydown',trapFocus);bindChart()}
-function btn(label,action,c='primary',extra=''){return `<button class="btn ${c}" data-action="${action}" ${extra}>${label}</button>`}
+function modal(title,body,actions='',wide=false){window.lastFocus=document.activeElement;overlay.innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><h2 id="modal-title">${title}</h2>${ib('x','close',uiText('Close dialog'))}</header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}</section></div>`;icons();overlay.querySelector('input,button,select')?.focus();document.addEventListener('keydown',trapFocus);bindChart()}
+function btn(label,action,c='primary',extra=''){return `<button class="btn ${c}" data-action="${action}" ${extra}>${uiText(label)}</button>`}
 function railLogoContent(){return `<span class="rail-wordmark"><img src="assets/maps-logo.png" alt="MAPS" width="63" height="21"></span><span class="rail-toggle-icon" aria-hidden="true">${icon(state.sidebarCollapsed?'panel-left-open':'panel-left-close')}</span>`}
 function nav(){return `<aside class="rail"><button class="rail-logo" data-action="toggle-sidebar" aria-label="${state.sidebarCollapsed?'Expand':'Collapse'} side menu" aria-expanded="${!state.sidebarCollapsed}" aria-controls="main-navigation" title="${state.sidebarCollapsed?'Expand':'Collapse'} side menu">${railLogoContent()}</button><nav class="rail-nav" id="main-navigation" aria-label="Main navigation">${state.sideMenuOrder.map(p=>{const [i,l]=sideMenuPages.get(p);return `<button class="nav-item ${state.page===p?'active':''}" data-page="${p}" aria-label="${l}" title="${l}" ${state.page===p?'aria-current="page"':''}>${icon(i)}<span>${l}</span></button>`}).join('')}</nav><div class="rail-bottom"><button class="nav-item ${state.page==='guide'?'active':''}" data-action="docs" aria-label="Learning Center" title="Learning Center" ${state.page==='guide'?'aria-current="page"':''}>${icon('book-open')}<span>Learning Center</span></button><button class="nav-item ${state.page==='settings'?'active':''}" data-page="settings" aria-label="Settings" title="Settings">${icon('settings-2')}<span>Settings</span></button><button class="nav-item" data-action="theme" aria-label="Switch to ${state.theme==='dark'?'light':'dark'} mode">${icon(state.theme==='dark'?'sun':'moon')}<span>${state.theme==='dark'?'Light':'Dark'}</span></button></div></aside>`}
 
@@ -100,7 +226,7 @@ function trendingStrip(){let rows=[...stocks];if(state.trending==='Top Gainers')
 const globalSearchLabel='Search symbol or company';
 const globalSearchRecentKey='maps-global-stock-recent-v1';
 function globalSearchTrigger(){
- return `<button type="button" class="global-search" data-action="search" aria-haspopup="listbox" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K">${icon('search')}<span class="grow">${globalSearchLabel}</span><span class="key" aria-hidden="true">⌘ K</span></button>`;
+ return `<button type="button" class="global-search" data-action="search" aria-haspopup="listbox" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K">${icon('search')}<span class="grow">${uiText(globalSearchLabel)}</span><span class="key" aria-hidden="true">⌘ K</span></button>`;
 }
 function openGlobalSearch(){
  const slot=app.querySelector('[data-global-search-slot]');
@@ -109,7 +235,7 @@ function openGlobalSearch(){
  if(input){input.focus();return;}
  if(overlay.innerHTML)closeModal();
  MAPSStockPicker.open({
-  slot,inputId:'symbol-search',label:globalSearchLabel,placeholder:globalSearchLabel,
+  slot,inputId:'symbol-search',label:uiText(globalSearchLabel),placeholder:uiText(globalSearchLabel),
   caption:'Global search',emptyRecent:'No recent stock searches.',getCode:()=>'',
   getRecent:()=>{
    try{const recent=JSON.parse(localStorage.getItem(globalSearchRecentKey));return Array.isArray(recent)?MAPSInstruments.normalizeCodes(recent):[]}
@@ -126,10 +252,10 @@ function openGlobalSearch(){
 }
 function topbarContent(){
  if(state.page==='watchlist'&&window.MAPSStockDetail)return MAPSStockDetail.topbar();
- const title=state.page==='research'?'Research Desk':'';
+ const title=state.page==='research'?uiText('Research Desk'):'';
  return `<div class="topbar-search"><div class="global-search-slot" data-global-search-slot>${globalSearchTrigger()}</div>${title?`<h1 class="topbar-page-title">${title}</h1>`:''}${state.page==='markets'?window.MAPSMarkets?.topbarActions()||'':''}</div>`;
 }
-function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar${state.page==='watchlist'?' topbar-stock':''}">${topbarContent()}<div class="top-actions"><div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${state.page==='watchlist'?'':ib('zap','fast-trade','Fast Trade')+ib('database','market-data','Market data source')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="Account management" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${demoAccount.name}</strong>${demoAccount.type}</span>${icon('chevron-down')}</button></div></header><main id="workspace" aria-label="${sideMenuPages.get(state.page)?.[1]||'MAPS'}" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="Running stocks">${trendingStrip()}</footer></div></div>`}
+function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar${state.page==='watchlist'?' topbar-stock':''}">${topbarContent()}<div class="top-actions"><div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div>${state.page==='watchlist'?'':ib('zap','fast-trade','Fast Trade')+ib('database','market-data','Market data source')}${ib('bell','alerts','Price alerts')}<button class="account-trigger" id="account-trigger" data-action="account" aria-label="${uiText('Account management')}" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${uiText(demoAccount.name)}</strong>${uiText(demoAccount.type)}</span>${icon('chevron-down')}</button></div></header><main id="workspace" aria-label="${uiText(sideMenuPages.get(state.page)?.[1]||'MAPS')}" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="${uiText('Running stocks')}">${trendingStrip()}</footer></div></div>`}
 let workspaceTabsObserver;
 function bindWorkspaceTabArrows(scroller){
  workspaceTabsObserver?.disconnect();
@@ -156,7 +282,7 @@ function render(){
  const panelScrollBody=panel=>panel.querySelector('.orderbook .book-rows')||panel.querySelector('.wm-widget-body');
  const scroll=canvas?{id:canvas.dataset.workspaceId,top:previous.scrollTop,left:previous.scrollLeft,panels:[...canvas.querySelectorAll('[data-widget-id]')].map(el=>[el.dataset.widgetId,panelScrollBody(el)?.scrollTop||0])}:null;
  window.MAPSTradingView?.beforeRender();
- document.body.dataset.theme=state.theme;app.innerHTML=shell();icons();bindChart();
+ document.documentElement.lang=state.language;document.body.dataset.theme=state.theme;app.innerHTML=shell();icons();bindChart();
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
  window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
  const next=document.getElementById('workspace');
@@ -365,7 +491,7 @@ function refreshBookQueue(){
 }
 function bookQueueContent(code,price,lot,side,market){
  bookQueueLevel={code,price,lot,side,market,time:Date.now()};
- const label=globalSearchLabel;
+ const label=uiText(globalSearchLabel);
  const stockTrigger=()=>MAPSStockPicker.trigger(code,label,'data-book-queue-search');
  bookQueuePanel.querySelector('.book-queue-body').innerHTML=`<div class="book-queue-symbol">${stockTrigger()}</div><div class="book-queue-scroll" tabindex="0" role="region" aria-label="Orders at this price"><table class="data book-queue-table"><thead><tr>${['Queue','Time','Action','Price','Status','Open','Lot','Queue Lot','Board','Order ID'].map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`;
  refreshBookQueue();
@@ -523,7 +649,7 @@ function portfolioOrderCenter(){
  const pages=Math.max(1,Math.ceil(rows.length/pageSize));
  portfolioOrderPage=Math.min(portfolioOrderPage,pages);
  const start=(portfolioOrderPage-1)*pageSize;
- const tabs=['Orders','Executions','Exercise'].map(t=>`<button class="chip ${t===tab?'active':''}" data-order-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('');
+ const tabs=['Orders','Executions','Exercise'].map(t=>`<button class="chip ${t===tab?'active':''}" data-order-tab="${t}" aria-pressed="${t===tab}">${uiText(t)}</button>`).join('');
  const footer=exercise?'':`<div class="ma-table-footer"><span>${rows.length?`${start+1}–${Math.min(start+pageSize,rows.length)} of `:''}${rows.length} ${tab.toLowerCase()}</span><div class="ma-pagination">
   ${tab==='Orders'&&state.selected.size?btn('Withdraw selected','withdraw-selected','small'):''}
   <button class="icon-btn small" data-portfolio-order-page="-1" aria-label="Previous page" ${portfolioOrderPage===1?'disabled':''}>${icon('chevron-left')}</button>
@@ -531,11 +657,11 @@ function portfolioOrderCenter(){
   <button class="icon-btn small" data-portfolio-order-page="1" aria-label="Next page" ${portfolioOrderPage===pages?'disabled':''}>${icon('chevron-right')}</button>
  </div></div>`;
  return `<div class="ma-layout ma-order-layout"><section class="panel ma-order-center">
-  <div class="panel-header"><h2>Order center</h2><div class="flex">${btn('Filter','order-filter','')}${btn('New order','new-order','primary ma-new-order')}</div></div>
+  <div class="panel-header"><h2>${uiText('Order center')}</h2><div class="flex">${btn('Filter','order-filter','')}${btn('New order','new-order','primary ma-new-order')}</div></div>
   <div class="hub-chips ma-order-tabs" role="group" aria-label="Order center view">${tabs}</div>
   <div class="table-wrap">${exercise?MAPSInstruments.exerciseTable():ordersTable(true,{rows:rows.slice(start,start+pageSize),showActions:tab==='Orders'})}</div>${footer}
  </section><aside class="portfolio-side"><section class="panel ma-account-activity">
-  <div class="panel-header"><h2>Account activity</h2>${icon('history')}</div>${activityRows(5,true)}
+  <div class="panel-header"><h2>${uiText('Account activity')}</h2>${icon('history')}</div>${activityRows(5,true)}
  </section></aside></div>`;
 }
 function portfolio(){

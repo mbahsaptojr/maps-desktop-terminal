@@ -77,9 +77,9 @@
   function panel(id, title, tabs, body, extra = '') {
     const inWidget = !!panel.widget;
     const movable = !inWidget && !H.anyMax('mk');
-    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" data-mk-panel="${id}" aria-labelledby="mk-${id}-title"><header class="panel-header wm-widget-header mk-panel-header" ${movable ? `data-mk-drag="${id}" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Seret header untuk memindahkan panel"` : ''}><h2 class="panel-title" id="mk-${id}-title">${title}</h2><div class="grow"></div><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></header>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
+    return `<section class="panel mk-panel mk-${id} ${H.isMax('mk', id) && !inWidget ? 'is-max' : ''}" data-mk-panel="${id}" aria-labelledby="mk-${id}-title"><header class="panel-header wm-widget-header mk-panel-header" ${movable ? `data-mk-drag="${id}" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" title="Seret header untuk memindahkan panel"` : ''}><h2 class="panel-title" id="mk-${id}-title">${uiText(title)}</h2><div class="grow"></div><div class="hub-row">${extra}${inWidget ? '' : H.maxButton('mk', id, title)}</div></header>${tabs || ''}<div class="mk-body" data-keep-scroll="mk-${id}">${body}</div></section>`;
   }
-  const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${o}</button>`).join('')}</div>`;
+  const tabRow = (name, options, active) => `<div class="tabs hub-tabs" role="tablist">${options.map(o => `<button role="tab" aria-selected="${o === active}" class="tab ${o === active ? 'active' : ''}" data-hub-set="mk.${name}" data-value="${o}">${uiText(o)}</button>`).join('')}</div>`;
 
   function rtRows() {
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;

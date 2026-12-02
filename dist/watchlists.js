@@ -174,7 +174,7 @@
       <button class="icon-btn small" data-wl-menu="add" aria-label="Add stock" title="Add New">${icon('plus')}</button><button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
     const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : ui.menu === 'add' ? addMenu(l) : '';
     const body = rows.length ? rows.map(s=>stockRow(s,selectedCode,g,`data-stock="${s.code}"`)).join('') : emptyList(l,g?`<button class="btn small orange" data-wl-menu="add">${icon('plus')}Add Stocks</button>`:'');
-    return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">Watchlist</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
+    return `<section class="panel watchlist wl-panel"><div class="panel-header"><h2 class="panel-title">${uiText('Watchlist')}</h2></div>${head}${pop}<div class="watch-rows" data-keep-scroll="wl-rows">${body}</div></section>`;
   }
 
   // Modal used by the shared stock menu and by Screener “Add to Watchlist”.

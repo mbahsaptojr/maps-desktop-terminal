@@ -2,16 +2,21 @@
 (()=>{
  let section='hotkeys',hotkeyTab='general',menuDrag=null;
  const keyboard=()=>window.MAPSKeyboard;
- const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['side-menu','panel-left','Side menu'],['workspace','panels-top-left','Workspace'],['help','circle-help','Help & data']];
+ const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['language','languages','Language'],['side-menu','panel-left','Side menu'],['workspace','panels-top-left','Workspace'],['help','circle-help','Help & data']];
  const groups={general:[['Navigation',['stock','commands','help']],['Workspace',['maximize','save']]],trade:[['Trading',['buy','sell','orders']]]};
  const names={stock:'Search stocks',commands:'Search actions',help:'Show keyboard shortcuts',maximize:'Maximize / restore panel',save:'Save workspace',buy:'Open Buy window',sell:'Open Sell window',orders:'Open Orders window'};
  const descriptions={commands:'Find actions, pages and workspaces.',maximize:'Use the active workspace panel.',save:'Save this workspace in your browser.'};
  function hotkeys(){
   const k=keyboard();
-  return `<header class="settings-content-header"><h2>Hotkeys</h2><span class="settings-device">${k.isMac?'macOS':'Windows / Linux'}</span></header><div class="settings-hotkey-toolbar"><div class="settings-hotkey-tabs" role="tablist" aria-label="Hotkey category">${[['general','General'],['trade','Trade']].map(([id,label])=>`<button id="settings-hotkey-${id}" role="tab" aria-selected="${hotkeyTab===id}" aria-controls="settings-hotkey-panel" tabindex="${hotkeyTab===id?0:-1}" data-settings-hotkey-tab="${id}">${label}</button>`).join('')}</div><button class="settings-reset" data-settings-reset-hotkeys ${k.bindings.every(b=>k.isEnabled(b.id))?'disabled':''}>Reset hotkeys</button></div><div id="settings-hotkey-panel" role="tabpanel" aria-labelledby="settings-hotkey-${hotkeyTab}" tabindex="0">${groups[hotkeyTab].map(([label,ids])=>`<section class="settings-hotkey-group" aria-label="${label}">${hotkeyTab==='general'?`<h3>${icon(label==='Navigation'?'compass':'panels-top-left')}${label}</h3>`:''}<div class="settings-hotkey-list">${ids.map(id=>{const b=k.bindings.find(b=>b.id===id);return `<div class="settings-hotkey-row ${k.isEnabled(id)?'':'is-disabled'}"><label class="settings-hotkey-label" for="settings-key-${id}"><input id="settings-key-${id}" type="checkbox" data-settings-enable-key="${id}" ${k.isEnabled(id)?'checked':''}><span>${names[id]}${descriptions[id]?`<small>${descriptions[id]}</small>`:''}</span></label><kbd>${k.keys(b)}</kbd></div>`}).join('')}</div></section>`).join('')}</div><p class="settings-footnote">${hotkeyTab==='trade'?'Open Buy, Sell or Orders from any page. Close the window to return to your work. Buy and Sell use your last selected stock; review is required before placing an order.':'Uncheck a shortcut to turn it off. Buttons and menus remain available.'}</p>`;
+  return `<header class="settings-content-header"><h2>${uiText('Hotkeys')}</h2><span class="settings-device">${k.isMac?'macOS':'Windows / Linux'}</span></header><div class="settings-hotkey-toolbar"><div class="settings-hotkey-tabs" role="tablist" aria-label="${uiText('Hotkey category')}">${[['general','General'],['trade','Trade']].map(([id,label])=>`<button id="settings-hotkey-${id}" role="tab" aria-selected="${hotkeyTab===id}" aria-controls="settings-hotkey-panel" tabindex="${hotkeyTab===id?0:-1}" data-settings-hotkey-tab="${id}">${uiText(label)}</button>`).join('')}</div><button class="settings-reset" data-settings-reset-hotkeys ${k.bindings.every(b=>k.isEnabled(b.id))?'disabled':''}>${uiText('Reset hotkeys')}</button></div><div id="settings-hotkey-panel" role="tabpanel" aria-labelledby="settings-hotkey-${hotkeyTab}" tabindex="0">${groups[hotkeyTab].map(([label,ids])=>`<section class="settings-hotkey-group" aria-label="${uiText(label)}">${hotkeyTab==='general'?`<h3>${icon(label==='Navigation'?'compass':'panels-top-left')}${uiText(label)}</h3>`:''}<div class="settings-hotkey-list">${ids.map(id=>{const b=k.bindings.find(b=>b.id===id);return `<div class="settings-hotkey-row ${k.isEnabled(id)?'':'is-disabled'}"><label class="settings-hotkey-label" for="settings-key-${id}"><input id="settings-key-${id}" type="checkbox" data-settings-enable-key="${id}" ${k.isEnabled(id)?'checked':''}><span>${uiText(names[id])}${descriptions[id]?`<small>${uiText(descriptions[id])}</small>`:''}</span></label><kbd>${k.keys(b)}</kbd></div>`}).join('')}</div></section>`).join('')}</div><p class="settings-footnote">${hotkeyTab==='trade'?'Open Buy, Sell or Orders from any page. Close the window to return to your work. Buy and Sell use your last selected stock; review is required before placing an order.':'Uncheck a shortcut to turn it off. Buttons and menus remain available.'}</p>`;
  }
  function appearance(){
-  return `<header class="settings-content-header"><h2>Appearance</h2></header><section class="settings-preference-group"><h3>Color theme</h3><p>Choose how MAPS looks on this device.</p><div class="login-theme settings-theme-switch" role="group" aria-label="Color theme">${[['dark','moon','Dark'],['light','sun','Light']].map(([id,image,label])=>`<button type="button" data-settings-theme="${id}" aria-pressed="${state.theme===id}" aria-label="${label}" title="${label}">${icon(image)}</button>`).join('')}</div></section>`;
+  return `<header class="settings-content-header"><h2>${uiText('Appearance')}</h2></header><section class="settings-preference-group"><h3>${uiText('Color theme')}</h3><p>${uiText('Choose how MAPS looks on this device.')}</p><div class="login-theme settings-theme-switch" role="group" aria-label="Color theme">${[['dark','moon','Dark'],['light','sun','Light']].map(([id,image,label])=>`<button type="button" data-settings-theme="${id}" aria-pressed="${state.theme===id}" aria-label="${uiText(label)}" title="${uiText(label)}">${icon(image)}</button>`).join('')}</div></section>`;
+ }
+ function language(){
+  return `<header class="settings-content-header"><h2>${uiText('Language')}</h2></header>
+   <section class="settings-preference-group"><p>${uiText('Choose the display language for MAPS.')}</p>
+   <div class="hub-chips" role="group" aria-label="${uiText('Language')}">${[['id','Bahasa Indonesia'],['en','English']].map(([id,label])=>`<button type="button" class="chip" data-settings-language="${id}" lang="${id}" aria-pressed="${state.language===id}">${uiText(label)}</button>`).join('')}</div></section>`;
  }
  function sideMenu(){
   const order=state.sideMenuOrder;
@@ -20,27 +25,27 @@
    const [glyph,label]=sideMenuPages.get(id);
    return `<li class="settings-menu-row" data-settings-menu-row="${id}">
     <span class="settings-menu-position" aria-hidden="true">${index+1}</span>
-    <span class="settings-menu-label">${icon(glyph)}<span>${label}</span>${index===0?'<span class="settings-menu-home">Home page</span>':''}</span>
-    <button type="button" class="icon-btn settings-menu-grip" data-settings-menu-grip="${id}" aria-label="Reorder ${label}, position ${index+1} of ${order.length}" aria-keyshortcuts="ArrowUp ArrowDown" title="Drag to reorder">${icon('menu')}</button>
+    <span class="settings-menu-label">${icon(glyph)}<span>${label}</span>${index===0?`<span class="settings-menu-home">${uiText('Home page')}</span>`:''}</span>
+    <button type="button" class="icon-btn settings-menu-grip" data-settings-menu-grip="${id}" aria-label="Reorder ${uiText(label)}, position ${index+1} of ${order.length}" aria-keyshortcuts="ArrowUp ArrowDown" title="Drag to reorder">${icon('menu')}</button>
    </li>`;
   }).join('');
-  return `<header class="settings-content-header"><h2>Side menu</h2></header>
-   <div class="settings-menu-header"><h3 id="settings-menu-order">Menu order</h3><button type="button" class="settings-reset" data-settings-reset-menu ${isDefault?'disabled':''}>Reset order</button></div>
+  return `<header class="settings-content-header"><h2>${uiText('Side menu')}</h2></header>
+   <div class="settings-menu-header"><h3 id="settings-menu-order">${uiText('Menu order')}</h3><button type="button" class="settings-reset" data-settings-reset-menu ${isDefault?'disabled':''}>${uiText('Reset order')}</button></div>
    <ol class="settings-menu-list" role="list" aria-labelledby="settings-menu-order">${rows}</ol>`;
  }
  function workspace(){
-  return `<header class="settings-content-header"><h2>Workspace</h2></header><div class="settings-preference-row"><div><h3>Workspace layout</h3><p>Open a template or a saved workspace.</p></div><button class="btn" data-action="layout">Browse workspaces</button></div><div class="settings-preference-row"><div><h3>Price alerts</h3><p>Manage your saved stock alerts.</p></div><button class="btn" data-action="alerts">Manage alerts</button></div>`;
+  return `<header class="settings-content-header"><h2>${uiText('Workspace')}</h2></header><div class="settings-preference-row"><div><h3>${uiText('Workspace layout')}</h3><p>${uiText('Open a template or a saved workspace.')}</p></div><button class="btn" data-action="layout">${uiText('Browse workspaces')}</button></div><div class="settings-preference-row"><div><h3>${uiText('Price alerts')}</h3><p>${uiText('Manage your saved stock alerts.')}</p></div><button class="btn" data-action="alerts">${uiText('Manage alerts')}</button></div>`;
  }
  function help(){
-  return `<header class="settings-content-header"><h2>Help & data</h2></header><div class="settings-preference-row"><div><h3>Learning Center</h3><p>Guides for workspaces, trading and tools.</p></div><button class="btn" data-action="docs">Open Learning Center</button></div><div class="settings-preference-row"><div><h3>Market data</h3><p>${marketDataState.mode==='universe'?'StockAnalysis.com · '+marketDataState.quoteCount+' stocks':marketDataState.mode==='snapshot'?'Yahoo Finance · dated snapshot':'Demo data'}</p></div><button class="btn" data-action="market-data">View source</button></div><div class="settings-preference-row settings-reset-account"><div><h3>Reset sample account</h3><p>Restore sample orders, holdings and cash.</p></div><button class="btn" data-action="reset-demo">Reset account</button></div>`;
+  return `<header class="settings-content-header"><h2>${uiText('Help & data')}</h2></header><div class="settings-preference-row"><div><h3>${uiText('Learning Center')}</h3><p>${uiText('Guides for workspaces, trading and tools.')}</p></div><button class="btn" data-action="docs">${uiText('Open Learning Center')}</button></div><div class="settings-preference-row"><div><h3>${uiText('Market data')}</h3><p>${marketDataState.mode==='universe'?'StockAnalysis.com · '+marketDataState.quoteCount+' stocks':marketDataState.mode==='snapshot'?'Yahoo Finance · dated snapshot':'Demo data'}</p></div><button class="btn" data-action="market-data">${uiText('View source')}</button></div><div class="settings-preference-row settings-reset-account"><div><h3>${uiText('Reset sample account')}</h3><p>${uiText('Restore sample orders, holdings and cash.')}</p></div><button class="btn" data-action="reset-demo">${uiText('Reset account')}</button></div>`;
  }
  function page(){
-  const content={hotkeys,appearance,'side-menu':sideMenu,workspace,help};
-  return `<div class="settings-frame"><aside class="settings-sidebar"><h1>Settings</h1><nav aria-label="Settings categories">${categories.map(([id,image,label])=>`<button data-settings-section="${id}" ${section===id?'aria-current="page"':''}>${icon(image)}<span>${label}</span></button>`).join('')}</nav></aside><section class="settings-content" aria-label="${categories.find(c=>c[0]===section)[2]}">${content[section]()}</section></div>`;
+  const content={hotkeys,appearance,language,'side-menu':sideMenu,workspace,help};
+  return `<div class="settings-frame"><aside class="settings-sidebar"><h1>${uiText('Settings')}</h1><nav aria-label="${uiText('Settings categories')}">${categories.map(([id,image,label])=>`<button data-settings-section="${id}" ${section===id?'aria-current="page"':''}>${icon(image)}<span>${uiText(label)}</span></button>`).join('')}</nav></aside><section class="settings-content" aria-label="${uiText(categories.find(c=>c[0]===section)[2])}">${content[section]()}</section></div>`;
  }
  function open(){
   window.MAPSStockPicker?.close();
-  modal('Settings',page(),'',true);
+  modal(uiText('Settings'),page(),'',true);
   overlay.querySelector('.modal').classList.add('settings-dialog');
   overlay.querySelector('[data-settings-section="'+section+'"]')?.focus({preventScroll:true});
   syncTrigger();
@@ -173,6 +178,14 @@
   if(e.target.closest('[data-settings-reset-hotkeys]')){keyboard().reset();redraw('[data-settings-hotkey-tab="'+hotkeyTab+'"]');return}
   const resetMenu=e.target.closest('[data-settings-reset-menu]');
   if(resetMenu&&!resetMenu.disabled){updateMenuOrder([...defaultSideMenuOrder],'[data-settings-menu-grip]');return}
+  const languageChoice=e.target.closest('[data-settings-language]');
+  if(languageChoice){
+   state.language=languageChoice.dataset.settingsLanguage;
+   persist();render();
+   overlay.querySelector('#modal-title').textContent=uiText('Settings');
+   window.lastFocus=app.querySelector('[data-page="settings"]');
+   redraw(`[data-settings-language="${state.language}"]`);return;
+  }
   const theme=e.target.closest('[data-settings-theme]');
   if(theme){state.theme=theme.dataset.settingsTheme;persist();render();window.lastFocus=app.querySelector('[data-page="settings"]');redraw(`[data-settings-theme="${state.theme}"]`)}
  });

@@ -146,12 +146,12 @@
       ? `<div class="table-wrap"><table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Net Amount</th><th>Qty</th><th>Price</th><th>Date</th></tr></thead>${[...groups].map(([month, trades]) =>
         `<tbody><tr class="pf-month"><th scope="rowgroup" colspan="5">${month}</th></tr>${trades.map(x => `<tr><td>${tradeButton(x)}</td><td>${tradeAmount(x)}</td><td>${fmt(x.qty)} lot</td><td>${fmtTradePrice(x.price)}</td><td>${historyDate(x.date)}</td></tr>`).join('')}</tbody>`).join('')}</table></div>`
       : H.empty('No transactions', 'Change the symbol or period.');
-    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">History</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
+    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">${uiText('History')}</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
   }
 
   function recentExecutions(limit) {
     const rows = historyTrades().slice(0, limit);
-    return `<section class="panel pf-recent"><div class="panel-header"><h2>Recent executions</h2>${icon('history')}</div>${rows.map(x =>
+    return `<section class="panel pf-recent"><div class="panel-header"><h2>${uiText('Recent executions')}</h2>${icon('history')}</div>${rows.map(x =>
       `<div class="activity-row"><div class="grow">${tradeButton(x)}<small>${historyDate(x.date)} · ${fmt(x.qty)} lot at ${fmtTradePrice(x.price)}</small></div><strong>${tradeAmount(x)}</strong></div>`).join('') || H.empty('No transactions', '')}</section>`;
   }
 
