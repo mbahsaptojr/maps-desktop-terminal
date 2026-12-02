@@ -11,9 +11,8 @@
 (() => {
   const H = window.MAPSHub;
   const { compact, signedPct, tone, rng, dateFmt, seg, select, lineChart } = H;
-  const v = H.view('pf', { range: '3M', equityMode: 'Daily', equityPeriod: 'Last 1 Month', alloc: 'Stocks', openSector: '', tradePeriod: 'Month to Date', rank: 'Top Gainer (Rp)', histMode: 'All', histPeriod: 'Last 3 Months', histQuery: '' });
+  const v = H.view('pf', { range: '3M', equityMode: 'Daily', equityPeriod: 'Last 1 Month', alloc: 'Stocks', openSector: '', tradePeriod: 'Month to Date', rank: 'Top Gainer (Rp)', histPeriod: 'Last 3 Months', histQuery: '' });
   v.$onChange = prop => { if (prop === 'equityMode') v.equityPeriod = v.equityMode === 'Daily' ? 'Last 1 Month' : 'Last 1 Year'; };
-  let realizedFilter = new Set(['Stock Realized Gain', 'Stock Dividend', 'Bond Realized Gain', 'Bond Coupon']);
   const FEE = { buyBroker: 0.0011, buyExchange: 0.0004, sellBroker: 0.0011, sellExchange: 0.0004, sellTax: 0.001 };
 
   // ---------- demo ledger ----------
@@ -116,24 +115,54 @@
       </section>`;
   }
 
-  // ---------- History: All / Realized ----------
+  const historyDate = (date, options = { day: '2-digit', month: 'short', year: 'numeric' }) =>
+    dateFmt(date, { ...options, timeZone: 'Asia/Jakarta' });
+  function historyTrades() {
+    const sample = ledger().flatMap((x, i) => ['Buy', 'Sell'].includes(x.type) ? [{ ...x, id: 'sample-' + i }] : []);
+    const executions = state.executions.flatMap(e => {
+      const date = new Date(e.time);
+      if (!['Buy', 'Sell'].includes(e.side) || !Number.isFinite(+date)) return [];
+      const gross = e.price * e.lot * 100;
+      const amount = e.side === 'Buy' ? -gross - e.fee : gross - e.fee;
+      return [{ id: e.id, type: e.side, code: e.code, date, qty: e.lot, price: e.price, amount }];
+    });
+    return [...executions, ...sample].sort((a, b) => b.date - a.date);
+  }
+  const tradeTone = x => x.type === 'Buy' ? 'up' : 'down';
+  const tradeAmount = x => money(Math.round(Math.abs(x.amount)));
+  const tradeButton = x => `<button class="link-btn ${tradeTone(x)}" data-pf-trade="${esc(x.id)}" aria-label="View ${x.type} ${esc(x.code)} transaction on ${historyDate(x.date)}">${x.type} ${esc(x.code)}</button>`;
+
   function history() {
     const from = since(v.histPeriod), q = v.histQuery.trim().toUpperCase();
-    let rows = ledger().filter(x => x.date >= from && (!q || (x.code || '').includes(q)));
-    const modeTabs = seg('pf.histMode', ['All', 'Realized'], v.histMode, 'aria-label="History view"');
-    const tools = `<div class="hub-row pf-hist-tools">${modeTabs}<label class="pf-search">${icon('search')}<input id="pf-hist-q" type="search" placeholder="Search Symbol" value="${esc(v.histQuery)}" aria-label="Search symbol"></label>${select('pf.histPeriod', ['Last 1 Month', 'Last 3 Months', 'Last 6 Months', 'Last 1 Year', 'All Time'], v.histPeriod, 'Period')}${v.histMode === 'Realized' ? `<button class="btn small" data-pf-realized-filter>${icon('sliders-horizontal')}Filter <span class="tag">${realizedFilter.size}</span></button>` : ''}</div>`;
-    const month = d => dateFmt(d, { month: 'long', year: 'numeric' });
-    const grouped = list => { const m = new Map(); list.forEach(x => { const k = month(x.date); (m.get(k) || m.set(k, []).get(k)).push(x); }); return [...m.entries()]; };
-    let body;
-    if (v.histMode === 'All') {
-      body = rows.length ? grouped(rows).map(([k, list]) => `<tbody><tr class="pf-month"><th colspan="5">${k}</th></tr>${list.map(x => `<tr><td><span class="${x.type === 'Buy' ? 'up' : x.type === 'Sell' ? 'down' : ''}">${x.type}</span>${x.code ? ` <button class="link-btn" data-hub-stock="${x.code}">${x.code}</button>` : ''}</td><td class="${tone(x.amount)}">${H.signed(Math.round(x.amount), 0)}</td><td>${x.qty === null ? '—' : fmt(x.qty) + ' lot'}</td><td>${x.price === null ? '—' : fmt(x.price)}</td><td>${dateFmt(x.date)}</td></tr>`).join('')}</tbody>`).join('') : '';
-      body = body ? `<table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Net Amount</th><th>Qty</th><th>Price</th><th>Date</th></tr></thead>${body}</table>` : H.empty('No history', 'Change the symbol or period.');
-    } else {
-      rows = rows.filter(x => x.kind && realizedFilter.has(x.kind));
-      const total = rows.reduce((t, x) => t + x.realized, 0);
-      body = `<div class="pf-realized-head"><span>Total Realized Gain</span><strong class="${tone(total)}">${H.signed(Math.round(total), 0)}</strong><button class="link-btn" data-pf-go-perf>View Performance ${icon('chevron-right')}</button></div>` + (rows.length ? `<table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Realized P&L</th><th>Date</th></tr></thead>${grouped(rows).map(([k, list]) => { const sub = list.reduce((t, x) => t + x.realized, 0); return `<tbody><tr class="pf-month"><th colspan="2">${k}</th><th class="${tone(sub)}">${H.signed(Math.round(sub), 0)}</th></tr>${list.map(x => `<tr><td>${x.type} <button class="link-btn" data-hub-stock="${H.stockBy(x.code) ? x.code : ''}">${x.code}</button></td><td class="${tone(x.realized)}">${H.signed(Math.round(x.realized), 0)}${x.realizedPct === null ? '' : `<small> ${signedPct(x.realizedPct)}</small>`}</td><td>${dateFmt(x.date)}</td></tr>`).join('')}</tbody>`; }).join('')}</table>` : H.empty('No realized results', 'Adjust the filter or period.'));
+    const rows = historyTrades().filter(x => x.date >= from && x.code.includes(q));
+    const tools = `<div class="hub-row pf-hist-tools"><label class="pf-search">${icon('search')}<input id="pf-hist-q" type="search" placeholder="Search Symbol" value="${esc(v.histQuery)}" aria-label="Search symbol"></label>${select('pf.histPeriod', ['Last 1 Month', 'Last 3 Months', 'Last 6 Months', 'Last 1 Year', 'All Time'], v.histPeriod, 'Period')}</div>`;
+    const groups = new Map();
+    for (const trade of rows) {
+      const month = historyDate(trade.date, { month: 'short', year: 'numeric' });
+      if (!groups.has(month)) groups.set(month, []);
+      groups.get(month).push(trade);
     }
+    const body = rows.length
+      ? `<div class="table-wrap"><table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Net Amount</th><th>Qty</th><th>Price</th><th>Date</th></tr></thead>${[...groups].map(([month, trades]) =>
+        `<tbody><tr class="pf-month"><th scope="rowgroup" colspan="5">${month}</th></tr>${trades.map(x => `<tr><td>${tradeButton(x)}</td><td>${tradeAmount(x)}</td><td>${fmt(x.qty)} lot</td><td>${fmtTradePrice(x.price)}</td><td>${historyDate(x.date)}</td></tr>`).join('')}</tbody>`).join('')}</table></div>`
+      : H.empty('No transactions', 'Change the symbol or period.');
     return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">History</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
+  }
+
+  function recentExecutions(limit) {
+    const rows = historyTrades().slice(0, limit);
+    return `<section class="panel pf-recent"><div class="panel-header"><h2>Recent executions</h2>${icon('history')}</div>${rows.map(x =>
+      `<div class="activity-row"><div class="grow">${tradeButton(x)}<small>${historyDate(x.date)} · ${fmt(x.qty)} lot at ${fmtTradePrice(x.price)}</small></div><strong>${tradeAmount(x)}</strong></div>`).join('') || H.empty('No transactions', '')}</section>`;
+  }
+
+  function openTradeDetail(x) {
+    const s = H.stockBy(x.code);
+    const quote = s ? `<div class="order-detail-quote"><strong>${fmt(s.price)}</strong><small class="${tone(pct(s))}">${H.signed(s.price - s.prev, 0)} (${signedPct(pct(s))})</small></div>` : '';
+    const fields = [['Date', historyDate(x.date)], ['Price', fmtTradePrice(x.price)], ['Lot Done', fmt(x.qty)],
+      ['Amount', money(Math.round(x.price * x.qty * 100))], ['Net Amount', tradeAmount(x)]];
+    modal(`${x.type} ${esc(x.code)}`, `<div class="order-detail-content pf-trade-detail">
+      <div class="order-detail-stock">${s ? H.logo(s) : ''}<div class="order-detail-identity"><strong>${esc(x.code)}</strong><div class="hub-note">${esc(s?.name || '')}</div></div>${quote}</div>
+      <section>${fields.map(([label, value]) => `<div class="hub-row wl-ks"><span>${label}</span><b>${value}</b></div>`).join('')}</section></div>`);
   }
 
   // ---------- Order detail ----------
@@ -163,19 +192,11 @@
     const q = document.getElementById('pf-hist-q'); q?.focus(); q?.setSelectionRange(pos, pos);
   });
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-pf-go-perf]')) { state.portfolioTab = 'Performance'; render(); return; }
-    if (e.target.closest('[data-pf-realized-filter]')) {
-      const opts = ['Stock Realized Gain', 'Stock Dividend', 'Bond Realized Gain', 'Bond Coupon'];
-      modal('Filter realized', `<fieldset class="hub-radios"><legend>Show</legend>${opts.map(o => `<label><input type="checkbox" name="pf-rf" value="${o}" ${realizedFilter.has(o) ? 'checked' : ''}> ${o}</label>`).join('')}</fieldset>`, '<button class="btn" data-pf-rf-reset>Reset</button><button class="btn primary" data-pf-rf-apply>Apply</button>');
-      return;
-    }
-    if (e.target.closest('[data-pf-rf-reset]')) { overlay.querySelectorAll('[name=pf-rf]').forEach(c => { c.checked = true; }); return; }
-    if (e.target.closest('[data-pf-rf-apply]')) {
-      const picked = [...overlay.querySelectorAll('[name=pf-rf]:checked')].map(c => c.value);
-      if (!picked.length) { toast('Choose at least one result type.'); return; }
-      realizedFilter = new Set(picked); closeModal(); H.rerender();
-    }
+    const button = e.target.closest('[data-pf-trade]');
+    if (!button) return;
+    const trade = historyTrades().find(x => x.id === button.dataset.pfTrade);
+    if (trade) openTradeDetail(trade);
   });
 
-  window.MAPSPerformance = { performance, history, orderDetailBody, ledger };
+  window.MAPSPerformance = { performance, history, recentExecutions, orderDetailBody, ledger };
 })();

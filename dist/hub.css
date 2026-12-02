@@ -272,12 +272,17 @@
 .pf-gauge small{display:block;color:var(--secondary);font-size:10px;margin-top:-6px}
 .pf-wl{justify-content:center;gap:12px;font-size:11px}
 .pf-history{margin-top:12px}
-.pf-hist-tools{flex-wrap:wrap;margin-bottom:8px}
+.pf-hist-tools{justify-content:flex-end;flex-wrap:wrap;margin-bottom:8px}
 .pf-search{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:8px}
 .pf-search svg{width:14px;height:14px;color:var(--secondary)}
 .pf-search input{border:0;background:none;color:var(--text);height:26px;width:140px;outline:none}
 .pf-hist tr.pf-month th{background:var(--subtle);text-align:left;font-size:10px;color:var(--secondary);padding:6px 13px}
-.pf-hist tr.pf-month th:last-child{text-align:right}
+.pf-hist td:not(:first-child),.pf-hist thead th:not(:first-child){text-align:right;white-space:nowrap}
+.pf-hist [data-pf-trade],.pf-recent [data-pf-trade]{padding:0;font-weight:600;text-align:left}
+.link-btn[data-pf-trade].up{color:var(--up)}
+.link-btn[data-pf-trade].down{color:var(--down)}
+.pf-recent .activity-row small{display:block}
+.pf-trade-detail section .wl-ks:last-child{font-weight:600}
 .pf-realized-head{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
 .pf-realized-head span{color:var(--secondary);font-size:11px}
 .pf-realized-head strong{font-size:16px;flex:1}
@@ -598,7 +603,6 @@
   /* Portfolio History & Performance */
   #workspace:has(.pf-wrap)>.content-page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
   #workspace:has(.pf-wrap) .page-note{display:none}
-  #workspace:has(.pf-wrap) .ma-page-head{margin-bottom:6px}
   .pf-wrap{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
   .pf-grid{flex:1;min-height:0;margin:0;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr) minmax(0,.9fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr)}
   .pf-card,.pf-trade{max-height:none;min-height:0;margin:0;display:flex;flex-direction:column}
@@ -871,9 +875,6 @@ body.app-focus #workspace{flex:1;min-height:0}
   #workspace:has(.news-page)>.news-view{flex:1;min-height:0;display:flex;flex-direction:column}
 }
 /* Portfolio asset filter: segmented control */
-.ma-asset-tabs{padding:2px;gap:2px;border-radius:8px;margin:0 0 10px;width:max-content;background:none}
-.ma-asset-tabs button{padding:4px 12px;font-size:11px;border-radius:6px}
-.ma-asset-tabs button.active{background:var(--muted);color:var(--text)}
 .page-heading{margin-top:12px}
 .news-view>.news-page{padding-top:4px}
 
@@ -1204,3 +1205,5 @@ body[data-theme=light] .mk-board-tag.leverage{color:#6350c5}body[data-theme=ligh
 :is(.wl-row,.holding-symbol) .mk-board-tag.notation{width:16px;height:16px;padding:0}
 .holding-symbol{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .holding-identity>small{display:block;color:var(--secondary);max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+.ma-asset-tabs{margin-bottom:10px}

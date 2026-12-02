@@ -664,7 +664,6 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 
 #workspace>.content-page,#workspace>:is(.hub-page,.news-view)>.content-page{padding:var(--panel-gap)}
 #workspace :is(.portfolio-layout,.portfolio-side,.ma-holdings-stack,.ba-page .ba-grid,.ba-page .ba-two,.screener-layout,.ez-layout,.cm-stream,.ch-layout,.ipo-layout){gap:var(--panel-gap)}
-#workspace .ma-portfolio .summary-item{border-radius:4px}
 
 .tape-column-options{display:flex;flex-wrap:wrap;gap:12px 18px;border:0;padding:4px 0 10px;margin:0}
 .tape-column-options legend{margin-bottom:12px}
