@@ -10,7 +10,7 @@
 
   const v = H.view('mk', {
     rtSource: null, rtPaused: false,
-    discover: 'Top Volume', movers: 'Top Gainer', special: 'Day Trade',
+    rankingScreen: '0100', listView: 'Most Searched', rankBrokerMetric: 'Value', rankBrokerCode: 'BBCA', rankBrokerStockMetric: 'Value', rankContinueDays: '10', rankContinueMarket: 'Regular', rankContinueMetric: 'Cont. Buy', rankMove: 'Gainer(%)', rankMetric: 'Volume', rankForeignSide: 'Buy', rankForeignMetric: 'Value', rankForeignMarket: 'Regular', stockList: 'Rights, Warrants & ETFs', special: 'Day Trade',
     calendar: 'Today', global: 'Index', overview: 'Sectors', actors: 'Top Broker',
     ihsgOffset: 0, brokerMarket: 'All Market', stockInvestor: 'All Investor', stockMarket: 'Regular', stockMetric: 'Net',
     insiderSource: 'All', insiderAction: 'All Action', openSector: null
@@ -219,48 +219,226 @@
     if (!rows.length) return `<div class="mk-board-empty">${empty('No ' + type + ' available', '', 'table-2')}</div>`;
     return table(['Symbol', 'Price'], rows.map(s => [discoverSymbol(s), H.changeCell(s)]), rows.map(s => s.code));
   }
-  function discover() {
-    const u = universe();
-    let body, sub = '';
-    if (['Top Volume','Top Frequency','Most Searched'].includes(v.discover)) {
-      const metric=v.discover==='Most Searched'?'searches':v.discover==='Top Frequency'?'freq':'volume';
-      const rows=u.map(r=>({...r,searches:window.MAPSStockPicker?.searchCount(r.s.code)||0})).filter(r=>metric!=='searches'||r.searches>0).sort((a,b)=>b[metric]-a[metric]).slice(0,15);
-      body = rows.length?table(['Code','Last','Value','Volume','Freq',...(metric==='searches'?['Searches']:[])],rows.map(r=>[discoverSymbol(r.s),H.changeCell(r.s),compact(r.value),compact(r.volume),compact(r.freq),...(metric==='searches'?[fmt(r.searches)]:[])]),rows.map(r=>r.s.code)):empty('No searches yet','Select a stock from search results to populate this ranking.');
-    } else if (v.discover === 'Movers') {
-      const tabs = ['Top Gainer', 'Top Loser', 'Top Value', 'Top Volume', 'Top Frequency', 'IEP/IEV', 'Foreign Transaction'];
-      sub = `<div class="hub-chips mk-category-chips" data-keep-scroll="mk-mover-tabs" role="group" aria-label="Stock Ranking">${tabs.map(t => `<button class="chip ${t === v.movers ? 'active' : ''}" data-hub-set="mk.movers" data-value="${t}" aria-pressed="${t === v.movers}">${t}</button>`).join('')}</div>`;
-      const key = { 'Top Gainer': r => r.chg, 'Top Loser': r => -r.chg, 'Top Value': r => r.value, 'Top Volume': r => r.volume, 'Top Frequency': r => r.freq }[v.movers];
-      if (v.movers === 'IEP/IEV') {
-        const rows = u.slice(0, 15);
-        body = table(['Code', 'IEP', 'IEV', 'Change (%)'], rows.map(r => { const iep = Math.round(r.s.price * (1 + rand('iep' + r.s.code, -0.02, 0.02))); return [discoverSymbol(r.s), fmt(iep), compact(rand('iev' + r.s.code, 1e4, 9e6)), `<span class="${tone(iep - r.s.prev)}">${signedPct((iep - r.s.prev) / r.s.prev * 100)}</span>`]; }), rows.map(r => r.s.code));
-      } else if (v.movers === 'Foreign Transaction') {
-        const rows=H.active().map(s=>({s,...foreignTotals(s.code)})).sort((a,b)=>b.net-a.net).slice(0,15);
-        body=table(['Code','Last','Foreign Buy','Foreign Sell','Net Foreign'],rows.map(r=>[discoverSymbol(r.s),H.changeCell(r.s),compact(r.buy),compact(r.sell),`<span class="${tone(r.net)}">${compact(r.net)}</span>`]),rows.map(r=>r.s.code));
-      } else {
-        const rows = [...u].sort((a, b) => key(b) - key(a)).slice(0, 15);
-        body = table(['Code', 'Last', 'Value', 'Volume', 'Freq'], rows.map(r => [discoverSymbol(r.s), H.changeCell(r.s), compact(r.value), compact(r.volume), compact(r.freq)]), rows.map(r => r.s.code));
-      }
-    } else if (v.discover === 'Rights, Warrants & ETFs') {
-      const rows = MAPSInstruments.quotes().map(({code})=>H.stockBy(code));
-      body = table(['Code', 'Instrument', 'Last (IDR)', 'Action'], rows.map(s=>[
-        discoverSymbol(s), MAPSInstruments.tag(s.code), fmt(s.price),
-        '<button class="btn buy small" data-action="portfolio-buy" data-code="'+s.code+'" aria-label="Buy '+s.code+'">Buy</button>'
-      ]), rows.map(s=>s.code));
-    } else if (v.discover === 'Put Warrant' || v.discover === 'Call Warrant') {
-      body = warrantList(v.discover);
-    } else if (v.discover === 'HSC') {
-      body = window.MAPSStockDetail?.hscDirectory({showSource:false}) || '';
-    } else {
-      sub = `<div class="hub-chips mk-category-chips mk-board-tabs" data-keep-scroll="mk-special-tabs" role="group" aria-label="Special board category">${SPECIAL.map(t => `<button class="chip ${t === v.special ? 'active' : ''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t === v.special}">${t}</button>`).join('')}</div>`;
-      const rows = specialMembers(v.special);
-      body = rows.length
-        ? table(['Code', 'Last', 'Value', 'Lot', 'Freq'], rows.map(s => [
-          discoverSymbol(s, specialTags(s, v.special)), H.changeCell(s), compact(valueOf(s)), compact(volumeOf(s) / 100), compact(freqOf(s))
-        ]), rows.map(s => s.code))
-        : `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','', 'table-2')}</div>`;
-    }
-    return panel('discover', 'Stocks & Rankings', tabRow('discover', ['Top Volume', 'Top Frequency', 'Most Searched', 'Movers', 'Papan Khusus', 'HSC', 'Rights, Warrants & ETFs', 'Put Warrant', 'Call Warrant'], v.discover, {Movers:'Ranking','Papan Khusus':'Board and Stock Type'}), sub + body);
+  const moveModes = ['Gainer(%)','Loser(%)','Gainer','Loser','UnChange'];
+  const activityModes = ['Volume','Value','Freq'];
+  const stockLists = ['HSC','Rights, Warrants & ETFs','Put Warrant','Call Warrant','IEP/IEV'];
+  function rankingRows() {
+    const read = (s, raw, display) => {
+      if (Object.hasOwn(s,raw)) return s[raw];
+      const value = magnitude(s[display]);
+      return Number.isFinite(value) ? value : null;
+    };
+    return stocks.map(s=>{
+      const shares = read(s,'volumeRaw','volume');
+      return {s, delta:s.price-s.prev, percent:pct(s), shares,
+        value:read(s,'valueRaw','value'), frequency:shares===0?0:Number.isFinite(s.frequencyRaw)?s.frequencyRaw:shares>0?freqOf(s):null};
+    });
   }
+
+  function stockCodeCell(s) {
+    return `<button class="mk-ranking-code link-btn" data-hub-stock="${esc(s.code)}" aria-label="Open ${esc(s.code)} details" title="${esc(s.name)}">${logo(s)}<strong>${esc(s.code)}</strong></button>`;
+  }
+
+  function rankChange(row) {
+    const {delta,percent} = row;
+    return `<span class="mk-ranking-change ${tone(delta)}"><span aria-hidden="true">${delta>0?'▲':delta<0?'▼':''}</span><span>${H.signed(delta,0)}</span><span>${signedPct(percent)}</span></span>`;
+  }
+
+  function rankingTable(headers,rows,codes,kind='stocks') {
+    return `<div class="mk-ranking-scroll" data-ranking-grid="${kind}" tabindex="0" role="region" aria-label="${uiText('Ranking table')}">${table(headers,rows,codes)}</div>`;
+  }
+
+  function rankChips(key,label,options,active,labels={}) {
+    return `<div class="hub-chips mk-category-chips" data-keep-scroll="mk-${key}-chips" role="group" aria-label="${uiText(label)}">${options.map(option=>`<button class="chip ${option===active?'active':''}" data-hub-set="mk.${key}" data-value="${option}" aria-pressed="${option===active}">${uiText(labels[option]||option)}</button>`).join('')}</div>`;
+  }
+
+  function stockRanking(code) {
+    const activity=code==='0102';
+    const noTransaction=code==='0101';
+    const controls=noTransaction?'':activity?
+      rankChips('rankMetric','Rank by',activityModes,v.rankMetric,{Volume:'Top Volume',Value:'Top Value',Freq:'Top Frequency'}):
+      rankChips('rankMove','Rank by',moveModes,v.rankMove,{'Gainer(%)':'Top Gainer','Loser(%)':'Top Loser',Gainer:'Gainer (Rp)',Loser:'Loser (Rp)'});
+    const selected=rankingRows();
+    let rows;
+    if(noTransaction) rows=selected.filter(row=>row.shares===0).sort((a,b)=>a.s.code.localeCompare(b.s.code));
+    else if(activity){
+      const key={Volume:'shares', Value:'value', Freq:'frequency'}[v.rankMetric];
+      rows=selected.filter(row=>Number.isFinite(row[key])&&row[key]>0).sort((a,b)=>b[key]-a[key]||a.s.code.localeCompare(b.s.code));
+    }else{
+      const loser=v.rankMove.startsWith('Loser');
+      const flat=v.rankMove==='UnChange';
+      const key=v.rankMove.includes('%')?'percent':'delta';
+      rows=selected.filter(row=>flat?row.delta===0:loser?row.delta<0:row.delta>0)
+        .sort((a,b)=>(flat?0:loser?a[key]-b[key]:b[key]-a[key])||a.s.code.localeCompare(b.s.code));
+    }
+    rows=rows.slice(0,50);
+    const grid=rows.length?table(
+      ['Code','Last','Value','Volume','<abbr title="Frequency is sampled when unavailable">Freq</abbr>'],
+      rows.map(row=>[discoverSymbol(row.s),H.changeCell(row.s),compact(row.value),compact(row.shares),compact(row.frequency)]),
+      rows.map(row=>row.s.code)):
+      empty(noTransaction?'No stocks with reported zero volume':'No stocks match these filters');
+    return controls+grid;
+  }
+
+  function stockForeignRanking() {
+    const controls=rankChips('rankForeignSide','Transaction side',['Buy','Sell'],v.rankForeignSide)+
+      rankChips('rankForeignMetric','Rank by',['Volume','Value'],v.rankForeignMetric)+
+      select('mk.rankForeignMarket',H.MARKETS,v.rankForeignMarket,'Market',orderMarketLabel);
+    const byVolume=v.rankForeignMetric==='Volume';
+    const days=H.periodRange('Latest').days;
+    const rows=H.active().map(s=>{
+      let buy=0,sell=0;
+      for(const broker of H.brokers){
+        const activity=H.aggregate(broker.code,s.code,days,{investor:'Foreign',market:v.rankForeignMarket});
+        buy+=byVolume?activity.bLot:activity.bVal;
+        sell+=byVolume?activity.sLot:activity.sVal;
+      }
+      return {s,buy,sell,net:buy-sell,delta:s.price-s.prev,percent:pct(s)};
+    }).filter(row=>row.buy||row.sell);
+    rows.sort((a,b)=>v.rankForeignSide==='Buy'?b.net-a.net:a.net-b.net);
+    const visible=rows.slice(0,50);
+    const amount=value=>fmt(byVolume?value:value/1000);
+    return `${controls}<p class="mk-ranking-note">${uiText('Latest session · Sample transactions')} · ${uiText(byVolume?'Lots':'IDR thousands')}</p>${visible.length?rankingTable(
+      ['Code','Last','Change (%)','Frg Buy','Frg Sell','Net Buy'],
+      visible.map(row=>[stockCodeCell(row.s),fmt(row.s.price),rankChange(row),amount(row.buy),amount(row.sell),`<span class="${tone(row.net)}">${amount(row.net)}</span>`]),
+      visible.map(row=>row.s.code),'foreign'):empty('No matching foreign transactions')}`;
+  }
+
+  const rankingMenu = [
+    ['0100','Stock Gainer/Loser'], ['0101','Stock No Transaction'],
+    ['0102','Stock Freq/Volume/Value'], ['0103','Market Capitalization 200'],
+    ['0130','Broker Freq/Volume/Value'], ['0133','Broker Freq/Volume/Value by Stock'],
+    ['0141','Foreign Transaction'], ['0142','Foreign Continue Transaction']
+  ];
+  const brokerRankMetrics = ['Freq','Volume','Value'];
+
+  function marketCapRanking() {
+    const rows=stocks.filter(s=>s.marketCapRaw>0)
+      .sort((a,b)=>b.marketCapRaw-a.marketCapRaw||a.code.localeCompare(b.code)).slice(0,200);
+    return `<p class="mk-ranking-note">${uiText('Snapshot · Ranked by market capitalization')}</p>${rankingTable(
+      ['No.','Code','Last','Change (%)','Market Cap (IDR)'],
+      rows.map((s,i)=>[i+1,stockCodeCell(s),fmt(s.price),rankChange({delta:s.price-s.prev,percent:pct(s)}),fmt(s.marketCapRaw)]),
+      rows.map(s=>s.code),'cap')}`;
+  }
+
+  function brokerRanking(byStock=false) {
+    const day=H.periodRange('Latest').days;
+    const metric=byStock?v.rankBrokerStockMetric:v.rankBrokerMetric;
+    const controls=rankChips(byStock?'rankBrokerStockMetric':'rankBrokerMetric','Rank by',brokerRankMetrics,metric)+
+      (byStock?select('mk.rankBrokerCode',stocks.map(s=>s.code).sort(),v.rankBrokerCode,'Code'):'');
+    const symbols=byStock?[v.rankBrokerCode]:H.active().map(s=>s.code);
+    const rows=H.brokers.map(broker=>{
+      const row={broker,bFreq:0,sFreq:0,bLot:0,sLot:0,bVal:0,sVal:0};
+      for(const code of symbols){
+        const value=H.aggregate(broker.code,code,day,{});
+        for(const key of ['bFreq','sFreq','bLot','sLot','bVal','sVal'])row[key]+=value[key];
+      }
+      return row;
+    });
+    const basis={Freq:'Freq',Volume:'Lot',Value:'Val'}[metric];
+    const codeCell=({broker})=>`<button class="link-btn" data-mk-broker="${esc(broker.code)}" title="${esc(broker.name)}">${esc(broker.code)}</button>`;
+    const thousand=value=>fmt(value/1000);
+    const note=`<p class="mk-ranking-note">${uiText('Latest session · Sample transactions')}</p>`;
+    if(byStock){
+      const columns=side=>{
+        const ranked=rows.filter(row=>row[side+basis]>0).sort((a,b)=>b[side+basis]-a[side+basis]||a.broker.code.localeCompare(b.broker.code));
+        return rankingTable(['No.',side==='b'?'Buyer':'Seller','Freq','Volume','Value(T)'],
+          ranked.map((row,i)=>[i+1,codeCell(row),fmt(row[side+'Freq']),fmt(row[side+'Lot']),thousand(row[side+'Val'])]),[],'broker-side');
+      };
+      const stock=H.stockBy(v.rankBrokerCode);
+      return `${controls}${note}<div class="mk-ranking-stock">${stockCodeCell(stock)}<span>${esc(stock.name)}</span><strong>${fmt(stock.price)}</strong></div><div class="mk-broker-rank-split">${columns('b')}${columns('s')}</div>`;
+    }
+    rows.sort((a,b)=>b['b'+basis]+b['s'+basis]-a['b'+basis]-a['s'+basis]||a.broker.code.localeCompare(b.broker.code));
+    return controls+note+rankingTable(['No.','BK','Freq','Total Volume','Total Value(T)','Buy Vol','Buy Val(T)','Offer Vol','Offer Val(T)'],
+      rows.map((row,i)=>[i+1,codeCell(row),fmt(row.bFreq+row.sFreq),fmt(row.bLot+row.sLot),thousand(row.bVal+row.sVal),
+        fmt(row.bLot),thousand(row.bVal),fmt(row.sLot),thousand(row.sVal)]),[],'broker');
+  }
+
+  function foreignContinueRanking() {
+    const days=H.tradingDays(Number(v.rankContinueDays));
+    const metrics=['Cont. Buy','Cont. Sell','Tot. Buy','Tot. Sell'];
+    const controls=rankChips('rankContinueMetric','Rank by',metrics,v.rankContinueMetric)+
+      select('mk.rankContinueMarket',H.MARKETS,v.rankContinueMarket,'Market',orderMarketLabel)+
+      select('mk.rankContinueDays',['5','10','20'],v.rankContinueDays,'Trading Days');
+    const rows=H.active(100).map(s=>{
+      let current=0,totalBuy=0,totalSell=0,netLots=0,netValue=0;
+      for(const day of days){
+        let dailyNet=0,dailyLots=0;
+        for(const broker of H.brokers){
+          const t=H.cell(broker.code,s.code,day,{investor:'Foreign',market:v.rankContinueMarket});
+          if(t){dailyNet+=t.bVal-t.sVal;dailyLots+=t.bLot-t.sLot}
+        }
+        netValue+=dailyNet;netLots+=dailyLots;
+        if(dailyNet>0){totalBuy++;current=Math.max(0,current)+1}
+        else if(dailyNet<0){totalSell++;current=Math.min(0,current)-1}
+        else current=0;
+      }
+      return {s,netLots,netValue,totalBuy,totalSell,contBuy:Math.max(0,current),contSell:Math.max(0,-current)};
+    });
+    const key={'Cont. Buy':'contBuy','Cont. Sell':'contSell','Tot. Buy':'totalBuy','Tot. Sell':'totalSell'}[v.rankContinueMetric];
+    rows.sort((a,b)=>b[key]-a[key]||Math.abs(b.netValue)-Math.abs(a.netValue));
+    const visible=rows.slice(0,50);
+    return controls+`<p class="mk-ranking-note">${uiText('Sample transactions · C = current streak, T = total days')}</p>`+rankingTable(
+      ['Code','Last','Change (%)','C Buy','C Sell','T Buy','T Sell','Net Vol','Net Val(T)'],
+      visible.map(({s,contBuy,contSell,totalBuy,totalSell,netLots,netValue})=>[
+        stockCodeCell(s),fmt(s.price),rankChange({delta:s.price-s.prev,percent:pct(s)}),
+        contBuy,contSell,totalBuy,totalSell,fmt(netLots),fmt(netValue/1000)]),visible.map(row=>row.s.code),'foreign');
+  }
+
+  function discover() {
+    const code=v.rankingScreen;
+    let content;
+    switch(code){
+      case '0101':
+      case '0102': content=stockRanking(code);break;
+      case '0103': content=marketCapRanking();break;
+      case '0130': content=brokerRanking();break;
+      case '0133': content=brokerRanking(true);break;
+      case '0141': content=stockForeignRanking();break;
+      case '0142': content=foreignContinueRanking();break;
+      default: content=stockRanking('0100');
+    }
+    const tabs=tabRow('rankingScreen',rankingMenu.map(([id])=>id),code,Object.fromEntries(rankingMenu))
+      .replace('role="tablist"','role="tablist" aria-label="Ranking tabs" data-keep-scroll="mk-ranking-tabs"');
+    return panel('discover','Ranking',tabs,content);
+  }
+
+  function stockListsPanel() {
+    let body;
+    if (v.listView==='Most Searched') {
+      const rows=stocks.map(s=>({s,searches:window.MAPSStockPicker?.searchCount(s.code)||0})).filter(row=>row.searches>0)
+        .sort((a,b)=>b.searches-a.searches||a.s.code.localeCompare(b.s.code)).slice(0,15);
+      body=rows.length?table(['Code','Last','Change (%)','Searches'],rows.map(({s,searches})=>
+        [discoverSymbol(s),fmt(s.price),rankChange({delta:s.price-s.prev,percent:pct(s)}),fmt(searches)]),rows.map(row=>row.s.code)):
+        empty('No searches yet','Select a stock from search results to populate this ranking.');
+    } else if (v.listView==='Other Lists') {
+      const list=v.stockList;
+      const picker=select('mk.stockList',stockLists,list,'Stock list',uiText);
+      let content;
+      if(list==='Rights, Warrants & ETFs'){
+        const rows=MAPSInstruments.quotes().map(({code})=>H.stockBy(code)).filter(Boolean);
+        content=table(['Code','Instrument','Last (IDR)','Action'],rows.map(s=>[discoverSymbol(s),MAPSInstruments.tag(s.code),fmt(s.price),
+          `<button class="btn buy small" data-action="portfolio-buy" data-code="${esc(s.code)}" aria-label="Buy ${esc(s.code)}">Buy</button>`]),rows.map(s=>s.code));
+      }else if(list==='HSC') content=window.MAPSStockDetail?.hscDirectory({showSource:false})||'';
+      else if(list==='IEP/IEV'){
+        const rows=stocks.slice(0,15);
+        content=table(['Code','IEP','IEV','Change (%)'],rows.map(s=>{
+          const iep=Math.round(s.price*(1+rand('iep'+s.code,-.02,.02)));
+          return [discoverSymbol(s),fmt(iep),compact(rand('iev'+s.code,1e4,9e6)),`<span class="${tone(iep-s.prev)}">${signedPct((iep/s.prev-1)*100)}</span>`];
+        }),rows.map(s=>s.code));
+      }else content=warrantList(list);
+      body=`<div class="mk-ranking-controls">${picker}</div>${content}`;
+    } else {
+      const sub=`<div class="hub-chips mk-category-chips mk-board-tabs" data-keep-scroll="mk-special-tabs" role="group" aria-label="Special board category">${SPECIAL.map(t=>`<button class="chip ${t===v.special?'active':''}" data-hub-set="mk.special" data-value="${t}" aria-pressed="${t===v.special}">${uiText(t)}</button>`).join('')}</div>`;
+      const rows=specialMembers(v.special);
+      body=sub+(rows.length?table(['Code','Last','Value','Lot','Freq'],rows.map(s=>
+        [discoverSymbol(s,specialTags(s,v.special)),H.changeCell(s),compact(valueOf(s)),compact(volumeOf(s)/100),compact(freqOf(s))]),rows.map(s=>s.code)):
+        `<div class="mk-board-empty">${empty('No '+v.special+' stocks to display','','table-2')}</div>`);
+    }
+    const tabs=tabRow('listView',['Most Searched','Papan Khusus','Other Lists'],v.listView,{'Papan Khusus':'Board and Stock Type'});
+    return panel('stock-lists','Stock Lists',tabs,body);
+  }
+
   function table(head, rows, codes = []) {
     return `<table class="data hub-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${codes[i] ? `data-hub-row="${codes[i]}"` : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
@@ -641,7 +819,8 @@
   const asWidget = fn => () => { panel.widget = true; try { return `<div class="hub-widget">${fn()}</div>`; } finally { panel.widget = false; } };
   window.MAPSWidgets?.register([
     { id: 'ihsg', name: 'IHSG', category: 'Market', icon: 'chart-area', description: 'Intraday index chart, statistics and market segments.', w: 6, h: 10, minW: 4, minH: 7, unique: true, stockless: true, render: asWidget(ihsg) },
-    { id: 'discover-board', name: 'Stocks & Rankings', category: 'Market', icon: 'trending-up', description: 'Trending stocks, stock rankings, warrant lists and board classifications.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(discover) },
+    { id: 'discover-board', name: 'Ranking', category: 'Market', icon: 'trending-up', description: 'Eight HOTS stock, broker and foreign transaction rankings.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(discover) },
+    { id: 'stock-lists', name: 'Stock Lists', category: 'Market', icon: 'list', description: 'Most searched stocks, board classifications, warrants and ETFs.', w: 4, h: 10, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(stockListsPanel) },
     { id: 'market-calendar', name: 'Calendar', category: 'Market', icon: 'calendar-days', description: 'Today, economic, dividend and split agenda.', w: 4, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(calendar) },
     { id: 'global-markets', name: 'World Market Data', category: 'Market', icon: 'globe', description: 'Global indices, commodities and currencies with units.', w: 3, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(global) },
     { id: 'market-overview', name: 'Market Overview', category: 'Market', icon: 'layout-grid', description: 'Sector performance with members, and local indices.', w: 3, h: 9, minW: 3, minH: 6, unique: true, stockless: true, render: asWidget(overview) },
