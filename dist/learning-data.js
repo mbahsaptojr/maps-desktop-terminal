@@ -57,7 +57,7 @@
       s('Add stocks', 'The Add stock control searches the local stock universe. Add or remove symbols in a custom list; virtual lists cannot be edited.', '[data-wl-menu="add"]', click('[data-wl-menu="add"]')),
       s('Sort watchlist', 'Sort stocks by the available metrics and direction. Pinned stocks stay on top.', '[data-wl-menu="sort"]', click('[data-wl-menu="sort"]')),
       s('Stock actions', 'Select a stock to open its issuer detail page. Right-click a watchlist stock for actions such as pinning, analysis and trading.', '[data-wl-row]', click('[data-wl-row]')),
-      s('Market widgets', 'Market movers ranks the sample universe. Running trade follows its selected stock; Market running trade covers multiple stocks and can filter Buy or Sell.', '[data-widget-type="movers"], [data-widget-type="running"], [data-widget-type="market-tape"]', null, {page:'trading'})
+      s('Market widgets', 'Market movers ranks the sample universe. Running Trade follows its selected stock; Market Running Trade covers multiple stocks and can filter Buy or Sell.', '[data-widget-type="movers"], [data-widget-type="running"], [data-widget-type="market-tape"]', null, {page:'trading'})
     ]),
     t('portfolio', 'portfolio', 'Multi-asset portfolio', 'Scenarios, asset totals, allocation, holdings and read-only product details.', 'portfolio', 'data', [
       s('Portfolio overview', 'Total value sums holdings at market value; invested cost is the remaining cost basis. Unrealized P&L excludes cash, realized gains, dividends and coupons.', '[data-ma-kpi]', null, { prepare:[tab('[data-portfolio-tab="My Portfolio"]')] }),
@@ -87,8 +87,8 @@
       s('Conditional rules', 'The conditional editor stores local demo rules with its existing controls. There is no live condition monitoring or exchange submission.', '[data-action="new-conditional"]', click('[data-action="new-conditional"]'), { prepare:[tab('[data-order-tab="Conditional"]')] }),
       s('Finish reviewing', 'Demo fills update cash and stock holdings. Withdrawal affects only unfilled quantity; no actual funds move.', '[data-portfolio-tab="Orders & history"]', null, { closeDialog:true })
     ]),
-    t('fast-trade', 'trading', 'Fast Trade', 'Price ladder, lots, execution mode, open orders and dock controls.', 'trading', 'orders', [
-      s('Open Fast Trade', 'The lightning control opens the existing Fast Trade dock for a stock. It can also be added as a workspace widget.', '[data-action="fast-trade"]', click('[data-action="fast-trade"]')),
+    t('fast-trade', 'trading', 'Fast Order', 'Price ladder, lots, execution mode, open orders and dock controls.', 'trading', 'orders', [
+      s('Open Fast Order', 'Select Fast Order to open the price ladder for a stock. It can also be added as a workspace widget.', '[data-action="fast-trade"]', click('[data-action="fast-trade"]')),
       s('Stock and lots', 'Set the stock and lot quantity before interacting with a ladder price. Existing account validation applies to every order.', '[data-ft-lot]', input('[data-ft-lot]'), { fastTrade:true }),
       s('Execution mode', 'Review the available execution modes before using the ladder. Quick actions can submit directly; use deliberate clicks because they affect your demo account.', '[data-ft-mode]', click('[data-ft-mode]')),
       s('Price ladder', 'The ladder shows prices, depth and your order markers. Buy / Sell actions use the current lots and mode; Next continues without trading.', '[data-ft-rows]'),
@@ -104,14 +104,14 @@
       s('Sector and broker context', 'Expand sector rows or choose broker activity to inspect the corresponding market context.', '[data-hub-set="mk.openSector"], [data-mk-broker]', click('[data-hub-set="mk.openSector"], [data-mk-broker]')),
       s('Calendar', 'Explore Today, Economic, Dividend, Stock Split and Reverse Split. Read the demo labels and the available event dates in each view.', '[data-hub-set="mk.calendar"]', click('[data-hub-set="mk.calendar"]')),
       s('Global context', 'Switch Index, Commodities and Currencies to inspect the available global values. The source labels distinguish imported snapshots, proxies and illustrative values.', '[data-hub-set="mk.global"]', click('[data-hub-set="mk.global"]')),
-      s('Market actors', 'Top Broker, Top Stock and Insider Activity provide the existing participant views. Use the shared investor, market and period filters where shown.', '[data-hub-set="mk.actors"]', click('[data-hub-set="mk.actors"]')),
+      s('Ranking & Insider', 'Broker Ranking orders brokers by total traded value. Stock Net Buy/Sell shows net trading by investor group. Insider Activity lists reported ownership changes.', '[data-hub-set="mk.actors"]', click('[data-hub-set="mk.actors"]')),
       s('Customize the view', 'Drag panel headers to reorder and gaps to resize. Maximize a panel or use fullscreen; Reset layout restores the Markets panel arrangement.', '[data-mk-drag], [data-hub-fullscreen]')
     ]),
     t('broker', 'market', 'Broker analysis and ownership', 'Broker / stock activity, filters, flows, distribution and ownership.', 'broker', 'data', [
-      s('Two analysis views', 'Broker Activity analyzes a broker; Stock Activity analyzes a stock. Both use the shared period, investor and market filters.', '.ba-main-tabs'),
+      s('Two analysis views', 'Open Broker Transaction Detail to see a broker’s trades, or Broker Transaction by Stock to compare brokers for a selected stock.', '.ba-main-tabs'),
       s('Broker and filters', 'Use the broker picker or date and market controls to inspect the displayed sample activity.', '[data-hub-select="ba.broker"], [data-ba-pick-broker], .ba-filters'),
       s('Flow and distribution', 'Compare broker flows, summaries, distribution and daily activity. Use series controls to compare the available stocks or brokers.', '[data-ba-add-series], [data-ba-toggle-series]', click('[data-ba-add-series], [data-ba-toggle-series]')),
-      s('Stock Activity', 'Switch to Stock Activity to inspect broker participation in a chosen stock.', '[data-hub-set="ba.tab"][data-value="Stock Activity"]', click('[data-hub-set="ba.tab"][data-value="Stock Activity"]')),
+      s('Broker Transaction by Stock', 'Select a stock to see each broker’s buys, sells and net volume.', '[data-hub-set="ba.tab"][data-value="Stock Activity"]', click('[data-hub-set="ba.tab"][data-value="Stock Activity"]')),
       s('Choose a stock', 'The stock selector changes this analysis without changing other panels’ symbols.', '[data-hub-select="ba.stock"]', change('[data-hub-select="ba.stock"]'), { prepare:[tab('[data-hub-set="ba.tab"][data-value="Stock Activity"]')] }),
       s('Ownership', 'Inspect Shareholders, Holding, Holders # and Insider. Ownership network uses the available source snapshot; missing source ownership is not invented.', '[data-hub-set="ba.ownTab"]', click('[data-hub-set="ba.ownTab"]')),
       s('Ownership network', 'Where available, open the ownership network and select nodes to inspect relationships and source information.', '[data-sh-open]', click('[data-sh-open]'), { prepare:[tab('[data-hub-set="ba.ownTab"][data-value="Shareholders"]')] })
@@ -159,9 +159,9 @@
       s('Demo subscription', 'Eligible offerings expose a local subscription ticket. Review before confirming; cancellation controls apply only where available.', '[data-ipo-order]', click('[data-ipo-order]')),
       s('Review the boundary', 'There is no real IPO allocation or brokerage submission. Only choose confirmation if you want to update the local demo record.', '.ipo-detail, .modal')
     ]),
-    t('screener', 'tools', 'Stock discovery', 'EZ Finder, candlestick patterns, graphic patterns, results and saved analyses.', 'screener', 'coverage', [
-      s('Screening methods', 'EZ Finder, Candle and Graphic use the existing sample screening logic. Rule Screener provides a separate configurable rules interface.', '.discovery-tabs'),
-      s('EZ Finder', 'Choose a category, then a preset and its available conditions. Run the existing screen to inspect matching stocks.', '[data-ez-category]', click('[data-ez-category]'), { prepare:[tab('[data-discovery-tab="EZ Finder"]')] }),
+    t('screener', 'tools', 'Stock discovery', 'EZ-Finder, candlestick patterns, graphic patterns, results and saved analyses.', 'screener', 'coverage', [
+      s('Screening methods', 'EZ-Finder, Candle Search and Pattern Search use the existing sample screening logic. Rule Screener provides a separate configurable rules interface.', '.discovery-tabs'),
+      s('EZ-Finder', 'Choose a category, then a preset and its available conditions. Run the existing screen to inspect matching stocks.', '[data-ez-category]', click('[data-ez-category]'), { prepare:[tab('[data-discovery-tab="EZ Finder"]')] }),
       s('Presets and logic', 'Choose a preset or condition and use the available AND / OR logic. Screening and saved analyses remain local.', '[data-ez-preset], [data-custom-condition], [data-ez-logic]', click('[data-ez-preset], [data-custom-condition], [data-ez-logic]')),
       s('Candlestick patterns', 'Candle offers pattern slots and available candlestick patterns. Pattern matches are simulated.', '[data-candle-pattern]', click('[data-candle-pattern]'), { prepare:[tab('[data-discovery-tab="Candle"]')] }),
       s('Graphic patterns', 'Graphic offers chart-pattern selections using the same existing snapshot. Inspect the displayed criteria before screening.', '[data-graphic-pattern]', click('[data-graphic-pattern]'), { prepare:[tab('[data-discovery-tab="Graphic"]')] }),
@@ -198,7 +198,7 @@
   addPrep('portfolio',[1,2,3,4,5,6],[tab('[data-portfolio-tab="My Portfolio"]')]);
   addPrep('performance',[4],[tab('[data-portfolio-tab="Performance"]')]);
   byId('orders').steps[7].page='trading';
-  byId('orders').steps[7].text='The Workspace Order center also offers Positions and Conditional alongside Orders and Executions. Each tab displays the existing local records.';
+  byId('orders').steps[7].text='The Workspace Order List also offers Positions and Conditional alongside Orders and Executions. Each tab displays the existing local records.';
   byId('orders').steps[8].page='trading';
   addPrep('research',[4,5,6,7],[tab('[data-research-tab="Laporan keuangan"]')]);
   addPrep('markets',[1],[tab('[data-hub-set="mk.discover"][data-value="Movers"]')]);

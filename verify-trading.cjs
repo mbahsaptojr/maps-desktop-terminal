@@ -7,7 +7,7 @@ o=order('Buy',4900,10,'b');assert(!T.executable(quotes,o));a.orders.push(o);asse
 o=order('Buy',5100,10,'c');a.orders.push(o);assert(T.fill(a,quotes,o));assert.equal(a.holdings[0].avg,5057.575,'Weighted cost includes both buy fees');
 o=order('Sell',5000,5,'d');assert.equal(T.validate(a,quotes,o),'');a.orders.push(o);assert(T.fill(a,quotes,o));assert.equal(a.holdings[0].lot,15);assert.equal(a.holdings[0].avg,5057.575);assert(Math.abs(a.realized-(-35037.5))<.001);assert.equal(a.executions.length,3);
 const h=a.holdings[0];o=order('Sell',5100,15,'e');a.orders.push(o);assert.equal(T.available(a,'BMRI'),0);assert.match(T.validate(a,quotes,order('Sell',5000,1,'f')),/Insufficient/);o.status='Withdrawn';assert.equal(T.available(a,'BMRI'),15);assert.equal(h.lot,15);
-assert.match(T.validate(a,quotes,{...o,code:null}),/select/);assert.match(T.validate(a,quotes,{...o,price:5001}),/increment/);assert.match(T.validate(a,quotes,{...o,lot:1.5}),/whole/);assert.match(T.validate(a,quotes,{...o,price:NaN}),/whole/);
+assert.equal(T.validate(a,quotes,{...o,code:null}),'Select a stock.');assert.match(T.validate(a,quotes,{...o,price:5001}),/increment/);assert.match(T.validate(a,quotes,{...o,lot:1.5}),/whole/);assert.match(T.validate(a,quotes,{...o,price:NaN}),/whole/);
 a=account();a.cash=5000000;assert.match(T.validate(a,quotes,order('Buy',5000,10)),/Insufficient/,'Fee cannot be spent twice');
 a=account();o=order('Buy',5000,10,'amend');a.orders.push(o);assert.equal(T.validate(a,quotes,{...o,price:5100},o.id),'','Amend releases own reservation');o.filled=4;o.status='Partial';assert.match(T.validate(a,quotes,{...o,lot:3},o.id),/already filled/);o.status='Withdrawn';assert.match(T.validate(a,quotes,o,o.id),/no longer/);
 assert.deepEqual([199,200,499,500,1999,2000,4999,5000].map(T.tick),[1,2,2,5,5,10,10,25]);
@@ -17,7 +17,7 @@ for(const market of ['Tunai','Regular','Nego']){
  const cash=account(),buy={...order('Buy',5000,1,'market-'+market),market};assert.equal(T.validate(cash,quotes,buy),'');cash.orders.push(buy);assert(T.fill(cash,quotes,buy));assert.equal(cash.executions[0].market,market);
  const sell={...order('Sell',5000,1,'sell-'+market),market};assert.equal(T.validate(cash,quotes,sell),'');cash.orders.push(sell);assert(T.fill(cash,quotes,sell));assert.equal(cash.executions[0].market,market);assert.equal(buy.market,market);
 }
-assert.match(T.validate(account(),quotes,{...order('Buy',5000,1),market:'Unknown'}),/Tunai, Regular or Nego/);
+assert.equal(T.validate(account(),quotes,{...order('Buy',5000,1),market:'Unknown'}),'Choose Cash Market, Regular Board or Negotiated Board.');
 console.log('Passed all three market selections through validation and Buy/Sell executions, legacy Regular defaults and invalid-market rejection.');
 {
  const liveQuotes=[{code:'BMRI',price:5000}],buy={...order('Buy',5000,1,'market-buy'),type:'Market',expiry:'FAK'},sell={...order('Sell',4990,1,'market-sell'),type:'Market',expiry:'FAK'};

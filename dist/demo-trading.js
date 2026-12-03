@@ -11,8 +11,8 @@
  const reserved=account=>exerciseCash(account)+account.orders.filter(o=>open(o)&&o.side==='Buy').reduce((sum,o)=>sum+o.price*(o.lot-o.filled)*100*(1+fee('Buy')),0);
  const available=(account,code)=>(account.holdings.find(h=>h.code===code)?.lot||0)-exerciseLots(account,code)-account.orders.filter(o=>open(o)&&o.side==='Sell'&&o.code===code).reduce((sum,o)=>sum+o.lot-o.filled,0);
  function validate(account,quotes,order,editingId){
-  if(!order||!quotes.some(s=>s.code===order.code))return 'Please select a valid stock.';
-  if(order.market!=null&&!markets.includes(order.market))return 'Choose Tunai, Regular or Nego.';
+  if(!order||!quotes.some(s=>s.code===order.code))return 'Select a stock.';
+  if(order.market!=null&&!markets.includes(order.market))return 'Choose Cash Market, Regular Board or Negotiated Board.';
   if(!['Buy','Sell'].includes(order.side))return 'Choose Buy or Sell.';
   if(order.type!=null&&!['Limit','Market'].includes(order.type))return 'Choose Limit or Market.';
   if(!Number.isInteger(order.price)||order.price<=0)return 'Enter a whole IDR price greater than zero.';

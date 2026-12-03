@@ -2,6 +2,9 @@
 // Shared stock selection for global search, workspace panels and Broker Analysis.
 (()=>{
  let current=null;
+ const countKey='maps-stock-search-counts-v1';
+ let searchCounts={};try{searchCounts=JSON.parse(localStorage.getItem(countKey)||'{}')||{}}catch{}
+ const searchCount=code=>Number(searchCounts[code])||0;
  function trigger(code,label,attributes=''){
   const logo=window.MAPSLogos?.url(code);
   return `<button type="button" class="wm-symbol-trigger" ${attributes} aria-label="${esc(label)}" aria-haspopup="listbox" aria-expanded="false">${logo?`<img class="wm-stock-logo" src="${logo}" alt="" width="22" height="22">`:''}<span>${code||'Select a Stock'}</span>${icon('chevron-down')}</button>`;
@@ -32,12 +35,12 @@
   p.slot.innerHTML=`<div class="wm-panel-search-field">${icon('search')}<input ${p.inputId?`id="${esc(p.inputId)}" `:''}role="combobox" aria-label="${esc(p.label)}" placeholder="${esc(p.placeholder||'')}" aria-autocomplete="list" aria-expanded="true" aria-controls="panel-stock-results" value="${p.getCode()||''}" spellcheck="false" autocomplete="off"><button type="button" data-panel-clear-query aria-label="Clear stock search" hidden>${icon('circle-x')}</button></div>`;
   p.popup=document.createElement('div');p.popup.className='panel-stock-popup';p.popup.setAttribute('aria-label',p.label);document.body.append(p.popup);p.input=p.slot.querySelector('input');current=p;draw();p.input.focus();p.input.select();return p;
  }
- function choose(code){const p=current;if(!p||!p.rows.some(s=>s.code===code))return;const recent=[code,...(p.getRecent()||[]).filter(c=>c!==code)].slice(0,8);close();p.onSelect(code,()=>p.setRecent(recent))}
+ function choose(code){const p=current;if(!p||!p.rows.some(s=>s.code===code))return;const recent=[code,...(p.getRecent()||[]).filter(c=>c!==code)].slice(0,8);const queried=!!p.query.trim();close();p.onSelect(code,()=>{p.setRecent(recent);if(queried){searchCounts[code]=searchCount(code)+1;try{localStorage.setItem(countKey,JSON.stringify(searchCounts))}catch{}}})}
  document.addEventListener('pointerdown',e=>{const p=current;if(!p)return;if(!p.slot.contains(e.target)&&!p.popup.contains(e.target))close();else if(p.popup.contains(e.target)||e.target.closest('[data-panel-clear-query]'))e.preventDefault()},true);
  document.addEventListener('click',e=>{const el=e.target.closest('[data-panel-stock],[data-panel-clear-recent],[data-panel-clear-query]'),p=current;if(!el||!p)return;e.preventDefault();e.stopImmediatePropagation();if(el.dataset.panelStock){choose(el.dataset.panelStock);return}if(el.hasAttribute('data-panel-clear-recent'))p.setRecent([]);else{p.input.value='';p.query=''}p.index=0;draw();p.input.focus()},true);
  document.addEventListener('input',e=>{if(current&&e.target===current.input){e.stopImmediatePropagation();current.query=e.target.value;current.index=0;draw()}},true);
  document.addEventListener('keydown',e=>{const p=current;if(!p||e.target!==p.input)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true)}else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();const n=p.rows.length;p.index=n?(p.index+(e.key==='ArrowDown'?1:-1)+n)%n:0;draw();p.popup.querySelector('.panel-stock-result.active')?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();const s=p.rows[p.index];if(s)choose(s.code)}},true);
  document.addEventListener('focusout',()=>queueMicrotask(()=>{const p=current;if(p&&!p.slot.contains(document.activeElement)&&!p.popup.contains(document.activeElement))close()}),true);
  addEventListener('resize',place);addEventListener('scroll',place,true);
- window.MAPSStockPicker={trigger,open,close,draw};
+ window.MAPSStockPicker={trigger,open,close,draw,searchCount};
 })();

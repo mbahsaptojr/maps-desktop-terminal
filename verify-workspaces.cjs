@@ -44,8 +44,10 @@ const notesOnly={widgets:[{id:'n',type:'notes',notes:'A notes-only workspace'}]}
 assert(!ctx.catalogRef.some(w=>w.id==='notes'));assert.equal(ctx.catalogRef.find(w=>w.id==='statements').w,12);
 console.log('Passed Notes retention/removal, full-width report migration, untouched neighbors, custom resize persistence, notes-only layouts and widget registry checks.');
 const templateContext=vm.createContext({uid:()=>require('node:crypto').randomUUID(),clone:structuredClone});
-vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed note widgets'))+migrations+geometry+';globalThis.templatesRef=templates;',templateContext);
-assert.equal(templateContext.templatesRef.length,12);
+vm.runInContext(s.slice(s.indexOf('const widget='),s.indexOf('// Retain removed note widgets'))+migrations+geometry+';globalThis.templatesRef=templates;globalThis.featuredTemplatesRef=featuredTemplates;',templateContext);
+assert.equal(templateContext.templatesRef.length,13);
+assert.equal(templateContext.featuredTemplatesRef.length,9);
+assert(templateContext.featuredTemplatesRef.every(template=>template.make().some(widget=>widget.type==='orderbook')));
 const standardBookTemplate=templateContext.templatesRef.find(t=>t.id==='multi-book');
 const standardBooks=standardBookTemplate.make();
 const standardPositions=Array.from({length:10},(_,i)=>[(i%5)*3,Math.floor(i/5)*7]);
@@ -71,4 +73,4 @@ for(const template of templateContext.templatesRef){
  for(const w of widgets){assert(ctx.catalogRef.some(d=>d.id===w.type),'Registered widget');const d=ctx.geometryLimits({template:template.id},w);assert(w.w>=d.minW&&w.h>=d.minH&&w.x>=0&&w.y>=0&&w.x+w.w<=columns,template.id+' minimum size');}
  for(let i=0;i<widgets.length;i++)for(const b of widgets.slice(i+1))assert(!ctx.overlap(widgets[i],b),template.id+' overlap');
 }
-console.log('Passed all 12 template empty states, widget minimum sizes, bounds and collision checks.');
+console.log('Passed template empty states and available workspace catalogue, widget minimum sizes, bounds and collision checks.');

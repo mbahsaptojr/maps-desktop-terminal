@@ -241,7 +241,7 @@
 
   // ---------- small UI helpers ----------
   const seg = (name, options, active, extra = '') => `<div class="hub-seg" role="group" ${extra}>${options.map(o => `<button data-hub-set="${name}" data-value="${esc(o)}" aria-pressed="${o === active}" class="${o === active ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>`;
-  const select = (name, options, active, label) => `<label class="hub-select"><span class="sr-only">${esc(label || name)}</span><select data-hub-select="${name}" aria-label="${esc(label || name)}">${options.map(o => `<option ${o === active ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const select = (name, options, active, label, optionLabel = value => value) => `<label class="hub-select"><span class="sr-only">${esc(label || name)}</span><select data-hub-select="${name}" aria-label="${esc(label || name)}">${options.map(o => `<option value="${esc(o)}" ${o === active ? 'selected' : ''}>${esc(optionLabel(o))}</option>`).join('')}</select></label>`;
   const logo = s => { const img = window.MAPSLogos?.img(MAPSInstruments.get(s.code)?.underlying||s.underlying||s.code) || ''; return `<span class="hub-logo${img ? ' has-logo' : ''}" aria-hidden="true" style="--hue:${hash(s.code) % 360}">${esc(s.code.slice(0, 2))}${img}</span>`; };
   const symbolCell = (s, extra = '', badge = '') => `<button class="hub-symbol" data-hub-stock="${s.code}" title="Open ${s.code} details">${logo(s)}<span>${badge?`<span class="hub-stock-name"><strong>${s.code}</strong>${badge}</span>`:`<strong>${s.code}</strong>`}${extra}</span></button>`;
   const changeCell = s => `<span class="${tone(pct(s))}">${fmt(s.price)} <small>${signedPct(pct(s))}</small></span>`;
@@ -333,9 +333,9 @@
   // ---------- shared stock context menu ----------
   // One reusable menu so every module routes to the same destinations with the symbol carried along.
   const menuItems = [
-    ['Buy', 'arrow-down-left', 'buy'], ['Sell', 'arrow-up-right', 'sell'], ['Fast Trade', 'zap', 'fast'], null,
-    ['Open in workspace', 'panels-top-left', 'workspace'], ['Fundamental & reports', 'file-spreadsheet', 'research'],
-    ['Broker Summary', 'users', 'broker'], ['Stock Activity', 'chart-network', 'stock-activity'], ['Stream', 'messages-square', 'stream'], null,
+    ['Buy', 'arrow-down-left', 'buy'], ['Sell', 'arrow-up-right', 'sell'], ['Fast Order', 'zap', 'fast'], null,
+    ['Open in workspace', 'panels-top-left', 'workspace'], ['Fundamental & reports', 'file-spreadsheet', 'research'], ['Analyst Recommendations','clipboard-list','analyst'],
+    ['Broker Summary', 'users', 'broker'], ['Broker Transaction by Stock', 'chart-network', 'stock-activity'], ['Stream', 'messages-square', 'stream'], null,
     ['Add to Watchlist', 'star', 'watch'], ['Set Price Alert', 'bell', 'alert']
   ];
   let menuEl = null, menuExtras = [], menuAnchor = null;
@@ -369,6 +369,7 @@
     workspace: code => selectStock(code, true),
     'stock-details': code => window.MAPSStockDetail?.open(code),
     position: code => positionDetail(code),
+    analyst: code => window.MAPSFundamentals?.openResearch(code,'Analyst Recommendations'),
     research: code => { if (window.MAPSFundamentals?.openResearch) MAPSFundamentals.openResearch(code); else { state.page = 'research'; render(); } },
     broker: code => window.MAPSBroker?.openStock(code),
     'stock-activity': code => window.MAPSBroker?.openStock(code),

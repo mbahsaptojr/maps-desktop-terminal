@@ -60,7 +60,9 @@
     return t;
   }
   function tick() {
-    if (!enabled || document.hidden || sessionInfo().tone !== "open") return;
+    if (!enabled || document.hidden) return;
+    drifts.forEach((value,key)=>drifts.set(key,Math.max(-3,Math.min(3,value+(Math.random()-0.5)*0.06))));
+    if(sessionInfo().tone!=="open")return;
     tickCount++;
     const changed = [];
     const n = 5 + Math.floor(Math.random() * 5);
@@ -78,7 +80,6 @@
       const k = 1 + Math.floor(Math.random() * 3);
       for (let i = 0; i < k; i++) pushTrade(code, s.price, Math.random() > 0.48 ? 'Buy' : 'Sell', Math.max(1, Math.round(Math.random() ** 3 * 3000)));
     });
-    drifts.forEach((v, key) => drifts.set(key, Math.max(-3, Math.min(3, v + (Math.random() - 0.5) * 0.06))));
     paint(changed);
   }
 
@@ -255,7 +256,7 @@
     syncTape,
     syncBook,
     flash,
-    drift: key => { if (!drifts.has(key)) drifts.set(key, 0); return enabled ? drifts.get(key) : 0; },
+    drift: key => { if (!drifts.has(key)) drifts.set(key, 0); return drifts.get(key); },
     lastMove: code => lastMove.get(code),
     tape(code, min = 18) {
       const s = stocks.find(x => x.code === code); if (!s) return [];

@@ -458,6 +458,10 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock .po-stock-quote{gap:10px}
 .ft-quick-order{border:1px solid var(--border);border-radius:6px;padding:14px;flex-shrink:0;container:ft-quick-order / inline-size}
 .ft-trading-balance{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.order-size-slider{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}.order-size-slider input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--orange)}
+.ft-skip-confirm{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.ft-ladder .ft-done.above{color:#538eff}.ft-ladder .ft-done.below{color:#ed676a}.ft-ladder .ft-done{font-variant-numeric:tabular-nums}
+.ft-trading-balance{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
 .ft-trading-balance>strong{font-weight:700;font-variant-numeric:tabular-nums}
 .ft-quick-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center}
 .ft-quick-fields>label{display:flex;align-items:center;gap:8px;min-width:0}
