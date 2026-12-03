@@ -96,8 +96,8 @@
       s('Display and dock', 'Settings controls ladder display and levels. Expand or resize the dock for more room; close it when finished.', '[data-ft-settings]', click('[data-ft-settings]'))
     ]),
     t('markets', 'market', 'Markets dashboard', 'Market panels, rankings, trades, sectors, broker activity and layout controls.', 'markets', 'data', [
-      s('Market overview', 'Markets combines index context, movers, the running trade tape, sector information and broker activity. Inspect each panel’s demo-data label.', '.mk-grid'),
-      s('Movers', 'Switch gainers, losers, value, volume, frequency, indicative auction values or net foreign rankings.', '[data-hub-set="mk.movers"]', click('[data-hub-set="mk.movers"]')),
+      s('Market overview', 'Markets combines index context, stock rankings, the running trade tape, sector information and broker activity. Inspect each panel’s demo-data label.', '.mk-grid'),
+      s('Ranking', 'Choose a stock, broker, or foreign transaction tab. In Stock Freq/Volume/Value, use the filter chips to change the ranking.', '[data-hub-set="mk.rankingScreen"][data-value="0102"]', click('[data-hub-set="mk.rankingScreen"][data-value="0102"]')),
       s('Transaction tape', 'Pause the tape to inspect it, or open its source and filtering controls. These values are local demo data.', '[data-mk-filter]', click('[data-mk-filter]')),
       s('Filters', 'Use the existing tape filter options and Apply or Reset. Filters change the view, not the underlying account.', '[data-mk-filter-apply]', click('[data-mk-filter-apply]')),
       s('Stock actions', 'Click a stock ticker for the shared action menu, which can open analysis, trading or other stock destinations.', '[data-hub-stock]', click('[data-hub-stock]'), { closeDialog:true }),
@@ -201,7 +201,6 @@
   byId('orders').steps[7].text='The Workspace Order List also offers Positions and Conditional alongside Orders and Executions. Each tab displays the existing local records.';
   byId('orders').steps[8].page='trading';
   addPrep('research',[4,5,6,7],[tab('[data-research-tab="Laporan keuangan"]')]);
-  addPrep('markets',[1],[tab('[data-hub-set="mk.discover"][data-value="Movers"]')]);
   addPrep('markets',[3],[{click:'[data-mk-filter]',unless:'[data-mk-filter-apply]'}]);
   addPrep('fast-trade',[1,2,3,4,5],[{click:'[data-action="fast-trade"]',unless:'[data-ft-lot]'}]);
   addPrep('chat',[2,3],[{click:'[data-hub-set="ch.tab"][data-value="Messages"]',unless:'.ch-list [data-ch-open]'}, {click:'.ch-list [data-ch-open]',unless:'[data-ch-send], .ch-skel'}]);

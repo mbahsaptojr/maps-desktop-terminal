@@ -137,9 +137,9 @@
 .sd-hsc-results .data :is(th,td):nth-child(n+3){text-align:right;white-space:nowrap}
 .sd-hsc-results th button{padding:0;font-weight:inherit;white-space:nowrap}
 .sd-hsc-results tr[hidden]{display:none}
-.mk-discover .mk-body:has(>.sd-hsc){display:flex;min-height:0;overflow:hidden;padding-top:10px}
-.mk-discover .sd-hsc-results .data{min-width:0}
-.mk-discover .sd-hsc-results .data :is(th,td){padding-inline:6px}
+.mk-stock-lists .mk-body:has(>.sd-hsc){display:flex;min-height:0;overflow:hidden;padding-top:10px}
+.mk-stock-lists .sd-hsc-results .data{min-width:0}
+.mk-stock-lists .sd-hsc-results .data :is(th,td){padding-inline:6px}
 
 .sd-issuer-tags :is(.instrument-tag,.mk-board-tag.notation){font-size:9px}
 

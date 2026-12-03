@@ -1180,11 +1180,31 @@ body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 
 .mk-category-chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;max-width:100%;padding:10px 0;scrollbar-width:none}
 .mk-category-chips>.chip{flex:0 0 auto}
-.mk-body:has(>.mk-board-empty){display:flex;flex-direction:column}
-.mk-discover .mk-discover-name{display:block;color:var(--secondary);font-size:9px}
-.mk-discover>.hub-tabs{flex-wrap:nowrap}
+.mk-stock-lists > .hub-tabs{flex-wrap:wrap;gap:0 12px;overflow:visible}
+.mk-discover>.hub-tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
 .mk-discover>.hub-tabs>.tab{flex:none}
-.mk-discover .hub-symbol .hub-stock-name{flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
+.mk-ranking-stock{display:flex;align-items:center;gap:7px;min-height:34px;padding-top:4px}
+.mk-ranking-stock > strong{margin-left:auto}
+.mk-broker-rank-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px}
+.mk-ranking-scroll:is([data-ranking-grid=broker-side],[data-ranking-grid=cap]) table.data{min-width:300px}
+.mk-discover .mk-body:has(.mk-ranking-scroll){display:flex;flex-direction:column;min-height:0}
+.mk-ranking-note{margin:3px 0 7px;color:var(--secondary);font-size:11px}
+.mk-ranking-scroll{min-height:0;max-height:520px;overflow:auto;scrollbar-width:thin}
+.mk-ranking-scroll table.data{min-width:635px;table-layout:auto;font-variant-numeric:tabular-nums}
+.mk-ranking-scroll[data-ranking-grid=foreign] table.data{min-width:485px}
+.mk-ranking-scroll table.data :is(th,td){white-space:nowrap;text-align:right}
+.mk-ranking-scroll table.data :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+.mk-ranking-scroll[data-ranking-grid=stocks] table.data :is(th,td):first-child{width:34px;min-width:34px;max-width:34px}
+.mk-ranking-scroll[data-ranking-grid=stocks] table.data :is(th,td):nth-child(2){position:sticky;left:34px;z-index:1;text-align:left;background:var(--surface);min-width:72px}
+.mk-ranking-scroll table.data thead th{top:0;z-index:2;background:var(--surface)}
+.mk-ranking-scroll table.data thead th:first-child,.mk-ranking-scroll[data-ranking-grid=stocks] table.data thead th:nth-child(2){z-index:3}
+.mk-ranking-code{display:inline-flex;align-items:center;gap:5px}
+.mk-ranking-code .hub-logo{width:20px;height:20px;font-size:9px}
+.mk-ranking-change{display:inline-grid;grid-template-columns:10px max-content minmax(45px,max-content);gap:4px;align-items:center}
+.mk-body:has(>.mk-board-empty){display:flex;flex-direction:column}
+.mk-discover .mk-discover-name,.mk-stock-lists .mk-discover-name{display:block;color:var(--secondary);font-size:9px}
+.mk-stock-lists>.hub-tabs>.tab{flex:none}
+.mk-discover .hub-symbol .hub-stock-name,.mk-stock-lists .hub-symbol .hub-stock-name{flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
 .hub-symbol .hub-stock-name .mk-board-tag{flex-direction:row}
 .mk-board-tag{display:inline-flex;align-items:center;justify-content:center;gap:1px;flex:none;border:1px solid currentColor;border-radius:3px;font-size:9px;font-weight:500;line-height:1.2;padding:1px 3px;min-height:16px}
 .mk-board-tag.leverage{color:#9b8aff;background:#7961ff12}.mk-board-tag:is(.leverage,.limit) svg{height:11px;width:11px;fill:currentColor;stroke-width:1.5}
