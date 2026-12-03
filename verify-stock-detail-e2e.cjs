@@ -128,7 +128,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.getByRole('button',{name:'Close search'}).click();
  await page.evaluate(code=>MAPSWatchlists.add('banks',code),newCode);
  await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).click({button:'right'});
- await page.getByRole('menuitem',{name:'Remove from All Watchlist'}).click();
+ await page.getByRole('menuitem',{name:'Remove from All Watchlists'}).click();
  assert(await page.evaluate(code=>MAPSWatchlists.lists().every(list=>list.id==='portfolio'||!list.codes.includes(code)),newCode));
  assert.equal(await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).count(),0);
 
@@ -237,7 +237,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.setViewportSize({width:1600,height:1050});
  assert.equal(await page.locator('.sd-account,.sd-account-toggle,[data-sd-resize="row"]').count(),0);
  assert.equal(await page.locator('.sd-detail-panel').evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.parentElement.getBoundingClientRect().height)<2),true);
- await page.locator('.sd-heading-actions [data-sd-order="Buy"]').click();assert.equal(await page.locator('[data-po-stock-search] span').textContent(),'BBCA');await page.locator('[data-action="portfolio-review"]').click();await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-trade-close]').click();assert.equal(await account(),beforeAccount,'Review does not submit an order');
+ await page.locator('.header-orders [data-action="portfolio-buy"]').click();assert.equal(await page.locator('[data-po-stock-search] span').textContent(),'BBCA');await page.locator('[data-action="portfolio-review"]').click();await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-trade-close]').click();assert.equal(await account(),beforeAccount,'Review does not submit an order');
  await page.locator('[data-page="news"]').click();const tag=page.locator('[data-news-stock]').first(),code=await tag.getAttribute('data-news-stock');await tag.click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),code);
  await page.locator('[data-page="trading"]').click();assert.equal(await page.locator('[data-classic-slot="first"][data-widget-type="ticket"] [data-ticket-field="ticket-lot"]').inputValue(),'7');assert.deepEqual(await workspace(),baseline);await page.locator('[data-page="watchlist"]').click();await page.locator('.wl-row[data-stock="BBRI"]').click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BBRI');
  await page.reload();await page.locator('[data-sd-page]').waitFor();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BBRI');await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/stock-detail-mobile-e2e.png'});
@@ -346,7 +346,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await sectorDrawer.count(),0);
  assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BMRI');
  await page.locator('.global-search').click();
- const globalQuery=page.getByRole('combobox',{name:'Search symbol or company'});
+ const globalQuery=page.getByRole('combobox',{name:'Search Stocks'});
  const clearGlobal=page.getByRole('button',{name:'Clear stock search'});
  assert.equal(await clearGlobal.isVisible(),false);
  await globalQuery.fill('BBCA');

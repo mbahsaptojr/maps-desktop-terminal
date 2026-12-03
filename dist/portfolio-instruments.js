@@ -145,7 +145,7 @@
     if (!rows.length) {
       return code ? MAPSHub.empty(`No exercise requests recorded for ${code}`) : MAPSHub.empty('No exercise requests', 'Exercise a right or warrant from Portfolio Detail.', 'clipboard-list');
     }
-    return `<table class="data"><thead><tr>${code ? '' : '<th>Instrument</th>'}<th>Submitted</th><th>Qty (units)</th>${code ? '' : '<th>Exercise amount</th>'}<th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(item => `<tr>${code ? '' : `<td><strong>${esc(item.code)}</strong></td>`}<td>${esc(item.time)}</td><td>${fmt(item.quantity)}</td>${code ? '' : `<td>${money(item.amount)}</td>`}<td>${exerciseStatus(item.status)}</td><td>${button('View details', 'exercise-detail', item.id, 'small')}</td></tr>`).join('')}</tbody></table>`;
+    return `<table class="data"><thead><tr>${code ? '' : '<th>Instrument</th>'}<th>Submitted</th><th>Quantity (units)</th>${code ? '' : '<th>Exercise amount</th>'}<th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(item => `<tr>${code ? '' : `<td><strong>${esc(item.code)}</strong></td>`}<td>${esc(item.time)}</td><td>${fmt(item.quantity)}</td>${code ? '' : `<td>${money(item.amount)}</td>`}<td>${exerciseStatus(item.status)}</td><td>${button('View details', 'exercise-detail', item.id, 'small')}</td></tr>`).join('')}</tbody></table>`;
   }
 
   function exerciseStatus(label) {

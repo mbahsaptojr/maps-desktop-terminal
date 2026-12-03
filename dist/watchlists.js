@@ -3,9 +3,9 @@
  * Watchlist groups (reference: mapping-fitur-watchlist-desktop.md, W01–W10).
  * Decisions the reference left open, made explicit here:
  *  - The active group and the active stock are separate: switching or emptying a group never clears the analysed stock.
- *  - "All Watchlist" combines every group and adds new stocks to the default or first remaining group. "Portfolio" mirrors current holdings.
+ *  - "All Watchlists" combines every group and adds new stocks to the default or first remaining group. "Portfolio" mirrors current holdings.
  *  - Sort and pins are stored per group; pinned rows always stay on top in pin order.
- *  - Remove in a custom group affects only that group; Remove in All Watchlist clears all group memberships. Deleting a group needs confirmation.
+ *  - Remove in a custom group affects only that group; Remove in All Watchlists clears all group memberships. Deleting a group needs confirmation.
  */
 (() => {
   const H = window.MAPSHub;
@@ -43,7 +43,7 @@
   function lists() {
     const union = [...new Set(data.groups.flatMap(g => g.codes))];
     return [
-      { id: 'all', name: 'All Watchlist', codes: union, virtual: true },
+      { id: 'all', name: 'All Watchlists', codes: union, virtual: true },
       { id: 'portfolio', name: 'Portfolio', codes: holdingsCodes(), virtual: true },
       { id: 'demo-instruments', name: 'Rights, Warrants & ETFs', codes: MAPSInstruments.quotes().map(s=>s.code), virtual: true },
       ...data.groups.map(g => ({ ...g, virtual: false }))
@@ -125,11 +125,11 @@
     const all = lists();
     const row = l => {
       if (ui.renaming === l.id) return `<li class="wl-g-row editing"><form data-wl-rename-form="${l.id}"><input name="name" value="${esc(l.name)}" maxlength="${MAX_NAME}" aria-label="Watchlist name" required><button class="btn small primary">Save</button></form></li>`;
-      return `<li class="wl-g-row ${l.id === data.active ? 'active' : ''}"><button class="wl-g-pick" data-wl-pick="${l.id}">${icon(l.id === 'all' ? 'layers' : l.id === 'portfolio' ? 'briefcase-business' : 'list')}<span>${esc(l.name)}</span><small>${l.codes.length}</small></button>${l.virtual ? '' : `<button class="icon-btn small ${l.favorite ? 'is-on' : ''}" data-wl-fav="${l.id}" aria-pressed="${!!l.favorite}" aria-label="${l.favorite ? 'Unfavorite' : 'Favorite'} ${esc(l.name)}" title="Favorite">${icon('star')}</button><button class="icon-btn small" data-wl-rename="${l.id}" aria-label="Rename ${esc(l.name)}" title="Rename">${icon('pencil')}</button><button class="icon-btn small" data-wl-delete="${l.id}" aria-label="Delete ${esc(l.name)}" title="Delete">${icon('trash-2')}</button>`}</li>`;
+      return `<li class="wl-g-row ${l.id === data.active ? 'active' : ''}"><button class="wl-g-pick" data-wl-pick="${l.id}">${icon(l.id === 'all' ? 'layers' : l.id === 'portfolio' ? 'briefcase-business' : 'list')}<span>${esc(l.name)}</span><small>${l.codes.length}</small></button>${l.virtual ? '' : `<button class="icon-btn small ${l.favorite ? 'is-on' : ''}" data-wl-fav="${l.id}" aria-pressed="${!!l.favorite}" aria-label="${l.favorite ? 'Remove from favorites' : 'Add to favorites'} · ${esc(l.name)}" title="${l.favorite ? 'Remove from favorites' : 'Add to favorites'}">${icon('star')}</button><button class="icon-btn small" data-wl-rename="${l.id}" aria-label="Rename ${esc(l.name)}" title="Rename">${icon('pencil')}</button><button class="icon-btn small" data-wl-delete="${l.id}" aria-label="Delete ${esc(l.name)}" title="Delete">${icon('trash-2')}</button>`}</li>`;
     };
     const favs = all.filter(l => !l.virtual && l.favorite), others = all.filter(l => !l.virtual && !l.favorite);
-    return `<div class="wl-pop wl-groups" role="dialog" aria-label="My Watchlist"><strong class="wl-pop-title">My Watchlist</strong><ul>${all.filter(l => l.virtual).map(row).join('')}</ul>${favs.length ? `<p class="wl-pop-label">Favorite</p><ul>${favs.map(row).join('')}</ul>` : ''}${others.length ? `<p class="wl-pop-label">Others</p><ul>${others.map(row).join('')}</ul>` : ''}
-      ${ui.adding ? `<form class="wl-add-form" data-wl-create><input name="name" placeholder="Watchlist Name" maxlength="${MAX_NAME}" aria-label="Watchlist Name" required><button class="btn small primary">Save</button></form>` : `<button class="btn small wl-add-btn" data-wl-adding>${icon('plus')}Add Watchlist</button>`}</div>`;
+    return `<div class="wl-pop wl-groups" role="dialog" aria-label="Manage watchlists"><strong class="wl-pop-title">Manage watchlists</strong><ul>${all.filter(l => l.virtual).map(row).join('')}</ul>${favs.length ? `<p class="wl-pop-label">Favorite</p><ul>${favs.map(row).join('')}</ul>` : ''}${others.length ? `<p class="wl-pop-label">Others</p><ul>${others.map(row).join('')}</ul>` : ''}
+      ${ui.adding ? `<form class="wl-add-form" data-wl-create><input name="name" placeholder="Watchlist name" maxlength="${MAX_NAME}" aria-label="Watchlist name" required><button class="btn small primary">Save</button></form>` : `<button class="btn small wl-add-btn" data-wl-adding>${icon('plus')}Add Watchlist</button>`}</div>`;
   }
   function sortMenu(l) {
     const g=group(l.id);if(!g)return '';
@@ -156,7 +156,7 @@
   }
   const addOpen = (slot = '') => ui.menu === 'add' && ui.addSlot === slot;
   function addStockButton(slot = '', name = '', empty = false) {
-    return `<button type="button" class="${empty?'btn small orange':'icon-btn small'}" data-wl-menu="add" aria-label="${esc(name?'Add stock to '+name:empty?'Add Stocks':'Add stock')}" title="Add New" aria-haspopup="dialog" aria-expanded="${addOpen(slot)}">${icon('plus')}${empty?'Add Stocks':''}</button>`;
+    return `<button type="button" class="${empty?'btn small orange':'icon-btn small'}" data-wl-menu="add" aria-label="${esc(name?'Add stock to '+name:empty?'Add Stocks':'Add stock')}" title="Add stock to watchlist" aria-haspopup="dialog" aria-expanded="${addOpen(slot)}">${icon('plus')}${empty?'Add Stocks':''}</button>`;
   }
   const favoriteAddMenu = (list, slot) => addOpen(slot) ? addMenu(list) : '';
   function stockRow(s, selectedCode, g, selection){
@@ -185,7 +185,7 @@
   // Modal used by the shared stock menu and by Screener “Add to Watchlist”.
   function promptAdd(codes) {
     const list = Array.isArray(codes) ? codes : [codes], manage = list.length === 1;
-    modal(manage ? `Manage ${list[0]} watchlists` : `Add ${list.length} stocks to watchlist`, `<form id="wl-prompt" class="hub-form" data-manage="${manage}"><fieldset class="hub-radios"><legend>Choose one or more watchlists</legend>${data.groups.map(g => { const all = list.every(c => g.codes.includes(c)); return `<label><input type="checkbox" name="g" value="${g.id}" ${all ? (manage ? 'checked' : 'checked disabled') : ''}> ${esc(g.name)} <small>${all ? 'in watchlist' : g.codes.length + ' stocks'}</small></label>`; }).join('')}</fieldset><div class="hub-field"><span>Or create a new watchlist</span><input type="text" name="newName" placeholder="Watchlist Name" maxlength="${MAX_NAME}"></div></form>`,
+    modal(manage ? `Manage ${list[0]} watchlists` : `Add ${list.length} stocks to watchlist`, `<form id="wl-prompt" class="hub-form" data-manage="${manage}"><fieldset class="hub-radios"><legend>Choose one or more watchlists</legend>${data.groups.map(g => { const all = list.every(c => g.codes.includes(c)); return `<label><input type="checkbox" name="g" value="${g.id}" ${all ? (manage ? 'checked' : 'checked disabled') : ''}> ${esc(g.name)} <small>${all ? 'in watchlist' : g.codes.length + ' stocks'}</small></label>`; }).join('')}</fieldset><div class="hub-field"><span>Or create a new watchlist</span><input type="text" name="newName" placeholder="Watchlist name" maxlength="${MAX_NAME}"></div></form>`,
       btn('Cancel', 'close', '') + `<button class="btn primary" data-wl-prompt-save="${list.join(',')}">${manage?'Save changes':'Add'}</button>`);
   }
 
@@ -297,9 +297,10 @@
     const g = group(l.id), extras = [];
     if(g)extras.push({label:g.pinned.includes(code)?'Unpin':'Pin to top',icon:g.pinned.includes(code)?'pin-off':'pin',run:()=>{togglePin(g.id,code);rerender()}});
     if(g||l.id==='all')extras.push({label:'Remove from '+l.name,icon:'trash-2',run:()=>{remove(l.id,code);rerender();toast(`${code} removed from “${l.name}”.`)}});
-    extras.push({ label: 'Keystats', icon: 'gauge', run: () => keystats(code) });
+    extras.push({ label: 'Key Statistics', icon: 'gauge', run: () => keystats(code) });
     H.openMenu(code, anchor, extras);
   }
+  document.addEventListener('click', e=>{const price=e.target.closest('[data-wl-row] .wl-px b');if(!price)return;const row=price.closest('[data-wl-row]'),s=stocks.find(item=>item.code===row.dataset.wlRow);if(!s)return;e.stopImmediatePropagation();if(state.page==='trading')window.MAPSWidgets.selectWatchlistStock(s.code,false,()=>window.MAPSPortfolio.open(s.code,'Buy',false,s.price));else window.MAPSPortfolio.open(s.code,'Buy',false,s.price)},true);
   document.addEventListener('contextmenu', e => {
     const row = e.target.closest('[data-wl-row]');
     if(!row)return;
@@ -316,12 +317,12 @@
   });
   // Keystats opens as a dialog over the workspace, without changing the selected stock (W08).
   function keystats(code) {
-    const s = H.stockBy(code), f = window.MAPSFundamentals?.get?.(code);
+    const s=H.stockBy(code),f=window.MAPSFundamentals?.get(code);
     const line = (k, val) => `<div class="hub-row wl-ks"><span>${k}</span><b>${val}</b></div>`;
-    modal(code + ' · Keystats', `<div class="hub-row">${H.logo(s)}<div><strong>${s.code}</strong><div class="hub-note">${esc(s.sector)}</div></div><div class="grow"></div>${H.changeCell(s)}</div>
+    modal(code + ' · Key Statistics', `<div class="hub-row">${H.logo(s)}<div><strong>${s.code}</strong><div class="hub-note">${esc(s.sector)}</div></div><div class="grow"></div>${H.changeCell(s)}</div>
       <h3 class="ba-sub">Valuation</h3>${line('Current PE Ratio (TTM)', fmt(s.pe, 2))}${line('Current Price to Book Value', fmt(s.pb, 2))}${line('Market Cap', esc(s.cap))}
-      <h3 class="ba-sub">Profitability</h3>${line('Return on Equity (TTM)', fmt(s.roe, 2) + '%')}${line('Dividend Yield (demo)', fmt(H.rand('dy' + s.code, 0, 7), 2) + '%')}
-      <h3 class="ba-sub">Trading</h3>${line('Open / High / Low', `${fmt(s.open)} / ${fmt(s.high)} / ${fmt(s.low)}`)}${line('Volume / Value', `${esc(s.volume)} / ${esc(s.value)}`)}<p class="hub-note">${f ? 'Uploaded fundamentals are available in Research.' : 'Snapshot values from the bundled sample data.'}</p>`,
+      <h3 class="ba-sub">Profitability</h3>${line('Return on Equity (TTM)', fmt(s.roe, 2) + '%')}${line('Dividend Yield', f?MAPSFundamentals.format.percent(f.fundamental?.values['Dividend Yield (%)']):'—')}
+      <h3 class="ba-sub">Price & Trading</h3>${line('Previous Close',fmt(s.prev))}${line('Open / High / Low', `${fmt(s.open)} / ${fmt(s.high)} / ${fmt(s.low)}`)}${line('Volume / Value', `${esc(s.volume)} / ${esc(s.value)}`)}<p class="hub-note">${f ? 'Uploaded fundamentals are available in Research.' : 'Snapshot values from the bundled sample data.'}</p>`,
       `<button class="btn" data-hub-menu="research" data-code="${code}">Open Research</button>` + btn('Close', 'close', 'primary'));
   }
 
@@ -331,7 +332,7 @@
     const list=groups.find(group=>group.id===workspaceGroup)||groups[0];
     if(!list)return '';
     const quotes=list.codes.map(code=>stocks.find(s=>s.code===code)).filter(Boolean);
-    return `<section class="wm-watch-strip" aria-label="Workspace watchlists"><div class="wm-watch-groups"><select data-wm-watch-group aria-label="Workspace watchlist">${groups.map(group=>`<option value="${esc(group.id)}" ${group.id===list.id?'selected':''}>${esc(group.name)}</option>`).join('')}</select></div><div class="wm-watch-quotes" tabindex="0" role="region" aria-label="${esc(list.name)} quotes">${quotes.map(s=>`<button type="button" data-workspace-watch-stock="${esc(s.code)}"><strong>${esc(s.code)}</strong><span data-live-px="${esc(s.code)}">${fmt(s.price)}</span><span data-live-chg="${esc(s.code)}" class="${MAPSHub.tone(pct(s))}">${MAPSHub.signedPct(pct(s))}</span></button>`).join('')||'<span class="wm-watch-empty">No stocks in this watchlist.</span>'}</div></section>`;
+    return `<section class="wm-watch-strip" aria-label="Workspace watchlists"><div class="wm-watch-groups"><select data-wm-watch-group aria-label="Workspace watchlist">${groups.map(group=>`<option value="${esc(group.id)}" ${group.id===list.id?'selected':''}>${esc(group.name)}</option>`).join('')}</select></div><div class="wm-watch-quotes" tabindex="0" role="region" aria-label="${esc(list.name)} quotes">${quotes.map(s=>`<span class="wm-watch-item"><button type="button" data-workspace-watch-stock="${esc(s.code)}" aria-label="Select ${esc(s.code)}"><strong>${esc(s.code)}</strong></button><button type="button" data-workspace-watch-order="${esc(s.code)}" aria-label="Open order for ${esc(s.code)}"><span data-live-px="${esc(s.code)}">${fmt(s.price)}</span><span data-live-chg="${esc(s.code)}" class="${MAPSHub.tone(pct(s))}">${MAPSHub.signedPct(pct(s))}</span></button></span>`).join('')||'<span class="wm-watch-empty">No stocks in this watchlist.</span>'}</div></section>`;
   }
   document.addEventListener('change',event=>{
     const select=event.target.closest('[data-wm-watch-group]');
@@ -341,12 +342,13 @@
     document.querySelector('[data-wm-watch-group]').focus({preventScroll:true});
   });
   document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-workspace-watch-stock]');
+    const button=event.target.closest('[data-workspace-watch-stock],[data-workspace-watch-order]');
     if(!button)return;
-    const code=button.dataset.workspaceWatchStock, left=button.parentElement.scrollLeft;
+    const code=button.dataset.workspaceWatchStock||button.dataset.workspaceWatchOrder, left=button.closest('.wm-watch-quotes').scrollLeft;
+    if(button.dataset.workspaceWatchOrder){window.MAPSWidgets.selectWatchlistStock(code,false,()=>window.MAPSPortfolio.open(code,'Buy',false,stocks.find(s=>s.code===code)?.price));return}
     window.MAPSWidgets.selectWatchlistStock(code);
     const next=document.querySelector(`[data-workspace-watch-stock="${CSS.escape(code)}"]`);
-    if(next&&!overlay.innerHTML){next.parentElement.scrollLeft=left;next.focus({preventScroll:true})}
+    if(next&&!overlay.innerHTML){next.closest('.wm-watch-quotes').scrollLeft=left;next.focus({preventScroll:true})}
   });
   window.MAPSWatchlists = { get DEFAULT(){return defaultGroup()?.id||DEFAULT}, panel, lists, sorted, favoriteRows, favoriteAddMenu, addStockButton, codesFor, add, remove, toggle, promptAdd, keystats, workspaceStrip };
   if (state.page === 'trading') render();

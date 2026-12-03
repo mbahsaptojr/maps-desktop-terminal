@@ -2,7 +2,7 @@
 (()=>{
  let section='hotkeys',hotkeyTab='general',menuDrag=null;
  const keyboard=()=>window.MAPSKeyboard;
- const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['language','languages','Language'],['side-menu','panel-left','Side menu'],['workspace','panels-top-left','Workspace'],['help','circle-help','Help & data']];
+ const categories=[['hotkeys','keyboard','Hotkeys'],['appearance','palette','Appearance'],['language','languages','Language'],['side-menu','panel-left','Side menu'],['workspace','panels-top-left','Workspace'],['tables','table-2','Table Settings'],['help','circle-help','Help & data']];
  const groups={general:[['Navigation',['stock','commands','help']],['Workspace',['maximize','save']]],trade:[['Trading',['buy','sell','orders']]]};
  const names={stock:'Search stocks',commands:'Search actions',help:'Show keyboard shortcuts',maximize:'Maximize / restore panel',save:'Save workspace',buy:'Open Buy window',sell:'Open Sell window',orders:'Open Orders window'};
  const descriptions={commands:'Find actions, pages and workspaces.',maximize:'Use the active workspace panel.',save:'Save this workspace in your browser.'};
@@ -40,7 +40,8 @@
   return `<header class="settings-content-header"><h2>${uiText('Help & data')}</h2></header><div class="settings-preference-row"><div><h3>${uiText('Learning Center')}</h3><p>${uiText('Guides for workspaces, trading and tools.')}</p></div><button class="btn" data-action="docs">${uiText('Open Learning Center')}</button></div><div class="settings-preference-row"><div><h3>${uiText('Market data')}</h3><p>${marketDataState.mode==='universe'?'StockAnalysis.com · '+marketDataState.quoteCount+' stocks':marketDataState.mode==='snapshot'?'Yahoo Finance · dated snapshot':'Demo data'}</p></div><button class="btn" data-action="market-data">${uiText('View source')}</button></div><div class="settings-preference-row settings-reset-account"><div><h3>${uiText('Reset sample account')}</h3><p>${uiText('Restore sample orders, holdings and cash.')}</p></div><button class="btn" data-action="reset-demo">${uiText('Reset account')}</button></div>`;
  }
  function page(){
-  const content={hotkeys,appearance,language,'side-menu':sideMenu,workspace,help};
+  const tables=()=>`<header class="settings-content-header"><h2>Table Settings</h2></header><div class="settings-preference-row"><div><h3>Visible columns</h3><p>Choose columns for Running Trade and Order List across workspaces.</p></div>${tradeColumnsButton()}</div>`;
+  const content={hotkeys,appearance,language,'side-menu':sideMenu,workspace,tables,help};
   return `<div class="settings-frame"><aside class="settings-sidebar"><h1>${uiText('Settings')}</h1><nav aria-label="${uiText('Settings categories')}">${categories.map(([id,image,label])=>`<button data-settings-section="${id}" ${section===id?'aria-current="page"':''}>${icon(image)}<span>${uiText(label)}</span></button>`).join('')}</nav></aside><section class="settings-content" aria-label="${uiText(categories.find(c=>c[0]===section)[2])}">${content[section]()}</section></div>`;
  }
  function open(){

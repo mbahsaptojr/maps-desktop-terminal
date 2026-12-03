@@ -146,7 +146,7 @@
       ? `<div class="table-wrap"><table class="data hub-table pf-hist"><thead><tr><th>Action</th><th>Net Amount</th><th>Qty</th><th>Price</th><th>Date</th></tr></thead>${[...groups].map(([month, trades]) =>
         `<tbody><tr class="pf-month"><th scope="rowgroup" colspan="5">${month}</th></tr>${trades.map(x => `<tr><td>${tradeButton(x)}</td><td>${tradeAmount(x)}</td><td>${fmt(x.qty)} lot</td><td>${fmtTradePrice(x.price)}</td><td>${historyDate(x.date)}</td></tr>`).join('')}</tbody>`).join('')}</table></div>`
       : H.empty('No transactions', 'Change the symbol or period.');
-    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">${uiText('History')}</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
+    return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">${uiText('Transaction History')}</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
   }
 
   function recentExecutions(limit) {
@@ -179,9 +179,9 @@
         <div class="order-detail-identity"><div><strong>${esc(s.code)}</strong><span class="tag order-detail-side ${buy?'up':'down'}">${esc(o.side)}</span></div><div class="hub-note">${esc(s.name)}</div></div>
         <div class="order-detail-quote"><strong>${fmt(s.price)}</strong><small class="${H.tone(change)}">${H.signed(s.price-s.prev,0)} (${H.signedPct(change)})</small></div>
       </div>
-      <section><h3>Order</h3>${line('Market',o.market||'Regular')}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Expiry', (o.expiry || 'DAY') === 'DAY' ? 'Good For Day' : o.expiry)}${line('Lot', fmt(o.lot))}${line('Price', fmtTradePrice(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order ID', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
-      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Price', done ? fmtTradePrice(o.price) : dash)}${line('Lot', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
-      <section><h3>In My Portfolio</h3>${buy ? line('Trading Balance', money(state.cash)) : line('Available lot', fmt(available(o.code)))}</section>
+      <section><h3>Order</h3>${line('Market',orderMarketLabel(o.market))}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Validity', orderValidityLabel(o.expiry || 'DAY'))}${line('Quantity (lots)', fmt(o.lot))}${line('Price', fmtTradePrice(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order #', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
+      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Filled price', done ? fmtTradePrice(o.price) : dash)}${line('Filled quantity', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
+      <section><h3>In My Portfolio</h3>${buy ? line('Max Cash', money(buyingPower()))+line('Max Limit', state.tradingLimit==null?'—':money(state.tradingLimit)) : line('Available lot', fmt(available(o.code)))}</section>
     </div>`;
   }
 
