@@ -90,7 +90,9 @@
     if (!rows.length) return `<tr data-trade-id="empty"><td colspan="7">${empty('No trades match', 'Change the source or reset the filter.', 'filter-x')}</td></tr>`;
     return rows.map(t => {
       const big = t.lot >= rtFilter.bigLot || t.value >= rtFilter.bigValue;
-      return `<tr class="${big ? 'mk-big' : ''}" data-trade-id="${t.id}" data-hub-row="${t.code}" data-workspace-tape-row="${t.code}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button type="button" class="link-btn" data-workspace-tape-stock="${t.code}" title="Show ${t.code} in workspaces outside multi layouts">${t.code}</button></td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
+      const marketRow=state.page==='markets';
+      const intent=marketRow?`Buy ${t.code} at ${fmt(t.price)}`:`Show ${t.code} in workspace`;
+      return `<tr class="${big ? 'mk-big' : ''}" data-trade-id="${t.id}" data-hub-row="${t.code}" data-workspace-tape-row="${t.code}" data-mk-trade-price="${t.price}"><td>${t.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</td><td><button type="button" class="link-btn" data-workspace-tape-stock="${t.code}" title="${esc(intent)}">${t.code}</button></td><td class="${t.action === 'Buy' ? 'up' : 'down'}">${t.action}</td><td class="${tone(t.chg)}">${fmt(t.price)}</td><td>${fmt(t.lot)}</td><td>${compact(t.value)}</td><td>${MAPSDemoTrading.marketCodes[t.market]}</td></tr>`;
     }).join('');
   }
   function runningTrade(embedded=false) {

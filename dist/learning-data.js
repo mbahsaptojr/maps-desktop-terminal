@@ -22,13 +22,12 @@
       s('Your navigation', 'Use the main sidebar to move between features. Workspace tabs keep their own panels and unsent ticket drafts.', '.rail-nav'),
       s('Find a stock', 'Open the global stock search, or use Ctrl / Command K. Search by ticker or company name.', '[data-action="search"]', click('[data-action="search"]')),
       s('Search results', 'Type a ticker or company name. Click a result, or use the arrow keys and Enter to select it. Press Escape to close the search.', '#symbol-search', { event:'maps-global-stock-selected', selector:'[data-global-search-slot]' }, { prepare:[{ action:'search' }], keepTargetFocus:true }),
-      s('Data sources', 'Open the source information to distinguish a dated snapshot from simulated values. Missing source fields display a dash.', '[data-action="market-data"]', click('[data-action="market-data"]'), { closeDialog:true, reference:ref.data }),
       s('Simulated live display', 'The live control animates demo quotes; it is not an exchange feed. You can pause it without placing an order.', '[data-live-toggle]', click('[data-live-toggle]'), { closeDialog:true, reference:ref.boundary }),
       s('Keep learning', 'Use Learning Center above Settings whenever you need a walkthrough or the original Reference & Help documentation.', '[data-action="docs"]')
     ]),
-    t('workflow', 'getting-started', 'Explore → analyze → trade → review', 'Follow the existing workflow across Workspace, Research and Portfolio.', 'trading', 'workflow', [
+    t('workflow', 'getting-started', 'Explore → analyze → trade → review', 'Follow the workflow across Workspace, Watchlist and Portfolio.', 'trading', 'workflow', [
       s('Explore a workspace', 'Single-stock desks share a stock across their setup. Comparison layouts keep independent panels or groups; select a stock before interpreting a chart or preparing an order.', '[data-wm-search]', click('[data-wm-search]')),
-      s('Analyze the company', 'Research combines fundamentals, ownership, profile, financial reports, corporate actions and market snapshots.', '.research-filters', null, { page:'research', research:'Fundamental' }),
+      s('Analyze the company', 'Use Fundamental for financial statements, valuation and comparison, or open Profile for shareholder information.', '[data-sd-tab="Details"][data-value="Fundamental"]', null, { page:'watchlist', research:'Fundamental' }),
       s('Prepare a trade', 'Stock Buy / Sell opens the actual demo order ticket. Review price, lots, fees and available funds before submitting.', '[data-action="portfolio-buy"]', click('[data-action="portfolio-buy"]'), { page:'portfolio', prepare:[tab('[data-portfolio-tab="My Portfolio"]')] }),
       s('Review results', 'Orders & history shows the simulated order lifecycle. Executions update stock positions and cash; open orders reserve buying power.', '[data-portfolio-tab="Orders & history"]', click('[data-portfolio-tab="Orders & history"]'), { page:'portfolio', closeDialog:true }),
       s('Review performance', 'Performance presents an illustrative account series and stock allocation. It is not a calculated investment return.', '[data-portfolio-tab="Performance"]', click('[data-portfolio-tab="Performance"]'), { page:'portfolio' })
@@ -116,17 +115,13 @@
       s('Ownership', 'Inspect Shareholders, Holding, Holders # and Insider. Ownership network uses the available source snapshot; missing source ownership is not invented.', '[data-hub-set="ba.ownTab"]', click('[data-hub-set="ba.ownTab"]')),
       s('Ownership network', 'Where available, open the ownership network and select nodes to inspect relationships and source information.', '[data-sh-open]', click('[data-sh-open]'), { prepare:[tab('[data-hub-set="ba.ownTab"][data-value="Shareholders"]')] })
     ]),
-    t('research', 'market', 'Research and financial statements', 'Fundamentals, ownership, company profile, statements, corporate actions and snapshots.', 'research', 'data', [
-      s('Choose a company', 'Research keeps its own selected stock. Expand the company selector to search the locally available records.', '.research-selector', click('.research-selector summary'), { research:'Fundamental' }),
-      s('Fundamental data', 'Use the metric search and available metric details to inspect valuations, profitability and source formatting. Missing data remains a dash.', '[data-research-tab="Fundamental"]', click('[data-research-tab="Fundamental"]')),
-      s('Ownership and profile', 'Pemegang saham displays available ownership records and its network. Profil shows the selected company’s available profile data.', '[data-research-tab="Pemegang saham"], [data-research-tab="Profil"]', click('[data-research-tab="Pemegang saham"], [data-research-tab="Profil"]')),
-      s('Financial reports', 'Laporan keuangan opens actual locally bundled income statements, balance sheets and cash flow statements for this company.', '[data-research-tab="Laporan keuangan"]', click('[data-research-tab="Laporan keuangan"]')),
-      s('Statement types', 'Switch Laba Rugi, Neraca and Arus Kas. The workspace financial report widget reuses this same statement interface and data.', '[data-report-kind]', click('[data-report-kind]'), { prepare:[tab('[data-research-tab="Laporan keuangan"]')] }),
-      s('Periods and units', 'Switch Tahunan / Kuartalan, search statement items and choose monetary units. Scroll the historical columns and rows inside the report.', '[data-report-frequency]', click('[data-report-frequency]')),
-      s('Search statement items', 'Search filters financial statement rows without changing the underlying source values.', '[data-statement-search]', input('[data-statement-search]')),
-      s('Monetary display', 'Change the monetary scale to compare historical values in the chosen IDR unit. Share counts keep their own units.', '[data-statement-scale]', change('[data-statement-scale]')),
-      s('Corporate actions', 'Corporate Action lists available events and filters. Open an event for the existing details.', '[data-research-tab="Corporate Action"]', click('[data-research-tab="Corporate Action"]')),
-      s('Market snapshot', 'Snapshot pasar displays the available stock snapshot and source context. It is not a live market-data subscription.', '[data-research-tab="Snapshot pasar"]', click('[data-research-tab="Snapshot pasar"]'))
+    t('research', 'market', 'Research and financial statements', 'Read issuer financials and compare two listed companies.', 'watchlist', 'data', [
+      s('Choose a company', 'Select a ticker from Watchlist or open the stock search above the detail panel.', '[data-sd-search]', click('[data-sd-search]')),
+      s('Financial reports', 'Open Fundamental for Income Statement, Balance Sheet, Cash Flow, Key Stats and Ratios.', '[data-sd-tab="Details"][data-value="Fundamental"]', click('[data-sd-tab="Details"][data-value="Fundamental"]')),
+      s('Statement and year', 'Choose a statement and reporting year. Expand a row to see the available line items.', '[data-financial-field="kind"]', change('[data-financial-field="kind"]'), {research:'Laporan keuangan'}),
+      s('Find a metric', 'Search for a line item in the selected statement.', '[data-financial-field="query"]', input('[data-financial-field="query"]'), {research:'Laporan keuangan'}),
+      s('Financial Comparison', 'Select Financial Comparison, then choose an issuer and a common period.', '[data-financial-compare="compare"]', click('[data-financial-compare="compare"]'), {research:'Laporan keuangan'}),
+      s('Company profile and shareholders', 'The Profile tab includes the company profile and ownership data.', '[data-sd-tab="Details"][data-value="Profile"]', click('[data-sd-tab="Details"][data-value="Profile"]'))
     ]),
     t('news', 'market', 'News and saved articles', 'Search, categories, saved articles, pagination and in-app reading.', 'news', 'boundary', [
       s('News list', 'The News page is clearly labeled as fictional demo content. Articles are ordered newest first with ten per page.', '.news-feed'),
@@ -175,12 +170,12 @@
       s('Save or cancel', 'Save only if you want to keep this custom screen. Cancel returns without creating one; Next can continue without saving.', '[data-sr-save], [data-sr-cancel]', click('[data-sr-save], [data-sr-cancel]')),
       s('Use the results', 'Save or cancel a draft to return to results. Select result rows to add stocks to a watchlist, edit the screen, or adjust displayed metrics using the existing tools.', '[data-sr-select], [data-sr-edit], [data-sr-addmetric], .sr-main')
     ]),
-    t('preferences', 'tools', 'Settings, alerts and display', 'Theme, workspace browsing, source details, local alerts and account boundaries.', 'settings', 'design', [
+    t('preferences', 'tools', 'Settings, alerts and display', 'Theme, hotkeys, local alerts and account boundaries.', 'settings', 'design', [
       s('Appearance', 'Choose a light or dark theme. Hotkeys has separate General and Trade groups, with switches to enable shortcuts.', '.settings-content [data-settings-theme]', click('.settings-content [data-settings-theme]'), {prepare:[{click:'[data-settings-section="appearance"]'}]}),
-      s('Market data source', 'View source explains whether quotes come from the bundled universe, a dated snapshot or demo values.', '.settings-content [data-action="market-data"]', click('.settings-content [data-action="market-data"]'), { reference:ref.data,prepare:[{click:'[data-settings-section="help"]'}] }),
       s('Price alerts', 'Manage opens the existing local price-alert interface. These reminders do not connect to a live monitoring service.', '.settings-content [data-action="alerts"]', click('.settings-content [data-action="alerts"]'), { closeDialog:true,prepare:[{click:'[data-settings-section="workspace"]'}] }),
       s('Local reminder controls', 'Use the dialog’s stock, condition and price controls to add a reminder, or delete an existing one. These actions affect your actual local demo reminders.', '.modal', null),
-      s('Account reset boundary', 'Reset sample account is separate from learning progress and resets trading data. Learning Center’s Reset Learning Progress clears only tutorial progress.', '.settings-content [data-action="reset-demo"]', null, { closeDialog:true, reference:ref.boundary,prepare:[{click:'[data-settings-section="help"]'}] })
+      s('Account reset boundary', 'Reset sample account is separate from learning progress and resets trading data. Learning Center’s Reset Learning Progress clears only tutorial progress.', '.settings-content [data-action="reset-demo"]', null, { closeDialog:true, reference:ref.boundary,prepare:[{click:'[data-settings-section="help"]'}] }),
+      s('Hotkeys', 'Open Hotkeys to review your General and Trade shortcuts.', '[data-settings-section="hotkeys"]', click('[data-settings-section="hotkeys"]'))
     ])
   ];
   // Reopen transient panels on Resume/Previous without saving or submitting.
@@ -200,12 +195,11 @@
   byId('orders').steps[7].page='trading';
   byId('orders').steps[7].text='The Workspace Order List also offers Positions and Conditional alongside Orders and Executions. Each tab displays the existing local records.';
   byId('orders').steps[8].page='trading';
-  addPrep('research',[4,5,6,7],[tab('[data-research-tab="Laporan keuangan"]')]);
   addPrep('markets',[3],[{click:'[data-mk-filter]',unless:'[data-mk-filter-apply]'}]);
   addPrep('fast-trade',[1,2,3,4,5],[{click:'[data-action="fast-trade"]',unless:'[data-ft-lot]'}]);
   addPrep('chat',[2,3],[{click:'[data-hub-set="ch.tab"][data-value="Messages"]',unless:'.ch-list [data-ch-open]'}, {click:'.ch-list [data-ch-open]',unless:'[data-ch-send], .ch-skel'}]);
   addPrep('screener',[2],[{click:'[data-ez-category]',unless:'[data-ez-preset], [data-custom-condition]'}]);
   addPrep('rule-screener',[3,4],[{click:'[data-sr-create]',unless:'[data-sr-save]'}]);
-  addPrep('preferences',[3],[{action:'alerts',unless:'.modal'}]);
+  addPrep('preferences',[2],[{action:'alerts',unless:'.modal'}]);
   window.MAPSLearningData = { categories, tutorials, references:ref };
 })();

@@ -1,30 +1,101 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{spawn}=require('node:child_process');
-let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse(fs.readFileSync('dist/data/fundamentals/'+code+'.json'));
-(async()=>{
- try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
- browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext({viewport:{width:1600,height:1100}});page=await context.newPage();const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/data/fundamentals/'))requests.push(r.url())});page.setDefaultTimeout(10000);fs.mkdirSync('test-results',{recursive:true});
- const act=name=>page.locator(`[data-action="${name}"]`),financial=()=>page.locator('[data-widget-type="financials"]');
- const choose=async code=>{const ids=await page.locator('[data-symbol-slot]').evaluateAll(els=>els.map(el=>el.dataset.symbolSlot));for(const id of ids){await page.locator(`[data-symbol-slot="${id}"] button`).click();await page.locator('input[role="combobox"]').fill(code);await page.locator(`[data-panel-stock="${code}"]`).click();const confirm=page.locator('[data-wm-action="confirm-symbol"]');if(await confirm.count())await confirm.click()}};
- const researchChoose=async code=>{if(!await page.locator('#research-find').isVisible())await page.locator('.research-selector summary').click();await page.locator('#research-find').fill(code);await page.locator(`[data-research-code="${code}"]`).click();await page.locator('.research-company h2').waitFor()};
- const snap=async name=>{await page.locator('#toast').evaluate(el=>el.classList.remove('show'));await page.screenshot({path:'test-results/'+name+'.png',fullPage:true})};
- await page.addInitScript(()=>{const pool=['BBCA','BBRI','BMRI','BBNI','TLKM','ASII','UNTR','ICBP','INDF','KLBF'];localStorage.setItem('maps-workspaces-v2',JSON.stringify({layouts:[{id:'classic-default',name:'Classic',builtin:true,template:'classic',fundamentalVersion:1,statementLayoutVersion:1,widgets:[['watchlist',0,0,3,15],['chart',3,0,6,9],['orderbook',9,0,3,6],['ticket',9,6,3,9],['orders',3,9,6,6],['technical',0,15,8,8],['financials',8,15,4,8]].map(([type,x,y,w,h],i)=>({id:type,type,x,y,w,h,code:type==='financials'?'BMRI':pool[i]}))}],open:['classic-default'],active:'classic-default',snapshots:{}}))});await page.goto(base);await page.locator('.widget-canvas').waitFor();assert.equal(await page.locator('.wm-stock-empty').count(),0);assert(requests.length<=5,'Only the default selected companies load');
- let failOnce=true;await page.route('**/data/fundamentals/BBCA.json',async route=>{if(failOnce){failOnce=false;await route.fulfill({status:503,body:'Unavailable'})}else await route.continue()});
- await choose('BBCA');await financial().getByRole('button',{name:'Coba lagi',exact:true}).waitFor();await financial().getByRole('button',{name:'Coba lagi',exact:true}).click();await financial().locator('.fund-widget-metrics').waitFor();assert.equal(await financial().locator('.fund-widget-metrics button').filter({hasText:'ROE'}).locator('strong').textContent(),'21.2%');assert.match(await financial().textContent(),/5,475/);assert.equal(await page.locator('#ticket-price').inputValue(),'5475','Trading price follows the same workbook as Research');
- const geometry=await page.locator('[data-widget-type="technical"],[data-widget-type="financials"]').evaluateAll(els=>els.map(el=>({type:el.dataset.widgetType,x:el.style.gridColumn,y:el.style.gridRow})));assert.equal(geometry.find(g=>g.type==='technical').x,'1 / span 8');assert.equal(geometry.find(g=>g.type==='financials').x,'9 / span 4');
- await financial().locator('[data-fund-metric="ROE (%)"]').click();await page.getByRole('dialog').getByText('0.211989',{exact:true}).waitFor();await act('close').first().click();await financial().scrollIntoViewIfNeeded();await snap('classic-fundamental');
- await financial().locator('[data-fund-open="BBCA"]').click();await page.locator('.fund-cards').waitFor();assert.equal(await page.locator('.fund-card').count(),9);assert.equal(await page.evaluate(()=>state.stock),'BBCA');await snap('research-fundamental');
- await page.locator('[data-research-tab="Profil"]').click();await page.locator('.fund-business').waitFor();assert.match(await page.locator('.fund-business').textContent(),/Bank Central Asia/);assert((await page.locator('.fund-officers tbody tr').count())>0);await snap('research-profile');
- await researchChoose('AADI');await page.locator('[data-research-tab="Laporan keuangan"]').click();await page.locator('.fund-report-table').waitFor();const aadi=read('AADI'),income=aadi.reports['income-annual'],revenue=income.rows.find(r=>r.key==='TotalRevenue');assert.equal(await page.locator('.fund-report-table th').nth(1).textContent(),income.periods[0]);await page.locator('[data-report-value="TotalRevenue"][data-period-index="0"]').click();await page.getByRole('dialog').getByText(revenue.values[0],{exact:true}).waitFor();assert((await page.getByRole('dialog').getByText('USD',{exact:true}).count())>0);await act('close').first().click();
- await page.locator('#report-scale').selectOption('original');assert.equal(await page.locator('[data-report-value="TotalRevenue"][data-period-index="0"]').textContent(),Number(revenue.values[0]).toLocaleString('en-US',{maximumFractionDigits:6}));await page.locator('#report-scale').selectOption('millions');await snap('research-statements');
- await page.locator('[data-report-frequency="quarterly"]').click();assert.equal(await page.locator('.fund-report-table th').nth(1).textContent(),aadi.reports['income-quarterly'].periods[0]);await page.locator('[data-report-kind="balance"]').click();await page.locator('#report-search').fill('OrdinarySharesNumber');const shares=aadi.reports['balance-quarterly'].rows.find(r=>r.key==='OrdinarySharesNumber');assert.equal(await page.locator('[data-report-value="OrdinarySharesNumber"][data-period-index="0"]').textContent(),Number(shares.values[0]).toLocaleString('en-US',{maximumFractionDigits:6}),'Shares are not divided by a million');
- await page.locator('[data-report-kind="cashflow"]').click();assert((await page.locator('.fund-report-table tbody tr').count())>0);await page.locator('[data-research-tab="Corporate Action"]').click();await page.getByText('Belum ada data corporate action',{exact:true}).waitFor();assert.equal(await page.getByText('Dividen Tunai Tahun Buku 2025',{exact:true}).count(),0);await page.locator('[data-corporate-filter="Dividen"]').click();await snap('research-corporate-empty');
- await page.locator('[data-research-tab="Snapshot pasar"]').click();assert.match(await page.locator('.fund-source').textContent(),/INDONESIA-CAPITAL-MARKET.xlsx/);assert.equal(await page.evaluate(()=>state.stock),'BBCA','Research selector does not mutate workspace');
- await researchChoose('IFII');await page.locator('[data-research-tab="Laporan keuangan"]').click();await page.getByText(/Laporan arus kas kuartalan belum tersedia/).waitFor();assert.equal(await page.locator('.fund-report-table').count(),0);await snap('research-unavailable');
- await researchChoose('NPGF');await page.locator('[data-report-kind="income"]').click();await page.getByText('TTM dari tampilan web',{exact:true}).waitFor();assert.match(await page.locator('.fund-meta').textContent(),/299.03B/);assert.equal(await page.locator('.fund-report-table').count(),0);
- await researchChoose('TRUE');await page.locator('[data-research-tab="Profil"]').click();assert.match(await page.locator('.research-company h2').textContent(),/Triniti Dinamik/);await researchChoose('DCII');await page.locator('[data-research-tab="Fundamental"]').click();const yieldCard=page.locator('[data-fund-metric="Dividend Yield (%)"]');assert.equal(await yieldCard.locator('strong').textContent(),'—','Missing dividend yield is not zero');
- await page.locator('[data-page="trading"]').click();assert.equal(await page.locator('[data-widget-type="chart"] .wm-symbol-trigger span').textContent(),'BBCA');await page.locator('[data-wm-action="new"]').click();await page.locator('[data-wm-template="research"]').first().click();await page.locator('[data-wm-action="save"]').click();await page.locator('#workspace-name').fill('Fundamental research');await page.locator('[data-wm-action="save-workspace-continue"]').click();assert.equal(await page.locator('.wm-stock-empty').count(),0);await choose('BMRI');await financial().locator('.fund-widget-metrics').waitFor();await page.locator('[data-widget-type="statements"] [data-report-kind="cashflow"]').click();await page.locator('[data-widget-type="statements"] .fund-report-table').waitFor();assert.match(await page.locator('.fund-statement-heading h3').textContent(),/BMRI/);assert.equal(await page.evaluate(()=>state.page),'trading');assert.equal(await page.locator('.research-company').count(),0);
- await act('theme').click();assert.equal(await page.locator('body').getAttribute('data-theme'),'light');await snap('research-light');
- // Migration of an existing full-width Classic is once-only and non-overlapping.
- await page.evaluate(()=>{const key='maps-workspaces-v2',s=JSON.parse(localStorage.getItem(key)),l=s.layouts.find(l=>l.builtin);l.widgets=l.widgets.filter(w=>w.type!=='financials');const t=l.widgets.find(w=>w.type==='technical');t.w=12;delete l.fundamentalVersion;s.active=l.id;localStorage.setItem(key,JSON.stringify(s))});await page.reload();await financial().waitFor();assert.equal(await financial().count(),1);await page.reload();assert.equal(await financial().count(),1);assert.equal(await page.locator('[data-widget-type="technical"]').getAttribute('style').then(s=>s.includes('span 8')),true);
- assert.deepEqual(errors,[]);assert(requests.length<30,'Only selected company files are loaded');console.log('Passed browser fundamentals: lazy loading/retry, Classic migration and position, exact ratios, profiles, Research selection isolation, annual/quarterly statements, USD units/raw values, missing data/TTM, TRUE ticker, Research desk widget and both themes.');
-})().catch(async error=>{console.error(error);if(page)await page.screenshot({path:'test-results/fundamental-failure.png',fullPage:true}).catch(()=>{});process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server?.kill()});
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+
+const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
+
+(async () => {
+  let server;
+  let browser;
+  try {
+    try {
+      await fetch(base, { signal: AbortSignal.timeout(1000) });
+    } catch {
+      server = spawn(process.execPath, ['tools/serve.cjs'], {
+        stdio: 'ignore',
+        env: { ...process.env, MAPS_PORT: new URL(base).port }
+      });
+      for (let attempt = 0; attempt < 40; attempt++) {
+        try {
+          await fetch(base, { signal: AbortSignal.timeout(500) });
+          break;
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
+    }
+
+    browser = await chromium.launch({ headless: true, channel: 'chrome' });
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1050 }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('https://s3.tradingview.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+
+    let failedOnce = false;
+    await page.route('**/data/fundamentals/BBCA.json', route => {
+      if (failedOnce) return route.continue();
+      failedOnce = true;
+      return route.fulfill({ status: 503, body: 'Unavailable' });
+    });
+
+    await page.goto(base + '/#watchlist/BBCA');
+    const details = page.getByRole('tablist', { name: 'Details', exact: true });
+    await details.getByRole('tab', { name: 'Fundamental', exact: true }).click();
+    const financial = page.locator('[data-financial-code="BBCA"]');
+    await financial.getByRole('button', { name: 'Coba lagi', exact: true }).click();
+    const field = name => financial.locator('[data-financial-field="' + name + '"]');
+    const button = name => financial.getByRole('button', { name, exact: true });
+
+    await field('year').waitFor();
+    const source = JSON.parse(fs.readFileSync('dist/data/fundamentals/BBCA.json', 'utf8')).reports['income-quarterly'];
+    const revenue = source.rows.find(row => row.key === 'TotalRevenue');
+    await field('unit').selectOption('original');
+    assert.equal(
+      await financial.locator('tbody tr').first().locator('td').first().textContent(),
+      Number(revenue.values[0]).toLocaleString('en-US', { maximumFractionDigits: 2 })
+    );
+
+    await button('Revenue').click();
+    await button('Interest Income').click();
+    assert.equal(await button('Interest Income').getAttribute('aria-expanded'), 'true');
+    await field('query').fill('unavailable test line item');
+    assert.equal(await financial.locator('tbody tr').count(), 0);
+    await field('query').fill('');
+    await field('unit').selectOption('billions');
+    await button('Cumulative').click();
+    await field('year').selectOption('2025');
+    assert(await financial.getByRole('columnheader', { name: '12M', exact: true }).isVisible());
+    await button('Visual').click();
+    assert(await financial.getByRole('heading', { name: 'Income Statement Flow' }).isVisible());
+
+    await field('year').selectOption('2026');
+    await field('kind').selectOption('ratios');
+    assert(await financial.getByRole('heading', { name: 'Valuation Band · PER TTM' }).isVisible());
+    assert(await financial.getByRole('img', { name: /Illustrative PER over time/ }).isVisible());
+    await field('kind').selectOption('key');
+    assert(await financial.getByRole('heading', { name: 'Dividend', exact: true }).isVisible());
+
+    await field('kind').selectOption('income');
+    await button('Quarterly').click();
+    await button('Compare Financial Statements').click();
+    await field('peer').locator('option[value="BMRI"]').waitFor({ state: 'attached' });
+    await field('peer').selectOption('BMRI');
+    await financial.getByRole('columnheader', { name: 'BMRI · IDR' }).waitFor();
+    assert(await financial.getByRole('columnheader', { name: 'BBCA · IDR' }).isVisible());
+    assert(await field('period').isVisible());
+
+    await page.locator('[data-page="research"]').click();
+    assert.equal(await page.locator('.topbar-page-title').innerText(), 'Research');
+    assert.equal(await page.locator('#workspace [data-fund-code], #workspace table').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log('Passed financial data retry, exact source values, nested rows, periods, ratios, issuer comparison and blank Research page.');
+  } finally {
+    await browser?.close();
+    server?.kill();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

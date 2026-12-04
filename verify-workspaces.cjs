@@ -49,6 +49,25 @@ assert.equal(templateContext.templatesRef.length,13);
 assert.equal(templateContext.featuredTemplatesRef.length,9);
 assert(templateContext.featuredTemplatesRef.every(template=>template.make().some(widget=>widget.type==='orderbook')));
 const standardBookTemplate=templateContext.templatesRef.find(t=>t.id==='multi-book');
+const priorResearch={template:'research',selectedStock:'AADI',widgets:[
+ {id:'chart-a',type:'chart',x:0,y:0,w:8,h:9,code:'AADI',frame:'1W'},
+ {id:'fund-a',type:'financials',x:8,y:0,w:4,h:8,code:'AADI'},
+ {id:'reports-a',type:'statements',x:0,y:9,w:8,h:8,code:'AADI',reportView:{statement:'balance'}},
+ {id:'book-a',type:'orderbook',x:8,y:9,w:4,h:8,code:'AADI'}
+]};
+const customResearch=structuredClone(priorResearch);
+customResearch.widgets[0].w=7;
+const originalCustom=JSON.stringify(customResearch);
+templateContext.migrateResearchDesk(priorResearch);
+assert.equal(priorResearch.selectedStock,'AADI');
+assert.equal(priorResearch.widgets.find(w=>w.id==='chart-a').frame,'1W');
+assert.equal(priorResearch.widgets.find(w=>w.id==='reports-a').reportView.statement,'balance');
+for(const type of ['technical','broker-summary','trade-book','financial-comparison'])assert(priorResearch.widgets.some(w=>w.type===type));
+const upgraded=JSON.stringify(priorResearch);
+templateContext.migrateResearchDesk(priorResearch);
+templateContext.migrateResearchDesk(customResearch);
+assert.equal(JSON.stringify(priorResearch),upgraded);
+assert.equal(JSON.stringify(customResearch),originalCustom);
 const standardBooks=standardBookTemplate.make();
 const standardPositions=Array.from({length:10},(_,i)=>[(i%5)*3,Math.floor(i/5)*7]);
 assert.deepEqual(Array.from(standardBooks,w=>[w.x,w.y]),standardPositions);
