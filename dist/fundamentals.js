@@ -2,8 +2,8 @@
 (()=>{
  const cache=new Map(),pending=new Map(),errors=new Map();
  let index=null,indexError=null,indexPending=null;
- const widgetReports=new Map(),createReportView=()=>({statement:'income',frequency:'annual',scale:'millions',metricQuery:''});
- const comparisonViews=new Map();
+ const widgetReports=new Map(),createReportView=()=>({statement:'income',frequency:'annual',scale:'millions',metricQuery:'',visual:false});
+ const financialWidgets=new Map();
  const paths={income:'Laba rugi',balance:'Neraca',cashflow:'Arus kas'};
  const valid=code=>typeof code==='string'&&/^[A-Z][A-Z0-9]{2,5}$/.test(code);
  const num=v=>v===null||v===undefined||v===''||typeof v==='boolean'||!Number.isFinite(Number(v))?null:Number(v);
@@ -22,12 +22,13 @@
  function ensure(code){if(!valid(code)||cache.has(code)||errors.has(code))return;if(pending.has(code))return pending.get(code);const request=fetch('data/fundamentals/'+code+'.json').then(r=>{if(!r.ok)throw Error('Data '+code+' belum tersedia atau tidak dapat dimuat.');return r.json()}).then(data=>{if(data.code!==code||!data.reports)throw Error('Identitas data tidak sesuai saham yang dipilih.');cache.set(code,data)}).catch(e=>errors.set(code,e.message)).finally(()=>{pending.delete(code);changed(code)});pending.set(code,request);return request}
  function loading(code){ensure(code);return errors.has(code)?`<div class="empty" role="alert"><strong>${esc(errors.get(code))}</strong><button class="btn" data-fund-retry="${code}">Coba lagi</button></div>`:'<div class="empty" role="status">Memuat data fundamental…</div>'}
  function metrics(r){const v=r.fundamental?.values||{};return [['Kapitalisasi pasar',compact(v['Kapitalisasi Pasar (IDR)'])+' IDR','Kapitalisasi Pasar (IDR)'],['PER',ratio(v['PER (x)']),'PER (x)'],['PBV',ratio(v['PBV (x)']),'PBV (x)'],['ROE',percent(v['ROE (%)']),'ROE (%)'],['Dividend yield',percent(v['Dividend Yield (%)']),'Dividend Yield (%)'],['Debt / Equity',ratio(v['Debt / Equity (x)']),'Debt / Equity (x)'],['Pendapatan TTM',compact(v['Pendapatan TTM (IDR)'])+' IDR','Pendapatan TTM (IDR)'],['Laba bersih TTM',compact(v['Laba Bersih TTM (IDR)'])+' IDR','Laba Bersih TTM (IDR)'],['EPS TTM',number(v['EPS TTM (IDR)'],2)+' IDR/saham','EPS TTM (IDR)']]}
- function widget(code){
+ function widget(code,id,view){
   if(!valid(code))return empty('Select a Stock','Pilih saham untuk melihat fundamental.');
-  const r=cache.get(code);
-  return `<div class="fundamental-widget fund-research-widget" data-fund-code="${esc(code)}">${r?`<div class="fund-widget-title"><h3>Fundamental · ${esc(code)}</h3></div>${overview(r)}<div class="fund-widget-actions"><button class="btn" data-fund-report="${esc(code)}">Financial ${icon('arrow-up-right')}</button></div>`:loading(code)}</div>`;
+  const options={keyOnly:true};
+  financialWidgets.set(id,{view,options});
+  return `<div class="fundamental-widget fund-research-widget" data-fund-code="${esc(code)}" data-financial-code="${esc(code)}" data-financial-widget="${esc(id)}"><div class="fund-widget-title"><h3>${uiText('Key Stats')} · ${esc(code)}</h3></div>${financialContent(code,view,options)}<div class="fund-widget-actions"><button class="btn" data-fund-report="${esc(code)}">${uiText('Financial Statements')} ${icon('arrow-up-right')}</button></div></div>`;
  }
- function overview(r){if(!r.fundamental)return empty('Rasio fundamental belum tersedia','Data tidak diisi dengan estimasi. Coba tab Profil atau Laporan keuangan.');return `${keyStats(r)}<p class="fund-source">${source(r)} · ${link(r.fundamental.values.Sumber,'StockAnalysis')}</p>`}
+ function overview(r){const summary=r.fundamental?`${keyStats(r)}<p class="fund-source">${source(r)} · ${link(r.fundamental.values.Sumber,'StockAnalysis')}</p>`:empty('Ringkasan fundamental belum tersedia','Lihat rasio atau laporan yang tersedia untuk emiten ini.');return summary}
  // Key Stats in compact rows, grouped like a broker terminal. The nine source metrics are clickable rows
  // (.fund-card, opening the raw value); the rest are calculated from the latest annual report (FY).
  function keyStats(r){const rep=k=>r.reports[k+'-annual'],at=(k,key,i=0)=>{const b=rep(k),row=b?.rows.find(x=>x.key===key);return row?num(row.values[i]):null},first=(k,...keys)=>{for(const key of keys){const x=at(k,key);if(x!==null)return x}return null},fy=rep('income')?.periods?.[0]?.slice(0,4),cur=rep('income')?.currency||'IDR',idr=cur==='IDR',v=r.fundamental?.values||{},m=r.market?.values||{},q=typeof stocks!=='undefined'?stocks.find(s=>s.code===r.code):null;
@@ -50,7 +51,15 @@
  function reportValue(value,unit,currency,scale){if(value===null)return '—';const n=num(value);if(n===null)return esc(value);const div=scale==='millions'&&unit===currency?1e6:1;return number(n/div,div===1?6:2)}
  function reportRows(r,b,reportView){const q=reportView.metricQuery.toLowerCase();const important=['TotalRevenue','NetIncome','TotalAssets','TotalLiabilitiesNetMinorityInterest','StockholdersEquity','OperatingCashFlow','InvestingCashFlow','FinancingCashFlow','FreeCashFlow'];const rank=key=>important.includes(key)?important.indexOf(key):-1;return [...b.rows].sort((a,b)=>{const x=rank(a.key),y=rank(b.key);return (x<0?99:x)-(y<0?99:y)||a.key.localeCompare(b.key)}).filter(row=>(row.key+' '+label(row.key)).toLowerCase().includes(q)).map(row=>`<tr><td><button class="fund-metric-row" data-report-metric="${esc(row.key)}">${esc(label(row.key))}</button><small>${esc(row.unit||'Unit tidak tersedia')}</small></td>${row.values.map((v,i)=>`<td><button data-report-value="${esc(row.key)}" data-period-index="${i}" title="${v===null?(row.nulls.includes(i)?'Null pada sumber':'Pos/periode tidak tersedia'):esc(v)+' '+esc(row.unit||'')}">${reportValue(v,row.unit,b.currency,reportView.scale)}</button></td>`).join('')}</tr>`).join('')}
  function availability(r,reportView){return r.availability.find(a=>a.Statement.toLowerCase().includes(reportView.statement==='cashflow'?'cash':reportView.statement)&&a.Frequency===reportView.frequency)}
- function reports(r,reportView,widgetId){const id=widgetId?'report-'+widgetId:'report',rowsId=widgetId?id+'-rows':'fund-report-rows';const b=r.reports[reportView.statement+'-'+reportView.frequency],a=availability(r,reportView);return `<div class="fund-filterbar"><div class="fund-filters" role="group" aria-label="Jenis laporan">${Object.entries(paths).map(([key,name])=>`<button class="${reportView.statement===key?'active':''}" data-report-kind="${key}">${widgetId?name.replace(/\b(rugi|kas)\b/g,w=>w[0].toUpperCase()+w.slice(1)):name}</button>`).join('')}</div><div class="fund-filters" role="group" aria-label="Frekuensi laporan">${[['annual','Tahunan'],['quarterly','Kuartalan']].map(([key,name])=>`<button class="${reportView.frequency===key?'active':''}" data-report-frequency="${key}">${name}</button>`).join('')}</div></div>${b&&b.rows.some(row=>row.values.some(v=>v!==null))?`<section class="fund-event"><div class="fund-event-head"><span class="fund-pill">${reportView.frequency==='annual'?'Tahunan':'Kuartalan'}</span><h3>${paths[reportView.statement]}</h3><span>${esc(b.currency||'Mata uang tidak tersedia')}</span></div><div class="fund-report-tools"><div class="form-field"><label for="${id}-search">Cari pos laporan</label><input id="${id}-search" data-statement-search type="search" value="${esc(reportView.metricQuery)}" placeholder="${widgetId?'Cari pos laporan (Contoh: Revenue, Assets)':'Contoh: Revenue, Assets'}"></div><div class="form-field"><label for="${id}-scale">Tampilan moneter</label><select id="${id}-scale" data-statement-scale><option value="millions" ${reportView.scale==='millions'?'selected':''}>Juta ${esc(b.currency||'')}</option><option value="original" ${reportView.scale==='original'?'selected':''}>Satuan asli</option></select></div></div><p class="tiny muted">Tanggal akhir periode sesuai sumber. Satuan saham, per saham dan rasio tetap dalam satuan asli. Klik nilai untuk rincian.</p><div class="table-wrap fund-report-table"><table class="data"><thead><tr><th>Pos / unit</th>${b.periods.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody id="${rowsId}">${reportRows(r,b,reportView)}</tbody></table></div><p class="fund-source">STOCK-PROFILE.zip · ${esc(b.sourceFile||'')} · ${sourceDate(b.retrieved)} · ${link(b.source,'Yahoo Finance')}</p></section>`:empty('Laporan '+paths[reportView.statement].toLowerCase()+' '+(reportView.frequency==='annual'?'tahunan':'kuartalan')+' belum tersedia',a?esc(a.PageCheckStatus==='UNCONFIRMED'?'Pengambilan/verifikasi sumber belum selesai.':a.PageEvidence||a.Status):'Tidak ada data laporan pada unggahan.')}${!widgetId&&r.ttmWeb.length?`<section class="fund-event"><h3>TTM dari tampilan web</h3><p class="tiny muted">Nilai dibulatkan persis tampilan sumber; bukan laporan tahunan/kuartalan.</p><div class="fund-meta">${r.ttmWeb.map(t=>`<div><small>${esc(t.YahooMetricLabel)}</small><strong>${esc(t.YahooDisplayedValue)} ${esc(t.FinancialCurrency)}</strong></div>`).join('')}</div></section>`:''}`}
+ function reports(r,reportView,widgetId){
+  const statementChoices=`<div class="fund-filters" role="group" aria-label="${uiText('Statement')}">${[...Object.entries(paths),['key',uiText('Key Stats')]].map(([key,name])=>`<button class="${reportView.statement===key?'active':''}" data-report-kind="${key}">${name.replace(/\b(rugi|kas)\b/g,w=>w[0].toUpperCase()+w.slice(1))}</button>`).join('')}</div>`;
+  if(reportView.statement==='key'){
+   const options={keyOnly:true};
+   const view=reportView.keyStatsView||=MAPSFinancialStatements.createView();
+   financialWidgets.set(widgetId,{view,options});
+   return `<div class="fund-filterbar">${statementChoices}</div><div data-financial-code="${esc(r.code)}" data-financial-widget="${esc(widgetId)}">${financialContent(r.code,view,options)}</div>`;
+  }
+  const id=widgetId?'report-'+widgetId:'report',rowsId=widgetId?id+'-rows':'fund-report-rows';const b=r.reports[reportView.statement+'-'+reportView.frequency],a=availability(r,reportView);const canVisual=reportView.statement!=='balance',visual=canVisual&&reportView.visual;return `<div class="fund-filterbar">${statementChoices}<div class="fund-filters" role="group" aria-label="Frekuensi laporan">${[['annual','Tahunan'],['quarterly','Kuartalan']].map(([key,name])=>`<button class="${reportView.frequency===key?'active':''}" data-report-frequency="${key}">${name}</button>`).join('')}</div>${canVisual?`<button class="btn small ${visual?'active':''}" type="button" data-report-visual aria-pressed="${Boolean(visual)}">${uiText('Visual')}</button>`:''}</div>${visual?MAPSFinancialStatements.latestStatementVisual(r,reportView.statement,reportView.frequency):b&&b.rows.some(row=>row.values.some(v=>v!==null))?`<section class="fund-event"><div class="fund-event-head"><span class="fund-pill">${reportView.frequency==='annual'?'Tahunan':'Kuartalan'}</span><h3>${paths[reportView.statement]}</h3><span>${esc(b.currency||'Mata uang tidak tersedia')}</span></div><div class="fund-report-tools"><div class="form-field"><label for="${id}-search">Cari pos laporan</label><input id="${id}-search" data-statement-search type="search" value="${esc(reportView.metricQuery)}" placeholder="${widgetId?'Cari pos laporan (Contoh: Revenue, Assets)':'Contoh: Revenue, Assets'}"></div><div class="form-field"><label for="${id}-scale">Tampilan moneter</label><select id="${id}-scale" data-statement-scale><option value="millions" ${reportView.scale==='millions'?'selected':''}>Juta ${esc(b.currency||'')}</option><option value="original" ${reportView.scale==='original'?'selected':''}>Satuan asli</option></select></div></div><p class="tiny muted">Tanggal akhir periode sesuai sumber. Satuan saham, per saham dan rasio tetap dalam satuan asli. Klik nilai untuk rincian.</p><div class="table-wrap fund-report-table"><table class="data"><thead><tr><th>Pos / unit</th>${b.periods.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody id="${rowsId}">${reportRows(r,b,reportView)}</tbody></table></div><p class="fund-source">STOCK-PROFILE.zip · ${esc(b.sourceFile||'')} · ${sourceDate(b.retrieved)} · ${link(b.source,'Yahoo Finance')}</p></section>`:empty('Laporan '+paths[reportView.statement].toLowerCase()+' '+(reportView.frequency==='annual'?'tahunan':'kuartalan')+' belum tersedia',a?esc(a.PageCheckStatus==='UNCONFIRMED'?'Pengambilan/verifikasi sumber belum selesai.':a.PageEvidence||a.Status):'Tidak ada data laporan pada unggahan.')}${!widgetId&&r.ttmWeb.length?`<section class="fund-event"><h3>TTM dari tampilan web</h3><p class="tiny muted">Nilai dibulatkan persis tampilan sumber; bukan laporan tahunan/kuartalan.</p><div class="fund-meta">${r.ttmWeb.map(t=>`<div><small>${esc(t.YahooMetricLabel)}</small><strong>${esc(t.YahooDisplayedValue)} ${esc(t.FinancialCurrency)}</strong></div>`).join('')}</div></section>`:''}`}
 
  function analystPanel(code){
   return `<section class="panel panel-pad analyst-recommendations"><h3>Analyst Recommendations · ${esc(code)}</h3><p>Mirae Asset Research</p><p class="muted">Coverage, rating, target price and report date are unavailable in the connected data.</p></section>`;
@@ -63,7 +72,7 @@
   return widget?{...widget,root,widget:true}:null;
  }
  function reportChanged(context,redraw=true){if(context.widget)window.MAPSWidgets?.reportChanged(redraw);else if(redraw)render()}
- document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,context=reportContext(b),reportView=context?.view;if(d.fundAnalyst)openResearch(d.fundAnalyst,'Analyst Recommendations');else if(d.fundReport)openResearch(d.fundReport,'Laporan keuangan');else if(d.reportKind&&context){reportView.statement=d.reportKind;reportView.metricQuery='';reportChanged(context)}else if(d.reportFrequency&&context){reportView.frequency=d.reportFrequency;reportView.metricQuery='';reportChanged(context)}else if(d.fundRetry){errors.delete(d.fundRetry);render()}else if(d.fundIndexRetry!==undefined){indexError=null;ensureIndex();render()}else if(d.fundMetric)metricDetail(d.fundStock,d.fundMetric);else if(context&&(d.reportValue||d.reportMetric)){const r=cache.get(context.code),b=r?.reports[reportView.statement+'-'+reportView.frequency],row=b?.rows.find(row=>row.key===(d.reportValue||d.reportMetric));if(!row)return;const i=Number(d.periodIndex||0),value=row.values[i];modal(label(row.key),`<span class="fund-pill">${r.code}</span><div class="modal-details">${detailLine('Periode',esc(b.periods[i]))}${detailLine('Nilai asli',value===null?'—':esc(value))}${detailLine('Unit',esc(row.unit||'Tidak tersedia'))}${detailLine('Status',value!==null?'Nilai numerik dari sumber':row.nulls.includes(i)?'Null dikembalikan Yahoo; bukan nol':'Pos/periode tidak tersedia')}</div><p class="fund-source">${esc(b.sourceFile||'')} · ${link(b.source,'Yahoo Finance')}</p>`,btn('Tutup','close',''))}});
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,context=reportContext(b),reportView=context?.view;if(d.fundAnalyst)openResearch(d.fundAnalyst,'Analyst Recommendations');else if(d.fundReport)openResearch(d.fundReport,'Laporan keuangan');else if(d.reportKind&&context){reportView.statement=d.reportKind;reportView.metricQuery='';reportChanged(context)}else if(d.reportVisual!==undefined&&context){reportView.visual=!reportView.visual;reportChanged(context);app.querySelector(`[data-report-widget="${CSS.escape(context.root.dataset.reportWidget)}"] [data-report-visual]`)?.focus({preventScroll:true})}else if(d.reportFrequency&&context){reportView.frequency=d.reportFrequency;reportView.metricQuery='';reportChanged(context)}else if(d.fundRetry){errors.delete(d.fundRetry);render()}else if(d.fundIndexRetry!==undefined){indexError=null;ensureIndex();render()}else if(d.fundMetric)metricDetail(d.fundStock,d.fundMetric);else if(context&&(d.reportValue||d.reportMetric)){const r=cache.get(context.code),b=r?.reports[reportView.statement+'-'+reportView.frequency],row=b?.rows.find(row=>row.key===(d.reportValue||d.reportMetric));if(!row)return;const i=Number(d.periodIndex||0),value=row.values[i];modal(label(row.key),`<span class="fund-pill">${r.code}</span><div class="modal-details">${detailLine('Periode',esc(b.periods[i]))}${detailLine('Nilai asli',value===null?'—':esc(value))}${detailLine('Unit',esc(row.unit||'Tidak tersedia'))}${detailLine('Status',value!==null?'Nilai numerik dari sumber':row.nulls.includes(i)?'Null dikembalikan Yahoo; bukan nol':'Pos/periode tidak tersedia')}</div><p class="fund-source">${esc(b.sourceFile||'')} · ${link(b.source,'Yahoo Finance')}</p>`,btn('Tutup','close',''))}});
  document.addEventListener('input',e=>{if(e.target.hasAttribute('data-statement-search')){const context=reportContext(e.target),v=context.view;v.metricQuery=e.target.value;const r=cache.get(context.code),b=r.reports[v.statement+'-'+v.frequency];context.root.querySelector('.fund-report-table tbody').innerHTML=reportRows(r,b,v);reportChanged(context,false)}});
  document.addEventListener('change',e=>{if(e.target.hasAttribute('data-statement-scale')){const context=reportContext(e.target);context.view.scale=e.target.value;reportChanged(context)}});
  function statementWidget(code,id,reportView=createReportView()){
@@ -71,29 +80,30 @@
   return `<div class="fundamental-widget fund-statement-widget" data-fund-code="${code}" data-report-widget="${id}">${r?`<div class="fund-statement-heading"><h3>Laporan Keuangan · ${code}</h3><p class="tiny muted">Tahunan dan kuartalan dari unggahan Yahoo Finance.</p></div>${reports(r,reportView,id)}`:loading(code)}</div>`;
  }
 
- function financialContent(code,financialView,comparisonOnly=false){
+ function financialContent(code,financialView,options={}){
   const record=cache.get(code);
   if(!record)return loading(code);
-  const comparing=comparisonOnly||financialView.compare;
+  const comparing=options.comparisonOnly||financialView.compare;
   const peerCode=comparing&&financialView.peer!==code?financialView.peer:'';
   if(comparing)ensureIndex();
   return MAPSFinancialStatements.panel(record,{...financialView,peer:peerCode},cache.get(peerCode),index?.companies||[],
    peerCode&&!cache.has(peerCode)?`<div data-fund-code="${esc(peerCode)}">${loading(peerCode)}</div>`:'',
    comparing&&!index?`<div data-fund-code="index">${indexError?`<div role="alert">${esc(indexError)} <button class="btn" data-fund-index-retry>Coba lagi</button></div>`:'<div class="empty" role="status">Loading issuers…</div>'}</div>`:'',
-   comparisonOnly);
+   {...options,overview});
  }
 
  function financialPanel(code,financialView,widgetId){
-  if(widgetId)comparisonViews.set(widgetId,financialView);
+  const options={comparisonOnly:Boolean(widgetId)};
+  if(widgetId)financialWidgets.set(widgetId,{view:financialView,options});
   const widgetLabel=widgetId?`<h3 class="financial-comparison-title">${uiText('Compare Financial Statements')}</h3>`:'';
-  return `<div class="financial-panel" data-fund-code="${esc(code)}" data-financial-code="${esc(code)}" ${widgetId?`data-financial-widget="${esc(widgetId)}"`:''}>${widgetLabel}${financialContent(code,financialView,Boolean(widgetId))}</div>`;
+  return `<div class="financial-panel" data-fund-code="${esc(code)}" data-financial-code="${esc(code)}" ${widgetId?`data-financial-widget="${esc(widgetId)}"`:''}>${widgetLabel}${financialContent(code,financialView,options)}</div>`;
  }
 
  function financialContext(target){
   const root=target.closest('[data-financial-code]');
   if(!root)return null;
   const widgetId=root.dataset.financialWidget;
-  return {root,widgetId,code:root.dataset.financialCode,view:widgetId?comparisonViews.get(widgetId):window.MAPSStockDetail?.reportView};
+  return {root,widgetId,code:root.dataset.financialCode,...(widgetId?financialWidgets.get(widgetId):{view:window.MAPSStockDetail?.reportView})};
  }
 
  function updateFinancial(context,control,action){
@@ -105,7 +115,7 @@
    financialView.query=control.value;
    const range=document.createRange();
    range.selectNodeContents(context.root);
-   const replacement=range.createContextualFragment(financialContent(context.code,financialView,Boolean(context.widgetId)));
+   const replacement=range.createContextualFragment(financialContent(context.code,financialView,context.options));
    const body=context.root.querySelector('[data-financial-body]');
    const next=replacement.querySelector('[data-financial-body]');
    if(body&&next)body.replaceChildren(...next.childNodes);
@@ -120,7 +130,10 @@
    const expanded=financialView.expanded;
    financialView.expanded=expanded.includes(financialRow)?expanded.filter(key=>key!==financialRow):[...expanded,financialRow];
   }else if(financialMode)financialView.mode=financialMode;
-  else if(financialCompare)financialView.compare=financialCompare==='compare';
+  else if(financialCompare){
+   financialView.compare=financialCompare==='compare';
+   if(financialView.compare&&financialView.kind==='key')financialView.kind='income';
+  }
   else return;
   if(context.widgetId)window.MAPSWidgets?.reportChanged(true);
   else render();

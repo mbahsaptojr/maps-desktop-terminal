@@ -1,7 +1,7 @@
 'use strict';
 (() => {
- const H=MAPSHub, tabs=['Key Stats','Chart','Trade Book','Broker Summary','Technical','Fundamental','Corporate Action','Analyst Recommendations','News','Historical Price','Profile'];
- const detailTabLabels={'Order Queue':'Stock Order Detail','Done Details':'Stock Trade History','Profile':'Company Profile','Corp Action':'Corporate Action','Key Stats':'Key Statistics','Financial':'Financial Statements','News':'Stock News','Insider':'Insider Activity'};
+ const H=MAPSHub, tabs=['Chart','Trade Book','Broker Summary','Technical','Fundamental','Corporate Action','Analyst Recommendations','News','Historical Price','Profile'];
+ const detailTabLabels={'Order Queue':'Stock Order Detail','Done Details':'Stock Trade History','Profile':'Company Profile','Corp Action':'Corporate Action','Financial':'Financial Statements','News':'Stock News','Insider':'Insider Activity'};
  const sections={
   'Trade Book':['Trade Book','Order Queue','Done Details'],
   'Broker Summary':['Broker Summary','Broker Flow','Broker Distribution','Inventory Analysis','Insider'],
@@ -77,7 +77,6 @@
   const options=section?tabbar(ui.tab+' views',section,active):'';
   let body='';
   switch(active||ui.tab){
-   case 'Key Stats':body=MAPSFundamentals.detail(ui.code,'Key Stats');break;
    case 'Analyst Recommendations':body=window.MAPSResearch?.stockResearch(ui.code)||MAPSFundamentals.analystPanel(ui.code);break;
    case 'Chart':
     if(MAPSInstruments.get(ui.code)?.underlying)return MAPSInstruments.derivativeChart(ui.code);
@@ -98,11 +97,11 @@
  }
  function openSection(code,tab){
   const locations={
-   'Fundamental':['Key Stats'],'Laporan keuangan':['Fundamental','income'],
+   'Fundamental':['Fundamental','key'],'Key Stats':['Fundamental','key'],'Laporan keuangan':['Fundamental','income'],
    'Compare Financial Statements':['Fundamental','income'],
    'Pemegang saham':['Profile','Shareholders'],'Profil':['Profile','Company Profile']
   };
-  const [next,section]=locations[tab]||[tabs.includes(tab)?tab:'Key Stats'];
+  const [next,section]=locations[tab]||[tabs.includes(tab)?tab:'Fundamental','key'];
   if(next==='Fundamental'){
    reportView.kind=section;
    reportView.compare=tab==='Compare Financial Statements';

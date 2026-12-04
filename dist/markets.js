@@ -894,7 +894,7 @@
     const rows = leaders.map(({ stock, change }, i) => {
       const code = esc(stock.code);
       const detailId = `mk-sector-detail-${i}`;
-      const marketCap = stock.marketCapRaw > 0 ? `Rp ${compact(stock.marketCapRaw, 2)}` : '—';
+      const detailLabel = uiText('Check Detail');
       return `<tr class="mk-sector-stock-row">
         <td>${i + 1}</td>
         <td><button type="button" class="mk-sector-symbol" aria-expanded="false" aria-controls="${detailId}">${logo(stock)}<span><strong>${code}</strong><small>${esc(stock.name)}</small></span></button></td>
@@ -903,7 +903,10 @@
         <td class="mk-sector-chevron" aria-hidden="true">${icon('chevron-down')}</td>
       </tr><tr id="${detailId}" hidden><td class="mk-sector-detail-cell" colspan="${headings.length}">
         <div class="mk-sector-stock-detail">
-          <dl><div><dt>${uiText('Last Price')}</dt><dd>Rp ${fmt(stock.price)}</dd></div><div><dt>${uiText('Market cap')}</dt><dd>${marketCap}</dd></div></dl>
+          <div class="mk-sector-stock-links">
+            <dl><div><dt>${uiText('Last Price')}</dt><dd>Rp ${fmt(stock.price)}</dd></div></dl>
+            <button type="button" class="btn small mk-sector-watchlist" data-detail-stock="${code}" aria-label="${esc(detailLabel+': '+stock.code)}">${detailLabel}${icon('arrow-up-right')}</button>
+          </div>
           <div class="mk-sector-order-buttons">${['Sell', 'Buy'].map(side => btn(side, `portfolio-${side.toLowerCase()}`, `small ${side.toLowerCase()}`, `type="button" data-code="${code}" aria-label="${uiText(side)} ${code}"`)).join('')}</div>
         </div>
       </td></tr>`;

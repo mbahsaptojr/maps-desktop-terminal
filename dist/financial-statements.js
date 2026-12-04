@@ -1,6 +1,6 @@
 'use strict';
 (() => {
- const names={income:'Income Statement',balance:'Balance Sheet',cashflow:'Cash Flow',key:'Key Stats',ratios:'Ratios'};
+ const names={income:'Income Statement',balance:'Balance Sheet',cashflow:'Cash Flow',key:'Key Stats'};
  const layouts={
   income:[
    ['TotalRevenue','Revenue',[
@@ -60,15 +60,14 @@
    ['EndCashPosition','Ending Cash Balance'],['FreeCashFlow','Free Cash Flow']
   ]
  };
- const createView=()=>({kind:'income',mode:'quarterly',year:'',compare:false,peer:'',period:'',expanded:[],query:'',unit:'billions'});
+ const createView=()=>({kind:'income',mode:'quarterly',year:'',compare:false,peer:'',period:'',expanded:[],query:'',unit:'billions',valuation:'pe'});
  const shortDate=period=>String(period).slice(0,10);
  const quarter=period=>Math.ceil(Number(String(period).slice(5,7))/3);
  const numeric=value=>(typeof value==='number'||typeof value==='string'&&value.trim())&&Number.isFinite(Number(value))?Number(value):null;
  const divide=(a,b)=>a!==null&&b? a/b : null;
  const format=(value,digits=2)=>value===null?'—':value.toLocaleString('en-US',{maximumFractionDigits:digits});
  const label=key=>key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/([A-Z])([A-Z][a-z])/g,'$1 $2');
- const actualStatement=kind=>kind==='key'||kind==='ratios'?'income':kind;
- const report=(record,kind,frequency)=>record?.reports[actualStatement(kind)+'-'+frequency];
+ const report=(record,kind,frequency)=>record?.reports[kind+'-'+frequency];
  const amount=(record,kind,frequency,key,index)=>numeric(report(record,kind,frequency)?.rows.find(row=>row.key===key)?.values[index]);
  const option=(value,text,current)=>`<option value="${esc(value)}" ${String(value)===String(current)?'selected':''}>${esc(uiText(text))}</option>`;
  const selector=(field,title,options)=>`<label>${uiText(title)}<select data-financial-field="${field}" aria-label="${uiText(title)}">${options}</select></label>`;
@@ -155,8 +154,10 @@
  }
 
  function ratioMetrics(record,column){
-  const index=column?.index;
-  const at=(kind,key)=>amount(record,kind,'quarterly',key,index);
+  const at=(kind,key)=>{
+   const index=report(record,kind,'quarterly')?.periods.findIndex(date=>shortDate(date)===column.date);
+   return index>=0?amount(record,kind,'quarterly',key,index):null;
+  };
   const income=at('income','NetIncome'),revenue=at('income','TotalRevenue');
   const equity=at('balance','StockholdersEquity'),assets=at('balance','TotalAssets');
   const current=at('balance','CurrentAssets'),liabilities=at('balance','CurrentLiabilities');
@@ -166,115 +167,261 @@
    debtEquity:divide(at('balance','TotalDebt'),equity),current:divide(current,liabilities)};
  }
 
- function snapshotRatios(record){
-  const v=record.fundamental?.values||{};
-  return {pe:[numeric(v['PER (x)']),'×'],pb:[numeric(v['PBV (x)']),'×'],epsTtm:[numeric(v['EPS TTM (IDR)']),''],
-   dy:[numeric(v['Dividend Yield (%)']), '%'],roeTtm:[numeric(v['ROE (%)']), '%']};
- }
+ const valuationSnapshot=(record,key)=>numeric(record.fundamental?.values?.[key==='pb'?'PBV (x)':'PER (x)']);
 
- function statsTable(record,peer,view,primary,secondary,period){
+ function statsTable(record){
   const groups=[
-   ['Valuation',[['pe','PER (TTM)'],['pb','PBV']]],
-   ['Per Share',[['eps','EPS'],['epsTtm','EPS (TTM)'],['book','Book Value per Share']]],
-   ['Profitability',[['gross','Gross Margin','%'],['netMargin','Net Margin','%'],['roe','ROE','%'],['roeTtm','ROE (TTM)'],['roa','ROA','%']]],
+   ['Per Share',[['eps','EPS'],['book','Book Value per Share']]],
+   ['Profitability',[['gross','Gross Margin','%'],['netMargin','Net Margin','%'],['roe','ROE','%'],['roa','ROA','%']]],
    ['Liquidity and Solvency',[['debtEquity','Debt / Equity','×'],['current','Current Ratio','×']]]
   ];
-  const snapshotKeys=new Set(['pe','pb','epsTtm','roeTtm','dy']);
-  const items=groups.flatMap(([group,rows])=>{
-   const metrics=rows.filter(([key])=>!snapshotKeys.has(key));
-   return metrics.length?[{key:group,name:group},...metrics.map(([key,name,unit])=>({key,name,unit}))]:[];
-  });
-  const records=peer?[record,peer]:[record];
-  const columns=peer?[(primary.find(x=>x.date===period)),(secondary.find(x=>x.date===period))]:primary;
-  const headers=peer?records.map(x=>x.code):columns.map(x=>x.label);
-  const read=(row,index)=>{
-   const r=records[peer?index:0];
-   const value=ratioMetrics(r,columns[index])[row.key]??null;
-   const text=value===null?'—':format(row.unit==='%'?value*100:value)+(row.unit||'');
-   return {value,text};
-  };
-  const latest=[
-   ['pe','PER (TTM)'],['pb','PBV'],['epsTtm','EPS (TTM)'],['roeTtm','ROE (TTM)'],['dy','Dividend Yield']
-  ];
-  const snapshots=table(view,records.map(r=>r.code),latest.map(([key,name])=>({key,name})),(row,i)=>{
-   const [value,unit]=snapshotRatios(records[i])[row.key];
-   return {value,text:value===null?'—':format(unit==='%'?value*100:value)+unit};
-  },[]);
-  const dividends=view.kind==='key'?`<h4>${uiText('Dividend')}</h4>${table(view,records.map(r=>r.code),[{key:'dy',name:'Dividend Yield'}, {key:'paid',name:'Cash Dividends Paid · FY'}],(row,i)=>{
-   const r=records[i];
-   if(row.key==='dy'){
-    const [value]=snapshotRatios(r).dy;
-    return {value,text:value===null?'—':format(value*100)+'%'};
+  const rows=groups.flatMap(([name,metrics])=>[{key:name,name},...metrics.map(([key,name,unit])=>({key,name,unit}))]);
+  const view=createView(), income=report(record,'income','quarterly');
+  const quarters=(income?.periods||[]).slice(0,6);
+  const metrics=quarters.map(date=>ratioMetrics(record,{date:shortDate(date)}));
+  const annual=report(record,'cashflow','annual');
+  const paid=amount(record,'cashflow','annual','CashDividendsPaid',0);
+  const dividends=paid===null?'':`<p class="tiny muted">${uiText('Cash Dividends Paid')} · ${esc(shortDate(annual.periods[0]))} · ${format(paid/1e9)} B ${esc(annual.currency||'')}</p>`;
+  const history=quarters.length?table(view,quarters.map(shortDate),rows,(row,i)=>{
+   const value=metrics[i][row.key]??null;
+   return {value,text:value===null?'—':format(row.unit==='%'?value*100:value)+(row.unit||'')};
+  },[]):empty('Quarterly ratios are unavailable');
+  return `<h4>${uiText('Quarterly Ratios')}</h4>${history}${dividends}`;
+ }
+
+
+ const flowItem=(label,value,sign,tone)=>({label,value,flow:value===null?null:sign*value,tone});
+
+
+ let incomeChartId=0;
+
+ function incomeSankey(read,currency){
+  const revenue=read('TotalRevenue'),gross=read('GrossProfit'),operating=read('OperatingIncome');
+  const pretax=read('PretaxIncome'),net=read('NetIncome');
+  const cost=read('CostOfRevenue'),opex=read('OperatingExpense'),tax=read('TaxProvision');
+  const expenseLabel=(name,reported,alternative,value)=>reported!==null&&Math.abs(reported-value)<Math.max(1,revenue*1e-8)?name:alternative;
+  const stages=[{name:'Revenue',value:revenue}];
+  if(revenue>0&&net>0&&net<=revenue){
+   if(gross>net&&gross<=revenue){
+    stages.push({name:'Gross Profit',value:gross,expense:expenseLabel('Cost of Revenue',cost,'Net Cost of Revenue',revenue-gross)});
    }
-   const b=report(r,'cashflow','annual'),idx=b?.periods.findIndex(p=>p.slice(0,4)===view.year);
-   const value=idx>=0?amount(r,'cashflow','annual','CashDividendsPaid',idx):null;
-   return {value,text:value===null?'—':format(value/1e9)+' B '+(b.currency||'')};
-  },[])}`:'';
-  return `${dividends}<h4>${uiText('Latest Ratios')}</h4>${snapshots}<h4>${uiText('Quarterly Ratios')}</h4>${headers.length?table(view,headers,items,read,[]):empty('No ratios for this period')}`;
+   if(operating>net&&operating<=stages.at(-1).value){
+    stages.push({name:'Operating Profit',value:operating,expense:expenseLabel('Operating Expenses',opex,'Net Operating Expenses',stages.at(-1).value-operating)});
+   }
+   if(stages.length===1&&pretax>net&&pretax<=revenue){
+    stages.push({name:'Earnings Before Tax',value:pretax,expense:'Net Expenses Before Tax'});
+   }
+   const previous=stages.at(-1);
+   stages.push({name:'Net Profit',value:net,expense:previous.name==='Earnings Before Tax'?
+    expenseLabel('Tax Expenses',tax,'Tax and Other Items',previous.value-net):'Expenses and Tax'});
+   return incomeBridge(stages,currency);
+  }
+  // Signed or partial statements still use the reconciliation chart with reported line items.
+  return sankeyFigure({
+   items:[flowItem('Revenue',revenue,1,'base'),flowItem('Cost of Revenue',cost,-1,'cost'),
+    flowItem('Operating Expenses',opex,-1,'expense'),flowItem('Tax Expenses',tax,-1,'tax'),
+    flowItem(net<0?'Net Loss':'Net Profit',net,-1,'result')],
+   totals:[['Gross Profit',gross],['Earnings Before Tax',pretax]],remainder:'Other Net Items'
+  },'income',currency);
  }
 
- function incomeVisual(record,view,available){
-  const top=available[0];
-  if(!top)return empty('No income statement for this period');
-  const q=report(record,'income','quarterly'),a=report(record,'income','annual');
-  const read=key=>statementValue(q?.rows.find(r=>r.key===key),a?.rows.find(r=>r.key===key),top,'cumulative');
-  const values=[['Revenue',read('TotalRevenue')],['Gross Profit',read('GrossProfit')],
-   ['Operating Profit',read('OperatingIncome')],['Net Profit',read('NetIncome')]];
-  const currency=q?.currency||a?.currency||'';
-  if(values.every(([,value])=>value===null))return empty('No income figures for this period');
-  const cards=values.map(([name,value],i)=>`<div class="financial-visual-stage" style="--flow-stage:${i}"><small>${uiText(name)}</small><strong class="${value<0?'down':''}">${value===null?'—':format(value/1e9)+' B '+esc(currency)}</strong></div>`).join('');
-  const [revenue,gross,operating,net]=values.map(([,v])=>v);
-  const breaks=[revenue!==null&&gross!==null&&revenue>=gross&&gross>=0?revenue-gross:null,
-   gross!==null&&operating!==null&&gross>=operating&&operating>=0?gross-operating:null,
-   operating!==null&&net!==null&&operating>=net&&net>=0?operating-net:null];
-  const chart=values.every(([,v])=>v!==null)&&breaks.every(v=>v!==null)&&revenue>0;
-  const band=(x,y,endY,height,fill)=>`<path d="M${x},${y} C${x+68},${y} ${x+112},${endY} ${x+180},${endY} L${x+180},${endY+height} C${x+112},${endY+height} ${x+68},${y+height} ${x},${y+height} Z" fill="${fill}"/>`;
-  const flows=chart?values.slice(0,3).map(([,v],i)=>{
-   const x=20+i*180,y=32+i*22,height=190*v/revenue,carried=190*values[i+1][1]/revenue;
-   return band(x,y,y+22,carried,'var(--flow-main)')+
-    band(x,y+carried,240-i*9,height-carried,'var(--flow-cost)');
-  }).join(''):'';
-  return `<section class="financial-visual"><h4>${uiText('Income Statement Flow')}</h4><p class="muted">${esc(view.year)} · ${esc(top.label)}</p>${chart?`<svg viewBox="0 0 580 440" role="img" aria-label="${uiText('Revenue to net profit flow')}">${flows}</svg>`:''}<div class="financial-visual-stages">${cards}</div></section>`;
+ function incomeBridge(stages,currency){
+  const id='income-ribbon-'+(++incomeChartId);
+  const width=860,height=316,bar=5,palette=['blue','lilac','teal','green'];
+  const scale=135/stages[0].value;
+  const nodes=stages.map((stage,i)=>({...stage,x:139+i*565/(stages.length-1),
+   y:[110,56,83,105][i],h:stage.value*scale,tone:palette[i]}));
+  const gradient=(name,from,to)=>`<linearGradient id="${name}"><stop stop-color="var(--income-${from})"/><stop offset="1" stop-color="var(--income-${to})"/></linearGradient>`;
+  const ribbon=(from,to,thickness,paint)=>{
+   const dx=(to.x-from.x)*.53;
+   return `<path d="M${from.x} ${from.y} C${from.x+dx} ${from.y} ${to.x-dx} ${to.y} ${to.x} ${to.y} L${to.x} ${to.y+thickness} C${to.x-dx} ${to.y+thickness} ${from.x+dx} ${from.y+thickness} ${from.x} ${from.y+thickness} Z" fill="url(#${paint})"/>`;
+  };
+  const pos=(x,y)=>`--income-x:${x/width*100}%;--income-y:${y/height*100}%`;
+  const label=(name,value,x,y,tone,position)=>`<div class="financial-income-label is-${position}" style="${pos(x,y)};--income-label-color:var(--income-${tone})"><dt>${uiText(name)}</dt><dd>${flowAmount(value,currency)}</dd></div>`;
+  const node=(x,y,h,tone)=>`<rect x="${x}" y="${y}" width="${bar}" height="${Math.max(1,h)}" rx="1" fill="var(--income-${tone})"/>`;
+  const legs=nodes.slice(1).map((next,i)=>{
+   const prev=nodes[i],amount=prev.value-next.value,thickness=amount*scale;
+   const costTone=i===1?'amber':'rose',costY=height-67-thickness;
+   const main=id+'-main-'+i,cost=id+'-cost-'+i;
+   return {
+    defs:gradient(main,prev.tone,next.tone)+gradient(cost,prev.tone,costTone),
+    path:ribbon({x:prev.x+bar,y:prev.y},next,next.h,main)+(amount>0?
+     ribbon({x:prev.x+bar,y:prev.y+next.h},{x:next.x,y:costY},thickness,cost):''),
+    node:amount>0?node(next.x,costY,thickness,costTone):'',
+    label:amount>0?label(next.expense,amount,next.x+bar,256,costTone,'expense'):''
+   };
+  });
+  const primary=nodes.map((n,i)=>label(n.name,n.value,i===0?0:n.x+bar+5,i===0?n.y+n.h/2:n.y-8,n.tone,i===0?'revenue':'primary')).join('');
+  return `<figure class="financial-sankey financial-income-sankey" data-financial-sankey="income"><div class="financial-income-scroll" tabindex="0" role="region" aria-label="${uiText('Income Statement Flow')}"><div class="financial-income-plot" style="--income-height:${height}px">
+   <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><defs>${legs.map(leg=>leg.defs).join('')}</defs><g class="financial-income-ribbons">${legs.map(leg=>leg.path).join('')}</g>${nodes.map(n=>node(n.x,n.y,n.h,n.tone)).join('')}${legs.map(leg=>leg.node).join('')}</svg>
+   <dl class="financial-income-labels">${primary}${legs.map(leg=>leg.label).join('')}</dl>
+  </div></div></figure>`;
  }
 
- function valuationBand(record,year,pe){
-  const values=record.fundamental?.values;
-  const eps=numeric(values?.['EPS TTM (IDR)']);
-  const date=String(values?.['Diambil pada (WIB)']||'').slice(0,10);
-  if(!(eps>0)||date.slice(0,4)!==year||pe===null||!MAPSHub.stockBy(record.code))return '';
-  const days=MAPSHub.periodRange('1Y').days.filter(day=>{
-   const iso=MAPSHub.isoDay(day);
-   return iso.startsWith(year)&&iso<=date;
-  }).slice(-60);
-  if(days.length<2)return '';
-  const series=days.map(day=>MAPSHub.closeOn(record.code,day)/eps);
-  const mean=series.reduce((sum,value)=>sum+value,0)/series.length;
-  const sd=Math.sqrt(series.reduce((sum,value)=>sum+(value-mean)**2,0)/series.length);
-  if(!sd)return '';
-  const ticks=[-2,-1,0,1,2];
-  const marker=Math.max(0,Math.min(100,(pe-(mean-2*sd))/(4*sd)*100));
-  const labels=ticks.map(offset=>`<span>${offset===0?uiText('Mean'):(offset>0?'+':'')+offset+'σ'} <strong>${format(mean+offset*sd)}×</strong></span>`).join('');
-  return `<p class="muted">${uiText('Illustrative band and trend · simulated closing prices, fixed EPS (TTM)')}</p><div class="financial-band-scale"><div class="financial-band-track" role="img" aria-label="${esc('Snapshot PER '+format(pe)+'×; illustrative mean '+format(mean)+'×')}"><i style="left:calc(${marker}% - 1px)"></i></div><div class="financial-band-labels">${labels}</div></div>${MAPSHub.lineChart([{values:series,color:'var(--orange)'}],{
-   labels:days.map(day=>MAPSHub.dateFmt(day,{day:'2-digit',month:'short'})),ariaLabel:'Illustrative PER over time',
-   domain:[mean-2*sd,mean+2*sd],reference:{value:mean,label:'Mean'},format:v=>format(v)+'×',w:620,h:200
-  })}`;
+
+ function cashFlow(read){
+  return {
+   items:[
+    flowItem('Beginning Cash Balance',read('BeginningCashPosition'),1,'base'),
+    flowItem('Operating Cash Flow',read('OperatingCashFlow')??read('CashFlowsfromusedinOperatingActivitiesDirect'),1,'operating'),
+    flowItem('Investing Cash Flow',read('InvestingCashFlow'),1,'cost'),
+    flowItem('Financing Cash Flow',read('FinancingCashFlow'),1,'expense'),
+    flowItem('Exchange Rate Effect',read('EffectOfExchangeRateChanges'),1,'tax'),
+    flowItem('Ending Cash Balance',read('EndCashPosition'),-1,'result')
+   ],
+   totals:[['Net Change in Cash',read('ChangesInCash')]],
+   remainder:'Other Cash Movements'
+  };
  }
 
- function ratioVisual(record,columns,year){
-  const rows=[...columns].reverse().map(c=>({label:c.label,value:ratioMetrics(record,c).roe})).filter(r=>r.value!==null);
-  const [pe]=snapshotRatios(record).pe;
-  const trend=rows.length>=2?MAPSHub.lineChart([{values:rows.map(x=>x.value*100),color:'var(--orange)'}],{
-   labels:rows.map(x=>x.label),ariaLabel:'Quarterly ROE',format:x=>format(x)+'%',w:620,h:210
-  }):empty('Historical ROE is unavailable for this year');
-  const band=valuationBand(record,year,pe);
-  return `<section class="financial-visual"><h4>${uiText('Valuation Band · PER TTM')}</h4><strong class="financial-ratio-value">${pe===null?'—':format(pe)+'×'}</strong>${band||`<p class="muted">${uiText('Historical PER is unavailable in the current data.')}</p>`}<h4>${uiText('Quarterly ROE')}</h4>${trend}</section>`;
+ const flowAmount=(value,currency)=>value===null?'—':format(value/1e9)+(currency?' '+currency:'');
+
+ function sankeyFigure({items,totals,remainder},kind,currency){
+  const reported=items.filter(item=>item.flow!==null);
+  if(!reported.length)return empty('No figures for this period');
+  const data=reported.filter(item=>item.flow!==0);
+  const difference=data.reduce((sum,item)=>sum+item.flow,0);
+  const epsilon=Math.max(1,...data.map(item=>Math.abs(item.flow)))*1e-10;
+  const reconciled=data.length>1&&Math.abs(difference)>epsilon;
+  if(reconciled){
+   data.push(flowItem(remainder,-difference,1,'other'));
+  }
+  const left=data.filter(item=>item.flow>0),right=data.filter(item=>item.flow<0);
+  if(!left.length||!right.length)return `<dl class="financial-sankey-totals">${reported.map(item=>flowTotal(item.label,item.value,currency)).join('')}</dl>`;
+
+  const width=860,height=Math.max(228,Math.max(left.length,right.length)*42+20),gap=8;
+  const total=left.reduce((sum,item)=>sum+item.flow,0);
+  const block=height-30-gap*(Math.max(left.length,right.length)-1);
+  const scale=block/total;
+  const center=width/2,spine=10,edge=210;
+  function drawSide(side,incoming){
+   const occupied=side.length*gap-gap+block;
+   let y=(height-occupied)/2,hub=(height-block)/2;
+   const entries=side.map(item=>{
+    const thickness=Math.abs(item.flow)*scale;
+    const entry={...item,thickness,y,hub,labelY:y+thickness/2};
+    y+=thickness+gap;
+    hub+=thickness;
+    return entry;
+   });
+   // Space labels independently so a small flow still has a readable name and value.
+   entries.forEach((entry,i)=>{entry.labelY=Math.max(entry.labelY,i?entries[i-1].labelY+40:19)});
+   for(let i=entries.length-1;i>=0;i--){
+    entries[i].labelY=Math.min(entries[i].labelY,i+1<entries.length?entries[i+1].labelY-40:height-19);
+   }
+   const from=incoming?edge:center+spine/2,to=incoming?center-spine/2:width-edge;
+   const bend=(to-from)*.48;
+   const ribbons=entries.map(({y,hub,thickness,tone})=>{
+    const a=incoming?y:hub,b=incoming?hub:y;
+    return `<path class="financial-sankey-ribbon is-${tone}" d="M${from} ${a} C${from+bend} ${a} ${to-bend} ${b} ${to} ${b} L${to} ${b+thickness} C${to-bend} ${b+thickness} ${from+bend} ${a+thickness} ${from} ${a+thickness} Z"/>`;
+   }).join('');
+   const x=incoming?edge:width-edge;
+   const markers=entries.map(({y,thickness,tone,labelY})=>{
+    const tip=incoming?x-22:x+22,outer=incoming?x-34:x+34;
+    return `<path class="financial-sankey-leader is-${tone}" d="M${x} ${y+thickness/2} L${tip} ${labelY} H${outer}"/><rect class="financial-sankey-end is-${tone}" x="${incoming?x-4:x}" y="${y}" width="4" height="${Math.max(1,thickness)}" rx="1"/>`;
+   }).join('');
+   const labels=entries.map(item=>`<div class="financial-sankey-label ${incoming?'is-left':'is-right'} is-${item.tone}" style="--label-y:${item.labelY/height*100}%"><dt>${uiText(item.label)}</dt><dd class="${item.value<0?'down':''}">${flowAmount(item.value,currency)}</dd></div>`).join('');
+   return {ribbons,markers,labels};
+  }
+  const sources=drawSide(left,true),uses=drawSide(right,false);
+  const details=[...totals,...reported.filter(item=>item.flow===0).map(item=>[item.label,item.value])].filter(([,value])=>value!==null);
+  return `<figure class="financial-sankey" data-financial-sankey="${kind}">
+   <div class="financial-sankey-scroll" tabindex="0" role="region" aria-label="${uiText('Financial flow diagram')}"><div class="financial-sankey-plot" style="--flow-height:${height}px">
+    <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${sources.ribbons}${uses.ribbons}<rect class="financial-sankey-spine" x="${center-spine/2}" y="${(height-block)/2}" width="${spine}" height="${block}" rx="2"/>${sources.markers}${uses.markers}</svg>
+    <dl class="financial-sankey-labels">${sources.labels}${uses.labels}</dl>
+   </div></div>
+   ${details.length?`<dl class="financial-sankey-totals">${details.map(([label,value])=>flowTotal(label,value,currency)).join('')}</dl>`:''}
+   ${reconciled?`<figcaption class="tiny muted">${uiText(remainder)} · ${uiText('Difference between reported line items')}</figcaption>`:''}
+  </figure>`;
  }
 
- function panel(record,view,peer,peers,loadingPeer,loadingIndex,comparisonOnly=false){
+ function flowTotal(label,value,currency){
+  return `<div><dt>${uiText(label)}</dt><dd class="${value<0?'down':''}">${flowAmount(value,currency)}</dd></div>`;
+ }
+
+
+ function statementVisual(record,kind,period,mode='cumulative'){
+  if(!period)return empty('No figures for this period');
+  const quarterly=report(record,kind,'quarterly'),annual=report(record,kind,'annual');
+  const currency=(period.annualIndex!=null?annual?.currency:quarterly?.currency)||annual?.currency||'';
+  const read=key=>{
+   const row=quarterly?.rows.find(r=>r.key===key),yearly=annual?.rows.find(r=>r.key===key);
+   if(kind==='cashflow'&&mode==='cumulative'&&period.annualIndex===undefined&&/CashPosition$/.test(key)){
+    return numeric(row?.values[key==='BeginningCashPosition'?period.quarters[0]:period.index]);
+   }
+   return statementValue(row,yearly,period,mode);
+  };
+  const content=kind==='income'?incomeSankey(read,currency):sankeyFigure(cashFlow(read),kind,currency);
+  const dates=esc(record.code)+' · '+esc(period.date)+' · '+uiText(mode==='quarterly'?'Quarterly':'Cumulative');
+  return `<section class="financial-visual"><header class="financial-visual-head"><p class="muted financial-visual-period">${dates}</p><span class="tiny muted">${currency?esc(currency)+' · ':''}${uiText('Billions')}</span></header>${content}</section>`;
+ }
+
+ const valuationMetrics=[
+  {key:'pe',label:'PER TTM',basis:'Fixed EPS (TTM)'},
+  {key:'pb',label:'PBV',basis:'Fixed book value per share'}
+ ];
+ function valuationBand(record,key){
+  const metric=valuationMetrics.find(item=>item.key===key)||valuationMetrics[0];
+  const value=valuationSnapshot(record,metric.key);
+  const date=String(record.fundamental?.values?.['Diambil pada (WIB)']||'').slice(0,10);
+  const current=`<div class="financial-band-current"><strong>${value===null?'—':format(value)+'×'}</strong>${date?`<time datetime="${esc(date)}">${esc(date)}</time>`:''}</div>`;
+  const end=new Date(date+'T12:00:00');
+  const start=`<h4>${uiText('Valuation Band')} · ${uiText(metric.label)}</h4>`;
+  if(!(value>0)||!Number.isFinite(+end)||!MAPSHub.stockBy(record.code)){
+   return start+current+empty('Valuation data is unavailable for this issuer.');
+  }
+  const days=MAPSHub.tradingDays(60,end),prices=MAPSHub.closes(record.code,days.length);
+  const series=prices.map(price=>price/prices.at(-1)*value);
+  const mean=series.reduce((sum,point)=>sum+point,0)/series.length;
+  const sd=Math.sqrt(series.reduce((sum,point)=>sum+(point-mean)**2,0)/series.length);
+  if(!(sd>0))return start+current+empty('Insufficient price variation to plot a band.');
+  const z=(value-mean)/sd;
+  const bounds=[-2,-1,0,1,2].map(offset=>mean+offset*sd);
+  const domain=[Math.min(mean-2.5*sd,...series),Math.max(mean+2.5*sd,...series)];
+  const limits=[domain[0],bounds[0],bounds[1],bounds[3],bounds[4],domain[1]];
+  const colors=['var(--band-low)','var(--band-below)','var(--band-middle)','var(--band-above)','var(--band-high)'];
+  const bands=colors.map((color,i)=>({from:limits[i],to:limits[i+1],color}));
+  const marker=Math.max(0,Math.min(100,(z+2)/4*100));
+  const labels=['−2σ','−1σ',uiText('Mean'),'+1σ','+2σ'].map((label,i)=>`<span>${label}<strong>${format(bounds[i])}×</strong></span>`).join('');
+  const level=uiText(z>1?'Above mean range':z< -1?'Below mean range':'Within mean range');
+  const chart=MAPSHub.lineChart([{values:series,color:'var(--band-line)'}],{
+   labels:days.map(day=>MAPSHub.dateFmt(day,{day:'2-digit',month:'short'})),
+   ariaLabel:'Illustrative '+metric.label+' over time', domain, bands, ticks:bounds,
+   showGrid:false, reference:{value:mean,label:'Mean'}, format:v=>format(v)+'×', w:720,h:236
+  });
+  return `<section class="financial-valuation" data-valuation-band="${metric.key}"><div class="financial-band-heading"><div>${start}${current}</div><div class="financial-band-position"><strong>${level}</strong><small>${z>0?'+':''}${format(z)}σ · ${uiText('Mean')} ${format(mean)}×</small></div></div>
+   <div class="financial-band-scale"><div class="financial-band-track" aria-hidden="true"><i style="left:${marker}%"></i></div><div class="financial-band-labels">${labels}</div></div>
+   <div class="financial-band-chart">${chart}</div><p class="tiny muted">${uiText('Simulated close series')} · ${uiText(metric.basis)}</p></section>`;
+ }
+
+ function latestStatementVisual(record,kind,frequency){
+  const reportBlock=report(record,kind,frequency);
+  const date=reportBlock?.periods[0];
+  const period=date?{date:shortDate(date),...(frequency==='annual'?{annualIndex:0}:{index:0})}:null;
+  return `<div class="financial-widget-diagram"><h4>${uiText(names[kind])}</h4>${statementVisual(record,kind,period,frequency==='annual'?'cumulative':'quarterly')}</div>`;
+ }
+
+ function modeButton(kind,name,selected){
+  return `<button type="button" class="btn small ${selected===kind?'active':''}" data-financial-mode="${kind}" aria-pressed="${kind===selected}">${uiText(name)}</button>`;
+ }
+
+ function keyStatsSection(record,view,overview){
+  const selected=view.mode==='visual'?'visual':'ratios';
+  const modes=modeButton('ratios','Ratios',selected)+modeButton('visual','Visual',selected);
+  const metric=valuationMetrics.some(item=>item.key===view.valuation)?view.valuation:'pe';
+  const picker=selected==='visual'?selector('valuation','Valuation metric',valuationMetrics.map(item=>option(item.key,item.label,metric)).join('')):'';
+  const body=selected==='visual'?valuationBand(record,metric):overview(record)+`<div class="financial-ratio-table">${statsTable(record)}</div>`;
+  return `<div class="financial-keystats"><div class="financial-keystats-controls"><div class="financial-report-modes" role="group" aria-label="${uiText('Key Stats view')}">${modes}</div>${picker}</div><div data-financial-body>${body}</div></div>`;
+ }
+
+ function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,keyOnly=false,overview}={}){
+  if(keyOnly)return keyStatsSection(record,view,overview);
   const hasComparison=comparisonOnly||view.compare;
-  const modes=view.kind==='key'||view.kind==='balance'?['quarterly']:view.kind==='ratios'?['quarterly',...(hasComparison?[]:['visual'])]:['cumulative','quarterly',...(view.kind==='income'&&!hasComparison?['visual']:[])];
+  const choices=Object.entries(names).filter(([key])=>key!=='key'||!hasComparison);
+  view={...view,kind:choices.some(([key])=>key===view.kind)?view.kind:'income'};
+  const modes=view.kind==='balance'?['quarterly']:['cumulative','quarterly',...(hasComparison?[]:['visual'])];
   const selected=modes.includes(view.mode)?view.mode:modes[0];
-  const mode=selected==='visual'?(view.kind==='income'?'cumulative':'quarterly'):selected;
+  const mode=selected==='visual'?'cumulative':selected;
   const years=[...new Set(['annual','quarterly'].flatMap(freq=>(report(record,view.kind,freq)?.periods||[]).map(p=>p.slice(0,4))))].sort().reverse();
   const year=years.includes(view.year)?view.year:years[0]||'';
   const first=columns(record,view.kind,year,mode),second=columns(peer,view.kind,year,mode);
@@ -284,7 +431,9 @@
    const active=(key==='compare')===hasComparison;
    return `<button type="button" class="btn small ${active?'active':''}" data-financial-compare="${key}" aria-pressed="${active}">${uiText(name)}</button>`;
   }).join('')}</div>`;
-  const fields=selector('kind','Statement',Object.entries(names).map(([key,name])=>option(key,name,view.kind)).join(''))+
+  const kindSelector=selector('kind','Statement',choices.map(([key,name])=>option(key,name,view.kind)).join(''));
+  if(view.kind==='key')return `<div class="financial-report">${navigation}<div class="financial-report-filters">${kindSelector}</div>${keyStatsSection(record,view,overview)}</div>`;
+  const fields=kindSelector+
    selector('year','Year',years.length?years.map(y=>option(y,y,year)).join(''):option('','—',''))+
    (hasComparison?selector('peer','Compare with',option('','Select an issuer',view.peer)+peers.filter(r=>r.code!==record.code&&r.hasReports).map(r=>option(r.code,r.code+' · '+r.name,view.peer)).join('')):'')+
    (hasComparison&&common.length?selector('period','Period',common.map(c=>option(c.date,c.label+' · '+c.date,period)).join('')):'');
@@ -293,15 +442,14 @@
   if(hasComparison&&!view.peer)body=loadingIndex||empty('Select an issuer','Choose a second issuer to compare the statements.');
   else if(hasComparison&&!peer)body=loadingPeer;
   else if(hasComparison&&!period)body=empty('No common reporting period','Choose a different issuer, statement, year or reporting view.');
-  else if(selected==='visual')body=view.kind==='income'?incomeVisual(record,{...view,year},first):ratioVisual(record,first,year);
-  else if(view.kind==='key'||view.kind==='ratios')body=statsTable(record,hasComparison?peer:null,{...view,year},first,second,period);
+  else if(selected==='visual')body=statementVisual(record,view.kind,first[0],mode);
   else body=statementTable(record,hasComparison?peer:null,view,mode,first,second,period);
   const currency=report(record,view.kind,'quarterly')?.currency||report(record,view.kind,'annual')?.currency;
-  const showUnits=currency&&view.kind!=='key'&&view.kind!=='ratios'&&selected!=='visual';
+  const showUnits=currency&&selected!=='visual';
   const units=hasComparison?'Billions · reporting currency':currency+' Billion';
   const tools=selected!=='visual'&&(hasComparison?period:first.length)?`<div class="financial-report-tools"><label>${uiText('Find a metric')}<input type="search" data-financial-field="query" value="${esc(view.query)}" placeholder="${uiText('Search metrics')}"></label>${showUnits?selector('unit','Monetary display',option('billions',units,view.unit)+option('original','Original units',view.unit)):''}</div>`:'';
   return `<div class="financial-report">${navigation}<div class="financial-report-filters">${fields}</div><div class="financial-report-modes" role="group" aria-label="Reporting view">${views}</div><div class="financial-report-title"><h3>${uiText(names[view.kind])}</h3></div>${tools}<div data-financial-body>${body}</div></div>`;
  }
 
- window.MAPSFinancialStatements={createView,panel};
+ window.MAPSFinancialStatements={createView,panel,latestStatementVisual};
 })();

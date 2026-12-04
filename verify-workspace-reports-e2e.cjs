@@ -24,7 +24,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',read=code=>JSON.parse
  assert(saved.layouts.every(l=>!l.widgets.some(w=>w.type==='notes')));assert(Object.values(saved.snapshots).every(l=>!l.widgets.some(w=>w.type==='notes')));
  const geometry=layout.widgets.map(({id,x,y,w,h})=>({id,x,y,w,h}));assert.deepEqual(geometry,[{id:'legacy-chart',x:0,y:0,w:8,h:9},{id:'legacy-fundamental',x:8,y:0,w:4,h:8},{id:'legacy-report',x:0,y:9,w:12,h:8}]);
  assert.equal(await report().locator('[data-report-kind="income"]').getAttribute('class'),'active');assert.equal(await report().locator('[data-report-frequency="annual"]').getAttribute('class'),'active');
- assert.deepEqual(await report().locator('[data-report-kind]').allTextContents(),['Laba Rugi','Neraca','Arus Kas']);
+ assert.deepEqual(await report().locator('[data-report-kind]').allTextContents(),['Laba Rugi','Neraca','Arus Kas','Key Stats']);
  assert.equal(await page.locator('.research-company,.research-filters,.fund-statement-links,[data-widget-type="notes"]').count(),0);
  assert.equal(await widget('legacy-chart').locator('.wm-symbol-trigger span').textContent(),'BBCA');assert.match(await widget('legacy-fundamental').textContent(),/21.2%/);
  await page.locator('[data-action="theme"]').click();await snap('workspace-expanded-statements-light');

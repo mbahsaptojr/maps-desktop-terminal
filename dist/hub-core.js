@@ -289,11 +289,12 @@
     return scale(values, h - 18, 10);
   }
   // Multi-series line chart with an optional dotted price reference.
-  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null, showGrid = true, reference = null, secondary = null } = {}) {
+  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null, showGrid = true, reference = null, secondary = null, bands = [], ticks = null } = {}) {
     const sc = lineScale(series, h, { domain, zero, reference });
-    const ticks = [sc.max, (sc.max + sc.min) / 2, sc.min];
+    const axisTicks = ticks || [sc.max, (sc.max + sc.min) / 2, sc.min];
     const plotW = linePlotWidth(w, secondary || reference);
-    const grid = ticks.map(t => `${showGrid ? `<line x1="0" x2="${plotW}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/>` : ''}<text x="${secondary ? 2 : w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="${secondary ? 'start' : 'end'}">${format(t)}</text>`).join('');
+    const stripes = bands.map(b => `<rect x="0" y="${sc.y(b.to)}" width="${plotW}" height="${sc.y(b.from)-sc.y(b.to)}" fill="${b.color}"/>`).join('');
+    const grid = axisTicks.map(t => `${showGrid ? `<line x1="0" x2="${plotW}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/>` : ''}<text x="${secondary ? 2 : w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="${secondary ? 'start' : 'end'}">${format(t)}</text>`).join('');
     const zeroLine = zero ? `<line x1="0" x2="${plotW}" y1="${sc.y(0)}" y2="${sc.y(0)}" class="hub-zero"/>` : '';
     const paths = series.map(s => {
       const d = linePath(s.values, plotW, h - 18, sc);
@@ -306,7 +307,7 @@
     const marker = hasReference ? `<circle class="hub-reference-dot" cx="${plotW}" cy="${refY}" r="3"><title>${esc(reference.label)}</title></circle>` : '';
     const n = labels.length, xl = n ? [...new Set([0, Math.floor(n / 2), n - 1])].map(i => `<text x="${n > 1 ? i / (n - 1) * plotW : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
     const price = secondary ? secondaryChart(secondary, w, h, plotW) : '';
-    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(hasReference ? ariaLabel + ' · ' + reference.label : ariaLabel)}">${grid}${zeroLine}${refLine}${price}${paths}${marker}${xl}</svg>`;
+    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(hasReference ? ariaLabel + ' · ' + reference.label : ariaLabel)}">${stripes}${grid}${zeroLine}${refLine}${price}${paths}${marker}${xl}</svg>`;
   }
   function secondaryChart(series, width, height, plotW) {
     const sc = scale(series.bars ? series.bars.flatMap(b => [b.low, b.high]) : series.values, height - 18, 10);

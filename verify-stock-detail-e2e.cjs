@@ -69,7 +69,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);const chart=page.locator('.sd-detail-content .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
  const details=page.getByRole('tablist',{name:'Details',exact:true});
  const detailBody=page.locator('.sd-detail-content');
- for(const label of ['Key Stats','Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Fundamental']){
+ for(const label of ['Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Fundamental']){
   await details.getByRole('tab',{name:label,exact:true}).click();
   assert((await detailBody.innerText()).trim().length>0,label);
  }

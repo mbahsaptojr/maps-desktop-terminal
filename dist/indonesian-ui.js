@@ -15,6 +15,7 @@ Add Stocks=Tambah saham
 Add widget=Tambah widget
 Add Watchlist=Tambah daftar pantau
 Add to Watchlist=Tambah ke daftar pantau
+Check Detail=Lihat detail
 Advanced Settings=Pengaturan lanjutan
 All=Semua
 All Market=Semua pasar
