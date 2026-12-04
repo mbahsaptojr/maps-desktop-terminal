@@ -42,14 +42,26 @@
   const isoDay = d => { const t = +d; let v = isoCache.get(t); if (v === undefined) { v = formatter('en-CA', {}).format(d); if (isoCache.size > 5000) isoCache.clear(); isoCache.set(t, v); } return v; };
 
   // ---------- trading calendar ----------
+  // Published equity-market closures, including the year-end trading holidays.
+  // https://web.ksei.co.id/services/schedule-c-best-instruction
+  const marketHolidays = new Set([
+    '2025-01-01', '2025-01-27', '2025-01-28', '2025-01-29', '2025-03-28', '2025-03-31', '2025-04-01', '2025-04-02', '2025-04-03', '2025-04-04',
+    '2025-04-07', '2025-04-18', '2025-05-01', '2025-05-12', '2025-05-13', '2025-05-29', '2025-05-30', '2025-06-06', '2025-06-09', '2025-06-27',
+    '2025-08-18', '2025-09-05', '2025-12-25', '2025-12-26', '2025-12-31',
+    '2026-01-01', '2026-01-16', '2026-02-16', '2026-02-17', '2026-03-18', '2026-03-19', '2026-03-20', '2026-03-23', '2026-03-24', '2026-04-03',
+    '2026-05-01', '2026-05-14', '2026-05-15', '2026-05-27', '2026-05-28', '2026-06-01', '2026-06-16', '2026-08-17', '2026-08-25', '2026-12-24',
+    '2026-12-25', '2026-12-31',
+    '2027-01-01', '2027-01-05', '2027-02-05', '2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11', '2027-03-12', '2027-03-15', '2027-03-25',
+    '2027-03-26', '2027-05-06', '2027-05-17', '2027-05-18', '2027-05-19', '2027-05-20', '2027-06-01', '2027-08-17', '2027-12-24', '2027-12-31'
+  ]);
+  const jakartaDay = date => new Date(isoDay(date) + 'T12:00:00+07:00');
+  const isOpenDay = date => date.getUTCDay() > 0 && date.getUTCDay() < 6 && !marketHolidays.has(isoDay(date));
   function tradingDays(count, end = new Date()) {
     const out = [];
-    const d = new Date(end);
-    d.setHours(12, 0, 0, 0);
+    const d = jakartaDay(end);
     while (out.length < count) {
-      const wd = d.getDay();
-      if (wd !== 0 && wd !== 6) out.unshift(new Date(d));
-      d.setDate(d.getDate() - 1);
+      if (isOpenDay(d)) out.unshift(new Date(d));
+      d.setUTCDate(d.getUTCDate() - 1);
     }
     return out;
   }
@@ -59,12 +71,13 @@
   };
   // Returns {days:[Date...], label:'start – end'} for a preset. Ranges are normalised trading days.
   function periodRange(preset, end = new Date()) {
+    end = jakartaDay(end);
     const all = tradingDays(260, end);
     let days;
     if (preset === 'Prev Day') days = all.slice(-2, -1);
-    else if (preset === 'This Month') days = all.filter(d => d.getMonth() === end.getMonth() && d.getFullYear() === end.getFullYear());
-    else if (preset === 'Prev Month') { const m = new Date(end.getFullYear(), end.getMonth() - 1, 1); days = all.filter(d => d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear()); }
-    else if (preset === 'YTD' || preset === 'Year to Date') days = all.filter(d => d.getFullYear() === end.getFullYear());
+    else if (preset === 'This Month') days = all.filter(d => d.getUTCMonth() === end.getUTCMonth() && d.getUTCFullYear() === end.getUTCFullYear());
+    else if (preset === 'Prev Month') { const m = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 1, 1)); days = all.filter(d => d.getUTCMonth() === m.getUTCMonth() && d.getUTCFullYear() === m.getUTCFullYear()); }
+    else if (preset === 'YTD' || preset === 'Year to Date') days = all.filter(d => d.getUTCFullYear() === end.getUTCFullYear());
     else days = all.slice(-(PERIODS[preset] || 1));
     if (!days.length) days = all.slice(-1);
     const label = days.length === 1 ? dateFmt(days[0]) : dateFmt(days[0]) + ' – ' + dateFmt(days[days.length - 1]);
@@ -92,7 +105,7 @@
     const key = code + ':' + count;
     if (closeCache.has(key)) return closeCache.get(key);
     const s = stockBy(code); const r = rng('close:' + code);
-    const out = new Array(count); out[count - 1] = s.price; out[count - 2] = s.prev;
+    const out = new Array(count); out[count - 1] = s.livePivot ?? s.price; out[count - 2] = s.prev;
     for (let i = count - 3; i >= 0; i--) out[i] = Math.max(1, Math.round(out[i + 1] * (1 + (r() - 0.5) * 0.04)));
     closeCache.set(key, out); return out;
   }
@@ -121,9 +134,11 @@
     const mk = MARKET_SHARE[filters.market || 'All Market'] ?? 1;
     bVal *= inv * mk; sVal *= inv * mk;
     const dayClose = closeOn(code, day);
-    const bAvg = Math.round(dayClose * (1 + (r() - 0.5) * 0.01)), sAvg = Math.round(dayClose * (1 + (r() - 0.5) * 0.01));
+    const bAvg = Math.max(1, Math.round(dayClose * (1 + (r() - 0.5) * 0.01))), sAvg = Math.max(1, Math.round(dayClose * (1 + (r() - 0.5) * 0.01)));
     const bLot = Math.round(bVal / bAvg / 100), sLot = Math.round(sVal / sAvg / 100);
-    return { bVal, sVal, bLot, sLot, bAvg, sAvg, bFreq: Math.max(1, Math.round(bLot / (20 + r() * 80))), sFreq: Math.max(1, Math.round(sLot / (20 + r() * 80))), close: dayClose };
+    const bSize = 20 + r() * 80, sSize = 20 + r() * 80;
+    return { bVal: bLot * bAvg * 100, sVal: sLot * sAvg * 100, bLot, sLot, bAvg, sAvg,
+      bFreq: bLot && Math.max(1, Math.round(bLot / bSize)), sFreq: sLot && Math.max(1, Math.round(sLot / sSize)), close: dayClose };
   }
   // Aggregates are deterministic, so they are memoised; the cache resets when it grows large.
   const aggCache = new Map();
@@ -138,6 +153,104 @@
     t.nVal = t.bVal - t.sVal; t.nLot = t.bLot - t.sLot;
     aggCache.set(key, t);
     return t;
+  }
+
+  const matchedLedger = new Map();
+  const emptyBrokerActivity = () => ({ bVal: 0, sVal: 0, bLot: 0, sLot: 0, bFreq: 0, sFreq: 0 });
+  function matchedDay(code, day) {
+    const dayKey = isoDay(day), key = code + '|' + dayKey;
+    if (matchedLedger.has(key)) return matchedLedger.get(key);
+    if (matchedLedger.size >= 3000) matchedLedger.clear();
+    const close = closeOn(code, day);
+    const trades = [];
+    if (isOpenDay(jakartaDay(day))) {
+      // Use the demo liquidity profile as weights, then match whole lots against one shared book.
+      const weights = brokers.map(b => ({ b, ...cell(b.code, code, day) }));
+      const buyVolume = weights.reduce((sum, order) => sum + order.bLot, 0);
+      const sellVolume = weights.reduce((sum, order) => sum + order.sLot, 0);
+      const totalLots = Math.round((buyVolume + sellVolume) / 2);
+      const random = rng('match:' + key);
+      function book(side, volume, lots) {
+        let previous = 0, cumulative = 0;
+        return weights.map(order => ({ order, orderKey: random() })).sort((a, b) => a.orderKey - b.orderKey)
+          .flatMap(({ order }) => {
+            cumulative += volume ? order[side + 'Lot'] : order.bLot + order.sLot;
+            const next = Math.round(cumulative / (volume || buyVolume + sellVolume) * lots);
+            const remaining = next - previous;
+            previous = next;
+            return remaining > 0 ? [{ broker: order.b, remaining }] : [];
+          });
+      }
+      for (const market of MARKETS.slice(1)) {
+        const lots = Math.round(totalLots * MARKET_SHARE[market]);
+        if (!lots) continue;
+        const buy = book('b', buyVolume, lots), sell = book('s', sellVolume, lots);
+        let i = 0, j = 0;
+        while (i < buy.length && j < sell.length) {
+          const buyer = buy[i], seller = sell[j];
+          const lot = Math.min(buyer.remaining, seller.remaining);
+          const price = Math.max(1, Math.round(close * (1 + (random() - .5) * .016)));
+          const initiator = random() < .5 ? buyer.broker : seller.broker;
+          const foreignShare = initiator.type === 'Foreign' ? .92 : initiator.type === 'BUMN' ? .18 : .07;
+          const investor = random() < foreignShare ? 'Foreign' : 'Domestic';
+          trades.push({ buyer: buyer.broker.code, seller: seller.broker.code, market, investor,
+            lot, value: lot * price * 100, freq: Math.max(1, Math.round(lot / (20 + random() * 80))) });
+          buyer.remaining -= lot;
+          seller.remaining -= lot;
+          if (!buyer.remaining) i++;
+          if (!seller.remaining) j++;
+        }
+      }
+    }
+    const result = { trades, scopes: new Map() };
+    matchedLedger.set(key, result);
+    return result;
+  }
+  const matchingMarket = (trade, market) => !MARKETS.includes(market) || market === 'All Market' || trade.market === market;
+  const matchingInvestor = (trade, investor) => !INVESTORS.includes(investor) || investor === 'All Investor' || trade.investor === investor;
+  function matchingTrades(ledger, { investor, market }) {
+    return ledger.trades.filter(trade => matchingMarket(trade, market) && matchingInvestor(trade, investor));
+  }
+  function addSide(activity, side, trade) {
+    activity[side + 'Val'] += trade.value;
+    activity[side + 'Lot'] += trade.lot;
+    activity[side + 'Freq'] += trade.freq;
+  }
+  function matchedBrokerCell(brokerCode, code, day, filters = {}) {
+    const ledger = matchedDay(code, day);
+    const key = (filters.market || 'All Market') + '|' + (filters.investor || 'All Investor');
+    if (!ledger.scopes.has(key)) {
+      const cells = Object.fromEntries(brokers.map(b => [b.code, emptyBrokerActivity()]));
+      for (const trade of matchingTrades(ledger, filters)) {
+        addSide(cells[trade.buyer], 'b', trade);
+        addSide(cells[trade.seller], 's', trade);
+      }
+      ledger.scopes.set(key, cells);
+    }
+    return ledger.scopes.get(key)[brokerCode];
+  }
+  function matchedBrokerTotals(brokerCode, code, days, filters) {
+    const total = emptyBrokerActivity();
+    for (const day of days) {
+      const activity = matchedBrokerCell(brokerCode, code, day, filters);
+      for (const field of Object.keys(total)) total[field] += activity[field];
+    }
+    return { ...total, nVal: total.bVal - total.sVal, nLot: total.bLot - total.sLot,
+      bAvg: total.bLot ? total.bVal / (total.bLot * 100) : null,
+      sAvg: total.sLot ? total.sVal / (total.sLot * 100) : null };
+  }
+  function matchedBrokerPairs(code, days, filters) {
+    const pairs = new Map();
+    for (const day of days) {
+      for (const { buyer, seller, value, lot } of matchingTrades(matchedDay(code, day), filters)) {
+        const key = buyer + ':' + seller;
+        if (!pairs.has(key)) pairs.set(key, { buyer, seller, value: 0, lot: 0 });
+        const pair = pairs.get(key);
+        pair.value += value;
+        pair.lot += lot;
+      }
+    }
+    return [...pairs.values()];
   }
   // The most actively traded stocks (by price × volume). Broker-flow views rank within this set
   // so they stay fast with the full 911-stock universe; thinly traded names rarely move broker rankings.
@@ -176,23 +289,35 @@
     return scale(values, h - 18, 10);
   }
   // Multi-series line chart with an optional dotted price reference.
-  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null, showGrid = true, reference = null } = {}) {
+  function lineChart(series, { w = 640, h = 220, labels = [], zero = false, area = false, ariaLabel = 'Chart', format = v => compact(v), domain = null, showGrid = true, reference = null, secondary = null } = {}) {
     const sc = lineScale(series, h, { domain, zero, reference });
     const ticks = [sc.max, (sc.max + sc.min) / 2, sc.min];
-    const plotW = linePlotWidth(w, reference);
-    const grid = ticks.map(t => `${showGrid ? `<line x1="0" x2="${plotW}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/>` : ''}<text x="${w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="end">${format(t)}</text>`).join('');
+    const plotW = linePlotWidth(w, secondary || reference);
+    const grid = ticks.map(t => `${showGrid ? `<line x1="0" x2="${plotW}" y1="${sc.y(t)}" y2="${sc.y(t)}" class="hub-grid"/>` : ''}<text x="${secondary ? 2 : w - 2}" y="${sc.y(t) - 3}" class="hub-axis" text-anchor="${secondary ? 'start' : 'end'}">${format(t)}</text>`).join('');
     const zeroLine = zero ? `<line x1="0" x2="${plotW}" y1="${sc.y(0)}" y2="${sc.y(0)}" class="hub-zero"/>` : '';
     const paths = series.map(s => {
       const d = linePath(s.values, plotW, h - 18, sc);
       const fill = area ? `<path d="${d} L${plotW} ${h - 18} L0 ${h - 18} Z" class="hub-area" style="fill:${s.color}"/>` : '';
-      return `${fill}<path d="${d}" class="hub-line" style="stroke:${s.color}"/>`;
+      return `${fill}<path d="${d}" class="hub-line" data-chart-series="${esc(s.code || '')}" style="stroke:${s.color}"/>`;
     }).join('');
     const hasReference = Number.isFinite(reference?.value);
     const refY = hasReference ? sc.y(reference.value) : 0;
     const refLine = hasReference ? `<line class="hub-reference" x1="0" x2="${plotW}" y1="${refY}" y2="${refY}"/>` : '';
     const marker = hasReference ? `<circle class="hub-reference-dot" cx="${plotW}" cy="${refY}" r="3"><title>${esc(reference.label)}</title></circle>` : '';
     const n = labels.length, xl = n ? [...new Set([0, Math.floor(n / 2), n - 1])].map(i => `<text x="${n > 1 ? i / (n - 1) * plotW : 0}" y="${h - 3}" class="hub-axis" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`).join('') : '';
-    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(hasReference ? ariaLabel + ' · ' + reference.label : ariaLabel)}">${grid}${zeroLine}${refLine}${paths}${marker}${xl}</svg>`;
+    const price = secondary ? secondaryChart(secondary, w, h, plotW) : '';
+    return `<svg class="hub-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(hasReference ? ariaLabel + ' · ' + reference.label : ariaLabel)}">${grid}${zeroLine}${refLine}${price}${paths}${marker}${xl}</svg>`;
+  }
+  function secondaryChart(series, width, height, plotW) {
+    const sc = scale(series.bars ? series.bars.flatMap(b => [b.low, b.high]) : series.values, height - 18, 10);
+    const labels = [sc.max, (sc.max + sc.min) / 2, sc.min].map(value =>
+      `<text x="${width - 2}" y="${sc.y(value) - 3}" class="hub-axis" text-anchor="end">${fmt(value)}</text>`).join('');
+    if (!series.bars) return `${labels}<path d="${linePath(series.values, plotW, height, sc)}" class="hub-line ba-price-line"/>`;
+    const step = plotW / Math.max(1, series.bars.length - 1), size = Math.min(8, step * .65);
+    return labels + series.bars.map((bar, i) => {
+      const x = i * step, open = sc.y(bar.open), close = sc.y(bar.close);
+      return `<g class="ba-candle ${tone(bar.close - bar.open)}"><line x1="${x}" x2="${x}" y1="${sc.y(bar.low)}" y2="${sc.y(bar.high)}"/><rect x="${x - size / 2}" y="${Math.min(open, close)}" width="${size}" height="${Math.max(1, Math.abs(close - open))}"/></g>`;
+    }).join('');
   }
   // A chart that sizes itself to its container (so pages can fit the screen without
   // distorting text). The placeholder is filled after render and on resize.
@@ -219,9 +344,10 @@
     const el = e.target.closest?.('.hub-fit');
     if (!el) { if (document.querySelector('.hub-tip')) hideTip(); return; }
     const spec = fitSpecs.get(el.dataset.fit); if (!spec) return;
-    const n = Math.max(...spec.series.map(s => s.values.length)); if (n < 2) return;
+    const { secondary, sortTip } = spec.opts;
+    const n = Math.max(0, secondary?.values.length || 0, ...spec.series.map(s => s.values.length)); if (n < 2) return;
     const r = el.getBoundingClientRect(), w = r.width, h = r.height;
-    const plotW = linePlotWidth(w, spec.opts.reference);
+    const plotW = linePlotWidth(w, secondary || spec.opts.reference);
     const i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / plotW)) * (n - 1)), x = i / (n - 1) * plotW;
     const sc = lineScale(spec.series, h, spec.opts), f = spec.opts.tipFormat || spec.opts.format || (v => fmt(v));
     hideTip(el);
@@ -229,7 +355,10 @@
     spec.series.forEach(s => { if (!Number.isFinite(s.values[i])) return; const d = document.createElement('div'); d.className = 'hub-tip-dot'; d.style.cssText = `left:${x}px;top:${sc.y(s.values[i])}px;background:${s.color}`; el.appendChild(d); });
     const tip = document.createElement('div'); tip.className = 'hub-tip'; tip.setAttribute('role', 'status');
     const label = (spec.opts.tipLabels || spec.opts.labels)?.[i];
-    tip.innerHTML = (label ? `<div class="hub-tip-label">${esc(label)}</div>` : '') + spec.series.map(s => Number.isFinite(s.values[i]) ? `<div><i style="background:${s.color}"></i>${esc(s.code || s.name || spec.opts.seriesName || '')}<b>${esc(f(s.values[i]))}</b></div>` : '').join('');
+    const ordered = sortTip ? [...spec.series].sort((a, b) => b.values[i] - a.values[i]) : spec.series;
+    tip.innerHTML = (label ? `<div class="hub-tip-label">${esc(label)}</div>` : '') +
+      (secondary ? `<div>Price<b>${fmt(secondary.values[i])}</b></div>` : '') +
+      ordered.map(s => Number.isFinite(s.values[i]) ? `<div><i style="background:${s.color}"></i>${esc(s.code || s.name || spec.opts.seriesName || '')}<b>${esc(f(s.values[i]))}</b></div>` : '').join('');
     el.appendChild(tip);
     const tw = tip.offsetWidth; tip.style.left = (x + 12 + tw > w ? Math.max(0, x - tw - 12) : x + 12) + 'px'; tip.style.top = '4px';
   });
@@ -417,8 +546,9 @@
   document.addEventListener('scroll', positionMenu, true);
 
   window.MAPSHub = {
-    hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, tradingDays, periodRange, brokers, broker, stockBy,
-    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
+    hash, rng, rand, compact, signed, signedPct, tone, dateFmt, isoDay, isTradingDay: date => isOpenDay(jakartaDay(date)), tradingDays, periodRange, brokers, broker, stockBy,
+    INVESTORS, MARKETS, closes, closeOn, cell, aggregate, matchedBrokerCell, matchedBrokerTotals, matchedBrokerPairs,
+    active, sparkline, lineChart, fitChart, fillCharts, scale, PALETTE, seg, select, logo, symbolCell, changeCell,
     demoTag, empty, view, rerender, openMenu, closeMenu, maxButton, isMax, anyMax, clearMax, fullscreenButton
   };
 })();

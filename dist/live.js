@@ -62,7 +62,7 @@
   function tick() {
     if (!enabled || document.hidden) return;
     drifts.forEach((value,key)=>drifts.set(key,Math.max(-3,Math.min(3,value+(Math.random()-0.5)*0.06))));
-    if(sessionInfo().tone!=="open")return;
+    if(sessionInfo().tone!=="open" || !window.MAPSHub?.isTradingDay(new Date()))return;
     tickCount++;
     const changed = [];
     const n = 5 + Math.floor(Math.random() * 5);
@@ -220,6 +220,7 @@
     paintQuotes(changed);
     window.MAPSPortfolio?.refreshMarketData();
     window.MAPSStockDetail?.refreshMarketData();
+    if (state.page === 'broker') window.MAPSBroker?.refreshMarketData(changed);
     if (state.page === 'trading') window.MAPSWidgets?.liveRefresh?.(changed);
     refreshBookQueue();
     if (state.page === 'markets' && tickCount % 2 === 0) patchFrom(['.mk-ihsg .mk-body', '.mk-discover .mk-body', '.mk-global .mk-body', '.mk-overview .mk-body']);
