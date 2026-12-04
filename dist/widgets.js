@@ -229,7 +229,12 @@ store.layouts=store.layouts.filter(l=>l&&Array.isArray(l.widgets));store.open=(s
 let sessions={};try{sessions=JSON.parse(sessionStorage.getItem('maps-workspace-sessions')||'{}')||{}}catch{}
 for (const layout of [...store.layouts, ...Object.values(store.snapshots), ...Object.values(store.baselines)]) {
  layout.selectedStock=MAPSInstruments.normalizeCode(layout.selectedStock);
- for (const widget of layout.widgets) widget.code=MAPSInstruments.normalizeCode(widget.code);
+ for (const widget of layout.widgets) {
+  widget.code=MAPSInstruments.normalizeCode(widget.code);
+  if (widget.tapeSource?.list==='demo-instruments') {
+   widget.tapeSource={codes:MAPSInstruments.quotes().map(s=>s.code)};
+  }
+ }
 }
 for (const session of Object.values(sessions)) {
  const code=MAPSInstruments.normalizeCode(session.stock);

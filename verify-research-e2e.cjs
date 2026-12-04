@@ -18,7 +18,7 @@ async function verify() {
   await authenticate(context,base);
   const page=await context.newPage(), errors=[];
   await page.addInitScript(alerts=>{
-   if (localStorage.getItem('maps-research-v1')) return;
+   if (window.top !== window || localStorage.getItem('maps-research-v1')) return;
    localStorage.setItem('maps-research-v1',JSON.stringify({
     saved:['technical-bbca'],history:['technical-tlkm'],inbox:[{id:'old-item',report:'technical-antm'}],
     followed:['maya'],alerts:[...alerts,{id:'old-rule',type:'category',value:'technical',enabled:true}],
@@ -44,7 +44,9 @@ async function verify() {
   assert.equal(await page.locator('[data-rp-directory]').count(),0);
   assert.equal(await page.locator('.rp-daily li').count(),3);
   assert.equal(await page.locator('.rp-personal-previews > section').count(),2);
-  await text('.rp-heading p',/Illustrative research/);
+  assert.equal(await page.locator('.rail-nav [data-page=research]').getAttribute('aria-current'),'page');
+  assert.equal(await page.locator('.topbar').getByText('Research',{exact:true}).count(),0);
+  await visible('.rp-portal > .rp-main-tabs:first-child');
   await capture('overview-dark');
 
   const pages = {
@@ -231,7 +233,7 @@ async function verify() {
   await click('[data-settings-section=language]');
   await click('[data-settings-language=id]');
   await page.keyboard.press('Escape');
-  await text('.rp-heading h1',/Portal Riset/);
+  await visible('.rp-main-tabs[aria-label="Bagian riset"]');
   await read('outlook');
   await text('.rp-reader h1',/Indonesia 2027 Outlook/);
   await text('#rp-reader-content h2',/Ringkasan eksekutif/);

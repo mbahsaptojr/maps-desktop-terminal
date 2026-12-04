@@ -45,7 +45,6 @@
     return [
       { id: 'all', name: 'All Watchlists', codes: union, virtual: true },
       { id: 'portfolio', name: 'Portfolio', codes: holdingsCodes(), virtual: true },
-      { id: 'demo-instruments', name: 'Rights, Warrants & ETFs', codes: MAPSInstruments.quotes().map(s=>s.code), virtual: true },
       ...data.groups.map(g => ({ ...g, virtual: false }))
     ];
   }
@@ -147,7 +146,7 @@
     const results=rows.map(s=>{
       const inList=l.codes.includes(s.code);
       const label=inList?`Remove ${s.code} from ${l.name}`:`Add ${s.code} to ${g?.name||DEFAULT_NAME}`;
-      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)} · ${MAPSInstruments.get(s.code)?.type||'Stock'}</small></span>${g||all?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
+      return `<li>${H.logo(s)}<span class="grow"><strong>${s.code}</strong><small>${esc(s.name)}${MAPSInstruments.get(s.code)?'':' · Stock'}</small></span>${g||all?`<button class="icon-btn small ${inList?'is-on':''}" data-wl-add="${s.code}" aria-label="${esc(label)}">${icon(inList?'check':'plus')}</button>`:''}</li>`;
     }).join('');
     return `<div class="wl-pop wl-search" role="dialog" aria-label="Search Stocks">
       <div class="hub-row"><div class="wl-search-field">${icon('search')}<input id="wl-q" type="search" placeholder="Search Stocks" value="${esc(ui.q)}" aria-label="Search Stocks">${ui.q?`<button type="button" class="icon-btn small" data-wl-clear aria-label="Clear search">${icon('circle-x')}</button>`:''}</div><button type="button" class="icon-btn small" data-wl-close aria-label="Close search">${icon('x')}</button></div>
@@ -161,8 +160,10 @@
   const favoriteAddMenu = (list, slot) => addOpen(slot) ? addMenu(list) : '';
   function stockRow(s, selectedCode, g, selection){
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
+      const inPortfolio = holding(s.code)?.lot > 0;
+      const portfolioIcon = inPortfolio ? `<span class="stock-icon-tag wl-portfolio-icon" title="In your portfolio" aria-hidden="true">${icon('chart-pie')}</span>` : '';
       const tags = window.MAPSMarkets?.listStockTags(s) || '';
-      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
+      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}${inPortfolio ? ', in your portfolio' : ''}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${portfolioIcon}${tags}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small></span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
   }
   function favoriteRows(list,rows,selectedCode,slot){
     const g=group(list.id);

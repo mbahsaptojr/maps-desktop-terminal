@@ -371,9 +371,7 @@
 .wl-row .stock-code strong{flex-wrap:wrap;row-gap:2px}
 .wl-row .stock-code .wl-ticker{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl-row .stock-code .wl-name{font-size:11px;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wl-row .stock-code .instrument-tag{font-size:9px}
 .wl-row .mk-board-tag:is(.leverage,.limit) svg{color:inherit}
-.mk-board-tag.call-warrant{color:#ad70eb;background:#ad70eb14}
 .wl-empty{display:flex;min-height:100%;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:32px 16px;color:var(--secondary)}
 .wl-empty>svg{width:30px;height:30px;color:var(--accent-text)}
 .wl-empty .btn svg{width:13px;height:13px;color:inherit}
@@ -903,7 +901,7 @@ body.app-focus .market-footer{display:none!important}
 .wm-widget[data-widget-type="orderbook"] .wm-widget-header>.grow{align-self:stretch;cursor:pointer}
 .table-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 html[data-orders-hidden~="price"] [data-order-col="price"],html[data-orders-hidden~="quantity"] [data-order-col="quantity"],html[data-orders-hidden~="status"] [data-order-col="status"],html[data-orders-hidden~="number"] [data-order-col="number"]{display:none}
-.corporate-action-tag svg{width:14px;height:14px}.research-company-id{position:relative}.research-company-id .research-selector{margin-block:0}.research-company-id .research-selector .fund-picker{position:absolute;inset-inline-start:0;top:100%;z-index:5;width:min(540px,70vw);background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:8px}
+.research-company-id{position:relative}.research-company-id .research-selector{margin-block:0}.research-company-id .research-selector .fund-picker{position:absolute;inset-inline-start:0;top:100%;z-index:5;width:min(540px,70vw);background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:8px}
 .header-orders{display:flex;gap:4px;flex:none;white-space:nowrap}
 .header-orders>.btn:is(.buy,.sell){min-inline-size:clamp(48px,8vw,var(--order-action-width))}
 .topbar-stock .sd-heading{min-width:0;display:flex;flex-wrap:wrap}
@@ -1369,7 +1367,9 @@ body[data-theme=light] .mk-board-tag.leverage{color:#6350c5}body[data-theme=ligh
 .wl-search-field .icon-btn,.wl-search [data-wl-close]{color:var(--secondary);flex:none}
 .wl-search-empty{min-height:132px;display:grid;place-items:center;text-align:center}
 
-.mk-board-tag.is-square{box-sizing:border-box;width:16px;min-width:16px;height:16px;padding:0}
+:is(.mk-board-tag.is-square,.stock-icon-tag){box-sizing:border-box;width:16px;min-width:16px;height:16px;padding:0}
+.stock-icon-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--accent-text)}
+.stock-icon-tag svg{width:11px;height:11px}
 .holding-symbol{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .holding-identity>small{display:block;color:var(--secondary);max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 

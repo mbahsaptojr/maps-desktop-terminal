@@ -292,8 +292,7 @@
   return hasSearch()?results():pages[view.tab]();
  }
  function listing() {
-  return `<header class="rp-heading"><h1>${tr('Research Portal','Portal Riset')}</h1><p>${esc(notice())}</p></header>
-   ${tablist(D.categories,view.tab,'tab',tr('Research sections','Bagian riset'),'rp-main-tabs')}
+  return `${tablist(D.categories,view.tab,'tab',tr('Research sections','Bagian riset'),'rp-main-tabs')}
    ${toolbar()}<div id="rp-tab-content" class="rp-content" role="tabpanel" aria-labelledby="rp-tab-${view.tab}">${resultPanel()}</div>`;
  }
  const readerTabs = {summary:['Summary','Ringkasan'],pdf:['Full Report (PDF)','Laporan Lengkap (PDF)'],related:['Related Research','Riset Terkait']};

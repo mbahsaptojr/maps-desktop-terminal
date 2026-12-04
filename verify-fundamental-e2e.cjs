@@ -87,10 +87,11 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     assert(await field('period').isVisible());
 
     await page.locator('[data-page="research"]').click();
-    assert.equal(await page.locator('.topbar-page-title').innerText(), 'Research');
+    assert.equal(await page.locator('.rail-nav [data-page="research"]').getAttribute('aria-current'), 'page');
+    await page.locator('.rp-main-tabs').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#workspace [data-fund-code], #workspace table').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('Passed financial data retry, exact source values, nested rows, periods, ratios, issuer comparison and blank Research page.');
+    console.log('Passed financial data retry, exact source values, nested rows, periods, ratios, issuer comparison and navigation to Research.');
   } finally {
     await browser?.close();
     server?.kill();

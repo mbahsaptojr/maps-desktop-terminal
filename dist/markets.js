@@ -348,9 +348,8 @@
     return notation.length?stockBadge(notation.length===1?notation[0]:'!','notation','Notasi Khusus: '+notation.join(', ')):'';
   }
   function listStockTags(s){
-    if(MAPSInstruments.get(s.code))return MAPSInstruments.tag(s.code);
-    const warrant=/\bcall (?:waran|warrant)\b/i.test(s.name)?stockBadge('C','call-warrant','Call warrant'):'';
-    return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+warrant+listNotationBadge(s)+corporateBadge(s.code);
+    if(MAPSInstruments.get(s.code))return '';
+    return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+listNotationBadge(s)+corporateBadge(s.code);
   }
   const discoverSymbol = (s, badge = '') => symbolCell(s, `<small class="mk-discover-name">${esc(s.name)}</small>`, badge+corporateBadge(s.code));
 
@@ -558,7 +557,7 @@
       let content;
       if(list==='Rights, Warrants & ETFs'){
         const rows=MAPSInstruments.quotes().map(({code})=>H.stockBy(code)).filter(Boolean);
-        content=table(['Code','Instrument','Last (IDR)','Action'],rows.map(s=>[discoverSymbol(s),MAPSInstruments.tag(s.code),fmt(s.price),
+        content=table(['Code','Last (IDR)','Action'],rows.map(s=>[discoverSymbol(s),fmt(s.price),
           `<button class="btn buy small" data-action="portfolio-buy" data-code="${esc(s.code)}" aria-label="Buy ${esc(s.code)}">Buy</button>`]),rows.map(s=>s.code));
       }else if(list==='HSC') content=window.MAPSStockDetail?.hscDirectory({showSource:false})||'';
       else if(list==='IEP/IEV'){
@@ -591,7 +590,7 @@
     const date=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium'}).format(new Date());
     return {values:{'Jenis Aksi':row[1],'Event Date':date,'Status':'Active','Dividend per share':row[2],Keterangan:'Sample corporate action'}};
   }
-  const corporateBadge=code=>corporateEvent(code)?`<span class="tag corporate-action-tag" title="Active corporate action · sample" aria-label="Active corporate action · sample">${icon('calendar-check')}</span>`:'';
+  const corporateBadge=code=>corporateEvent(code)?`<span class="stock-icon-tag corporate-action-tag" title="Active corporate action · sample" aria-label="Active corporate action · sample">${icon('calendar-check')}</span>`:'';
   function calendar() {
     const today = new Date(), d = n => { const x = new Date(today); x.setDate(x.getDate() + n); return dateFmt(x, { day: '2-digit', month: 'short' }); };
     const pick = (seed, n) => [...stocks].sort((a, b) => H.hash(seed + a.code) - H.hash(seed + b.code)).slice(0, n);

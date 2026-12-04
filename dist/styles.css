@@ -394,7 +394,6 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .widget-canvas{position:relative;grid-auto-rows:var(--wm-canvas-row);gap:var(--wm-canvas-gap);padding-inline:var(--wm-canvas-pad)}
 @media(min-width:901px){
  #workspace:has(>.widget-canvas){container-type:inline-size}
- #workspace:has(>.widget-canvas)>:is(.workspace-tabs,.wm-workspace-bar){position:sticky;left:0;z-index:15}
  .widget-canvas{
   --wm-column-step:calc((100cqi - 2 * var(--wm-canvas-pad) + var(--wm-canvas-gap)) / var(--wm-visible-columns,12));
   --wm-column-width:calc(var(--wm-column-step) - var(--wm-canvas-gap));
@@ -739,7 +738,8 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .book-queue-own-tag{color:var(--accent-text);margin-left:6px;font-weight:600}
 
 #workspace{--wm-compact-tab-height:40px}
-#workspace>.workspace-tabs.wm-workspace-bar{position:sticky;top:0;left:0;z-index:17;flex-wrap:nowrap;gap:12px}
+#workspace .workspace-tabs{position:sticky;top:0;left:0;z-index:17}
+#workspace>.workspace-tabs.wm-workspace-bar{flex-wrap:nowrap;gap:12px}
 .workspace-tabs.wm-workspace-bar ~ .wm-watch-dock{top:var(--wm-compact-tab-height)}
 .workspace-tabs.wm-workspace-bar>.wm-tab-actions{margin:0;width:auto;gap:6px}
 @media(max-width:760px){
@@ -772,7 +772,6 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .wm-widget-header:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
 
 .topbar-search{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.topbar-page-title{margin:0;font-size:15px;font-weight:700;white-space:nowrap;flex:none}
 .mk-topbar-reset{flex:none}
 .topbar-stock{gap:12px}
 .topbar-stock .sd-heading{flex:1;min-width:0;min-height:0;height:100%;padding:0;gap:10px;border:0;flex-wrap:nowrap}
@@ -801,7 +800,6 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 }
 @media(max-width:600px){
  .topbar-search{gap:6px}
- .topbar-page-title{font-size:12px}
  .topbar-stock .sd-stock-title{flex-basis:100%}
  :root{--order-action-width:72px;--order-action-padding:10px}
 }
