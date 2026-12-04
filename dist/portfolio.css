@@ -74,7 +74,7 @@
 .po-order-modal.modal{width:1000px;max-width:calc(100vw - 40px);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;overflow:hidden}
 .po-order-modal>.modal-header{flex-shrink:0;padding:16px 20px 10px}
 .po-order-modal>.modal-header h2{font-size:18px}
-.po-order-modal>.modal-body{display:flex;flex-direction:column;padding:0 20px 20px;min-height:0;overflow:hidden}
+.po-order-modal>.modal-body{display:flex;flex-direction:column;padding:0 20px 20px;min-height:0;overflow:auto}
 .po-stock-quote{display:flex;align-items:center;gap:12px;min-height:54px;flex-shrink:0;margin-bottom:14px}
 .po-stock-name{flex:1;min-width:0}
 .po-stock-name small{display:block;color:var(--secondary);font-size:12px;line-height:18px;margin-top:4px;overflow-wrap:anywhere}
@@ -85,9 +85,9 @@
 .po-stock-price strong{display:block;font-size:17px;line-height:28px;font-variant-numeric:tabular-nums}
 .po-stock-price span{display:block;font-size:11px;line-height:18px}
 .po-stock-quote>.icon-btn{width:32px;height:36px;flex-shrink:0;color:var(--secondary)}
-.po-order-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:24px;height:min(650px,calc(100dvh - 185px));min-height:220px;align-items:stretch}
+.po-order-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:24px;height:auto;min-height:max-content;align-items:stretch}
 .po-order-form{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px}
-.po-form-content{display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0;flex:1;padding:2px 5px 4px 2px;overscroll-behavior:contain;scrollbar-width:thin}
+.po-form-content{display:flex;flex-direction:column;gap:8px;overflow:visible;min-height:max-content;flex:1 0 auto;padding:2px}
 .po-form-submit{border-top:1px solid var(--border);padding-top:12px;flex-shrink:0}
 .po-form-submit .btn{width:100%;min-height:44px;font-size:14px}
 .po-side-toggle{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--subtle);border:1px solid var(--border);border-radius:8px;flex-shrink:0}
@@ -178,10 +178,10 @@
  .po-stock-price strong{font-size:16px;line-height:24px}
  .po-stock-price span{font-size:10px}
  .po-stock-quote>.icon-btn{width:26px}
- .po-order-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;height:calc(100dvh - 170px);min-height:220px}
+ .po-order-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;height:auto;min-height:max-content}
  .po-order-form{grid-column:2;grid-row:1;gap:8px}
  .po-market-panel{grid-column:1;grid-row:1}
- .po-form-content{gap:12px;padding:0 2px}
+ .po-form-content{gap:8px;padding:0 2px}
  .po-side-toggle{padding:3px}
  .po-side-toggle button{min-height:38px;font-size:12px}
  .po-order-types{gap:6px}
@@ -255,10 +255,10 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
  .po-stock-price strong{font-size:16px;line-height:24px}
  .po-stock-price span{font-size:10px}
  .po-stock-quote>.icon-btn{width:26px}
- .po-order-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;height:calc(100dvh - 170px);min-height:220px}
+ .po-order-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;height:auto;min-height:max-content}
  .po-order-form{grid-column:2;grid-row:1;gap:8px}
  .po-market-panel{grid-column:1;grid-row:1}
- .po-form-content{gap:12px;padding:0 2px}
+ .po-form-content{gap:8px;padding:0 2px}
  .po-side-toggle{padding:3px}
  .po-side-toggle button{min-height:38px;font-size:12px}
  .po-order-types{gap:6px}
@@ -317,7 +317,6 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
 #ft-dock[data-mode="order"] .po-quantity-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
 #ft-dock[data-mode="order"] .po-estimate-total{display:flex;align-items:center;justify-content:space-between}
 #ft-dock[data-mode="order"] .po-funds{display:flex;align-items:center;justify-content:space-between}
-#ft-dock[data-mode="order"] .po-form-content{gap:16px}
 #ft-dock[data-mode="order"] .po-estimate-total>strong{font-size:20px}
 
 .trade-dock-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:16px;padding:16px;flex:1;min-height:0}
@@ -415,7 +414,7 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
  #ft-dock.trade-market-hidden .ft-dock .ft-identity .ft-px{width:auto}
  #ft-dock.trade-market-hidden .ft-dock .ft-cap{grid-template-columns:repeat(3,minmax(0,1fr))}
  #ft-dock.trade-market-hidden .ft-dock .ft-cap>div{flex-direction:column;gap:0}
- .po-form-submit{gap:8px}
+ .po-form-submit{gap:4px}
 }
 
 body.ft-dock-open #app #workspace{margin-right:0}
@@ -480,7 +479,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 }
 @container(max-width:600px){.ft-quick-order{padding:10px}.ft-quick-shortcuts{gap:4px}#ft-dock .po-stock-price{gap:4px}#ft-dock .po-stock-quote{flex-wrap:wrap}#ft-dock .po-stock-price{margin-left:auto}}
 
-.ft-quick-order{max-height:45%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ft-quick-order{overflow:visible}
 
 @container(max-width:600px){
  #ft-dock .po-stock-quote{display:grid;grid-template-columns:minmax(0,1fr) 26px;gap:6px}
@@ -515,14 +514,21 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .po-book-summary{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px 8px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
 .po-book-footer{flex-shrink:0}
 
-.po-order-modal .ticket.po-order-form{gap:0}
-#ft-dock .po-order-form .ticket-body{gap:6px;padding:2px}
+.po-order-modal .ticket.po-order-form{gap:8px}
+#ft-dock .po-order-form .ticket-body{gap:8px;padding:0;min-width:0}
+#ft-dock[data-mode="order"] .po-form-content{flex:1 1 auto;min-height:0;overflow:auto}
 #ft-dock .po-order-form .side-toggle{padding:3px}
 #ft-dock .po-order-form .side-toggle button{padding-block:6px}
-#ft-dock .po-order-form .field-row{margin-block:0}
+#ft-dock .po-order-form .field-row{margin-block:0;padding-top:0}
+#ft-dock .po-order-form :is(.ticket-options,.ticket-input-row){column-gap:12px}
+#ft-dock .po-order-form :is(.ticket-options .ticket-meta,.ticket-input-row .form-field){
+  display:flex;flex-wrap:wrap;align-items:center;min-width:0;gap:4px 8px
+}
+#ft-dock .po-order-form :is(.ticket-options,.ticket-input-row) label{flex:0 0 64px;margin:0}
+#ft-dock .po-order-form :is(.ticket-options select,.ticket-input-row .stepper){flex:1 1 96px;min-width:0}
 #ft-dock .po-order-form .stepper,
 #ft-dock .po-order-form .stepper button{height:36px;min-height:0}
-#ft-dock .po-order-form .stepper button{min-width:0}
+#ft-dock .po-order-form .stepper button{width:min(32px,24%);min-width:0;padding-inline:2px}
 #ft-dock .po-order-form .stepper input{text-align:right}
 
 #ft-dock .po-order-form .po-form-submit{flex:0 0 auto;border-top:0}
@@ -560,8 +566,6 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  @keyframes portfolio-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 }
 
-/* Keep the form above its independently scrolling price ladder. */
-#ft-dock .ft-dock .ft-quick-order{max-height:none;overflow:visible}
 @media(max-height:720px){
  #ft-dock .ft-dock .ft-quick-order{padding:8px}
  #ft-dock .ft-dock .ft-quick-fields{gap:5px}
@@ -571,27 +575,24 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  #ft-dock .ft-dock .ft-quick-shortcuts{margin-top:5px;min-height:30px}
  #ft-dock .ft-dock .ft-quick-shortcuts .btn,#ft-dock .ft-dock .ft-quick-shortcuts .icon-btn{height:28px;min-height:28px;padding-block:3px}
 }
-@media(max-height:430px){
- #ft-dock .ft-dock .ft-quick-order{max-height:50%;overflow:auto}
-}
 
 #ft-dock :is(th,td,dt,small,em,time){font-size:10px!important;line-height:1.35}
 #ft-dock .trade-dock-header{min-height:36px}
 #ft-dock .trade-mode-tabs button{min-height:36px;padding-block:8px}
 #ft-dock .trade-dock-body{padding:8px}
-#ft-dock .po-stock-quote{min-height:30px}
+#ft-dock .po-stock-quote{min-height:30px;margin-bottom:6px}
 #ft-dock .po-stock-price>strong{font-size:13px!important}
-#ft-dock .po-order-form .ticket-body{gap:4px}
-:is(#ft-dock .po-order-form,.wm-classic-canvas .ticket-body) .side-toggle button{height:26px;padding-block:4px}
+:is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) .side-toggle button{height:26px;padding-block:4px}
 :is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Buy"],[data-side="Buy"]){--order-side-hover:var(--up)}
 :is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Sell"],[data-side="Sell"]){--order-side-hover:var(--down)}
 :is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button[aria-pressed="false"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--order-side-hover) 14%,var(--surface));color:var(--text)}
 :is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button[aria-pressed="true"]:is(:hover,:focus-visible){filter:brightness(1.1)}
-:is(#ft-dock .po-order-form,.wm-classic-canvas .ticket-body) :is(select,.stepper,.stepper button,.stepper input){height:28px;min-height:0}
-:is(#ft-dock .po-order-form,.wm-classic-canvas .ticket-body) select{padding-block:2px}
-:is(#ft-dock .po-order-form,.wm-classic-canvas .ticket-body) .qty-shortcuts button{min-height:24px;padding-block:2px}
-:is(.po-order-form,.wm-classic-canvas .ticket) .qty-shortcuts button:not(:disabled):is(:hover,:focus-visible){background:var(--selection);color:var(--text)}
-:is(#ft-dock .po-order-form,.wm-classic-canvas .ticket-body) :is(.ticket-total,.btn){padding-block:4px}
+:is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) :is(select,.stepper,.stepper button,.stepper input){height:28px;min-height:0}
+:is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) select{padding-block:2px}
+:is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) .qty-shortcuts button{min-height:24px;padding-block:2px}
+:is(.po-order-form,.wm-classic-canvas .ticket) .qty-shortcuts button[aria-pressed="false"]:enabled:is(:hover,:focus-visible){background:var(--selection);color:var(--text)}
+:is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) :is(.ticket-total,.btn){padding-block:4px}
+#ft-dock .po-order-form .ticket-total{gap:4px;padding-block:8px 0}
 :is(#ft-dock .po-form-submit>[data-action="portfolio-review"],.wm-classic-canvas .ticket-body>button[type="submit"]){min-height:var(--order-action-height)}
 #ft-dock .ft-dock :is(.ft-identity,.ft-cap){padding-block:4px}
 #ft-dock .ft-dock>.po-stock-quote{margin-bottom:4px}
@@ -612,12 +613,32 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .trade-activity-header .trade-mode-tabs{gap:14px}
 #ft-dock .trade-activity-header [role=tab]{min-height:30px;padding-block:5px;white-space:nowrap}
 #trade-activity-panel:not([hidden]){display:flex;flex-direction:column;height:clamp(100px,17dvh,180px);padding-block:4px}
+.order-list-balances{flex:none;padding:4px 12px;border-bottom:1px solid var(--border)}
+.order-list-balances .ticket-balances{max-width:240px}
+.order-list-balances .ticket-meta{padding-block:1px;font-size:11px}
+.trade-activity .order-list-balances{display:flex;align-items:center;min-height:32px}
+:is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances{
+  display:flex;align-items:center;min-width:0;max-width:none;gap:12px;overflow-x:auto;white-space:nowrap
+}
+:is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta{gap:6px;padding-block:0;font-size:12px}
+:is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta+.ticket-meta{padding-inline-start:12px;border-inline-start:1px solid var(--border)}
+:is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta:first-child>:last-child{font-weight:500}
+:is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta:last-child>:last-child{color:var(--secondary)}
 .trade-activity-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-inline:8px}
 .trade-activity-scroll .data{min-width:540px}
 .trade-activity-scroll .data :is(th,td){padding:3px 6px;white-space:nowrap}
+.trade-activity-scroll .data th{padding-block:4px}
 .trade-activity-scroll .data tbody td{height:36px}
-#ft-dock .trade-activity-scroll .status{font-size:9px!important;padding-inline:5px}
+#ft-dock .trade-activity-scroll .data:not(.order-list-table) .status{font-size:9px!important;padding-inline:5px}
 .trade-activity-scroll .data :is(th,td):first-child{text-align:left}
+.data th.order-stock-column,.order-list-table :is(.order-time-column,.order-side-column,.order-status-column,.order-actions-column){text-align:left}
+.trade-activity-scroll .order-list-table{font-size:12px;font-variant-numeric:tabular-nums}
+.order-list-table :is(td.order-time-column,td.order-status-column){color:var(--secondary)}
+.order-list-table td.order-price-column{font-weight:500}
+.order-list-table .order-actions-column{width:1%}
+#ft-dock .order-list-table :is(.status,.order-list-action){font-size:9px!important}
+.order-list-table .order-list-action{min-height:24px;padding:2px 6px;border:1px solid var(--strong);border-radius:4px;color:var(--text);font-weight:500}
+.order-list-table .order-list-action:hover{background:var(--subtle)}
 .trade-activity-scroll .holding-identity>small{display:none}
 .trade-activity-scroll [data-dock-order-row]{cursor:pointer}
 .trade-activity-scroll [data-dock-order-row][aria-current="true"]>td{background:var(--selection)}
@@ -633,17 +654,30 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  #ft-dock.trade-market-hidden .trade-dock-body{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 16px;grid-template-rows:minmax(0,1fr)}
  #trade-activity-panel:not([hidden]){flex:1;min-height:0;height:auto}
 }
-#ft-dock[data-mode="order"] .trade-dock-body{grid-template-columns:minmax(0,1.2fr) 16px minmax(0,.9fr);grid-template-rows:minmax(0,1fr) auto auto;row-gap:0}
+#ft-dock[data-mode="order"] .trade-dock-body{
+  grid-template-columns:minmax(0,1.2fr) 16px minmax(0,.9fr);
+  grid-template-rows:var(--order-dock-rows,minmax(0,max-content) auto minmax(min(144px,45%),1fr));
+  row-gap:0;
+}
+#ft-dock[data-mode="order"] .trade-dock-body:has(#trade-activity-panel[hidden]){grid-template-rows:minmax(0,1fr) 0 auto}
 #ft-dock[data-mode="order"].trade-market-hidden .trade-dock-body{grid-template-columns:minmax(0,1fr) 16px}
-#ft-dock[data-mode="order"] .trade-dock-content{grid-column:1;grid-row:1}
-#ft-dock[data-mode="order"] .trade-activity{grid-column:1;grid-row:3}
+@media(max-height:640px){
+ #ft-dock[data-mode="order"] .trade-dock-body{padding-block:4px}
+ #ft-dock[data-mode="order"] .po-stock-quote{margin-bottom:4px}
+ #ft-dock .po-order-form .ticket-body{gap:6px}
+ #ft-dock .po-order-form .ticket-total{gap:2px;padding-top:6px}
+ #ft-dock .po-order-form .ticket-total :is(span,strong){line-height:1.25}
+}
+#ft-dock[data-mode="order"] .trade-dock-content{grid-column:1;grid-row:1;height:auto;max-height:100%;overflow:auto}
+#ft-dock[data-mode="order"] .trade-activity{grid-column:1;grid-row:3;display:flex;flex-direction:column}
+#ft-dock[data-mode="order"] .trade-activity-header{flex:none}
 .trade-activity-resize{grid-column:1;grid-row:2;height:12px;cursor:row-resize;touch-action:none;display:grid;place-items:center}
 .trade-activity-resize[hidden]{display:none}
 .trade-activity-resize::before{content:'';width:28px;height:2px;background:var(--border);border-radius:2px}
 .trade-activity-resize:hover::before,.trade-activity-resize:focus-visible::before{background:var(--secondary)}
 #ft-dock[data-mode="order"] .trade-market-toggle{grid-column:2;grid-row:1/-1}
 #ft-dock[data-mode="order"] .trade-shared-market{grid-column:3;grid-row:1/-1}
-#ft-dock[data-mode="order"] #trade-activity-panel:not([hidden]){flex:none;height:clamp(100px,17dvh,180px)}
+#ft-dock[data-mode="order"] #trade-activity-panel:not([hidden]){flex:1;min-height:0;height:auto}
 
 .ma-order-center,.ma-account-activity{min-width:0;overflow:hidden}
 .ma-order-layout .panel-header{min-height:48px;padding-inline:14px}

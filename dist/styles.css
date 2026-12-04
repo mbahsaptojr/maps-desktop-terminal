@@ -108,7 +108,20 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .ma-summary progress{appearance:none;border:0;height:6px;border-radius:4px;overflow:hidden;background:var(--down)}.ma-summary progress::-webkit-progress-bar{background:var(--down)}.ma-summary progress::-webkit-progress-value{background:var(--up)}.ma-summary progress::-moz-progress-bar{background:var(--up)}
 .analysis-star{color:var(--orange);font-size:18px}.saved-analysis{gap:8px;margin-top:10px}.saved-analysis .row-action{white-space:normal;text-align:left}
 .screener-results td small{display:block;margin-top:4px}.discovery-return{margin:10px 20px}
-.order-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;white-space:nowrap}
+.order-side-cell,.order-row-shortcuts{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.order-side-cell{justify-content:flex-end;gap:6px}
+.order-row-shortcuts .icon-btn{width:26px;height:26px;min-width:26px;padding:0}
+.order-row-shortcuts svg{width:14px;height:14px}
+[data-workspace-tape-row]{cursor:pointer}
+.ticket-sizing{display:grid;gap:3px;min-width:0}
+.ticket-sizing-label,.ticket-balances .ticket-meta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ticket-sizing-label{font-size:11px;color:var(--secondary)}
+.ticket-sizing-label output,.ticket-balances .ticket-meta>:last-child{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ticket-sizing input[type="range"]{width:100%;height:18px;margin:0;padding:0;accent-color:var(--orange);cursor:pointer}
+.ticket-sizing input[type="range"]:disabled{cursor:not-allowed}
+.ticket-sizing .qty-shortcuts button[aria-pressed="true"]:enabled{background:var(--orange);border-color:var(--orange);color:#111}
+.ticket-sizing :is(input,button):focus-visible,.order-row-shortcuts button:focus-visible,[data-workspace-tape-stock]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.ticket-balances{display:grid;gap:1px}
 .discovery-page{padding-top:8px}.discovery-tabs{margin-bottom:20px}.discovery-tabs>button{border-radius:24px;margin:6px 4px;padding:8px 24px}.discovery-tabs>button.active{background:var(--orange);color:#19191a;border:0}
 .ez-layout{display:grid;grid-template-columns:minmax(400px,1fr) minmax(260px,.45fr);gap:20px;align-items:start}
 .discovery-categories,.discovery-presets{padding:0 20px 20px}.discovery-category,.discovery-preset{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:20px 0;border-bottom:1px solid var(--border)}
@@ -361,64 +374,36 @@ body[data-theme=light] select{background-image:url("data:image/svg+xml,%3Csvg xm
 .widget-canvas>.wm-widget.wm-reorder-lifted{z-index:2147483647;opacity:1}
 
 .modal.wm-ticket-preview-modal{width:min(380px,100%)}
-.wm-ticket-preview-modal .wm-widget-preview{height:min(var(--widget-height),calc(90dvh - 2px));display:flex;flex-direction:column}
-.wm-ticket-preview-modal .wm-widget-body{min-height:0;overflow:auto}
-.wm-ticket-preview-modal .ticket-body{gap:7px;padding:8px 12px}
-.wm-ticket-preview-modal .ticket{min-height:0}
+.wm-ticket-preview-modal .wm-widget-preview{height:auto;min-height:var(--widget-height);display:flex;flex-direction:column}
 
 .ticket-body .stepper input:focus{outline:none;box-shadow:none}
 
-
-.order-profit-placeholder{visibility:hidden}
-
-/* Keep the full order button inside existing nine-row Buy / Sell widgets. */
-.wm-widget-body > .ticket {
-  height: auto;
-  min-height: 100%;
-  flex: 1 0 auto;
-}
-.wm-widget-body .ticket-body {
-  gap: 6px;
-  padding: 8px 14px;
-}
-.wm-widget-body .ticket-body .side-toggle {
-  padding: 3px;
-}
-.wm-widget-body .ticket-body .side-toggle button {
-  padding-block: 6px;
-}
-.wm-widget-body .ticket-body .field-row {
-  margin-block: 0;
-}
-.wm-widget-body .ticket-body .btn.full {
-  flex-shrink: 0;
-}
-.wm-classic-canvas [data-widget-type="ticket"]>.wm-widget-body{overflow:visible;container:classic-order-ticket / size}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-body{gap:3px;padding:4px 8px}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-body .form-field{min-width:0}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-body .form-field label{margin-bottom:3px}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-input-row{padding-top:2px}
-.wm-classic-canvas [data-widget-type="ticket"] .stepper button{width:min(32px,27%);padding-inline:2px}
-.wm-classic-canvas [data-widget-type="ticket"] .stepper input{min-width:0}
-.wm-classic-canvas [data-widget-type="ticket"] .qty-shortcuts{margin-top:2px}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-total{gap:2px;line-height:1.25}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-total .between{gap:4px}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-total .between>:last-child{white-space:nowrap}
-.wm-classic-canvas [data-widget-type="ticket"] .ticket-error{line-height:1.25}
-@container classic-order-ticket (min-width:220px) and (min-height:360px){
-  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)){gap:8px}
-  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)) .ticket-input-row{padding-top:0}
-  .wm-classic-canvas [data-widget-type="ticket"] .ticket-body:not(:has(.ticket-error.visible)) .qty-shortcuts{margin-top:0}
-}
+.ticket-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ticket-options .ticket-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.ticket-body .ticket-options select{width:100%;min-width:0}
+[data-widget-type="ticket"]>.wm-widget-body{overflow:visible}
+.wm-widget-body>.ticket{height:auto;min-height:100%;flex:1 0 auto}
+.wm-widget-body .ticket-body{gap:3px;padding:5px 8px}
+.wm-widget-body .ticket-body .side-toggle{padding:3px}
+.wm-widget-body .ticket-body .side-toggle button{padding-block:4px}
+.wm-widget-body .ticket-body .form-field{min-width:0}
+.wm-widget-body .ticket-body .form-field label{margin-bottom:3px}
+.wm-widget-body .ticket-body .field-row{margin-block:0;padding-top:0}
+.wm-widget-body .ticket-body .stepper button{width:min(32px,27%);padding-inline:2px}
+.wm-widget-body .ticket-body .stepper input{min-width:0}
+.wm-widget-body .ticket-body .qty-shortcuts{margin-top:0}
+.wm-widget-body .ticket-body .ticket-total{gap:2px;line-height:1.25}
+.wm-widget-body .ticket-body .ticket-total .between{gap:4px}
+.wm-widget-body .ticket-body .ticket-total .between>:last-child{white-space:nowrap}
+.wm-widget-body .ticket-body .ticket-error{line-height:1.25;margin:0}
+.wm-widget-body .ticket-body>.btn.full{flex-shrink:0;min-height:var(--order-action-height)}
 
 .ticket-body .ticket-market-fields{grid-template-columns:minmax(0,1fr)}
 
 .ticket-body .ticket-meta select{width:min(60%,168px);height:32px;padding:4px 8px;border-radius:6px}
 .ticket-body .ticket-meta select:disabled{opacity:1;color:var(--secondary)}
 
-.ticket-body .ticket-input-row{
-  padding-top:7px;
-}
+.ticket-body .ticket-input-row{padding-top:4px}
 
 body[data-theme="light"] .ticket .side-toggle button.active.buy{
   background:#b83b40;
@@ -566,13 +551,12 @@ input:not([type=checkbox],[type=radio],[type=range],[type=file]):focus,textarea:
 .wm-watch-quotes{display:flex;overflow-x:auto;scrollbar-width:thin;white-space:nowrap}
 .wm-watch-groups{max-width:45%;flex:none;border-right:1px solid var(--border)}
 .wm-watch-quotes{min-width:0;flex:1}
-.wm-watch-strip button{min-height:37px;flex:none;padding:0 10px}
 .wm-watch-groups select{max-width:100%;height:100%;border:0;border-radius:0;cursor:pointer}
 .wm-watch-groups select:focus-visible{background-color:var(--subtle)}
-.wm-watch-quotes button{display:flex;align-items:center;gap:7px;border-right:1px solid var(--border)}
-.wm-watch-quotes button>:is(strong,[data-live-px]){font-size:12px}
-.wm-watch-quotes button:last-child{border-right:0}
-.wm-watch-strip button:hover{background:var(--subtle)}
+.wm-watch-item{display:flex;align-items:center;gap:7px;flex:none;min-height:37px;padding:0 10px;border-inline-end:1px solid var(--border)}
+.wm-watch-item:last-child{border-inline-end:0}
+.wm-watch-item>:is(strong,[data-live-px]){font-size:12px}
+.wm-watch-item:hover{background:var(--subtle)}
 .wm-watch-strip :focus-visible{outline-offset:-2px}
 .wm-watch-empty{padding:7px 10px;color:var(--secondary)}
 

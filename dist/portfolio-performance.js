@@ -168,9 +168,13 @@
   // ---------- Order detail ----------
   function orderDetailBody(o) {
     const s = H.stockBy(o.code), buy = o.side === 'Buy', gross = o.price * o.lot * 100;
-    const fee = x => buy ? { broker: x * FEE.buyBroker, exchange: x * FEE.buyExchange, tax: 0 } : { broker: x * FEE.sellBroker, exchange: x * FEE.sellExchange, tax: x * FEE.sellTax };
-    const f = fee(gross), net = buy ? gross + f.broker + f.exchange : gross - f.broker - f.exchange - f.tax;
-    const filledGross = o.price * (o.filled || 0) * 100, ff = fee(filledGross), filledNet = buy ? filledGross + ff.broker + ff.exchange : filledGross - ff.broker - ff.exchange - ff.tax;
+    const net = MAPSDemoTrading.orderTotal(gross,o.side);
+    const filledGross = o.price * (o.filled || 0) * 100;
+    const matches = state.executions.filter(e=>e.orderId===o.id);
+    const recordedLots = matches.reduce((sum,e)=>sum+e.lot,0);
+    const recordedFee = matches.reduce((sum,e)=>sum+e.fee,0);
+    const filledFee = recordedFee + o.price * Math.max(0,o.filled-recordedLots) * 100 * MAPSDemoTrading.fee(o.side);
+    const filledNet = filledGross + (buy?filledFee:-filledFee);
     const line = (k, val) => `<div class="hub-row wl-ks"><span>${k}</span><b>${val}</b></div>`;
     const dash = '—', done = o.filled > 0, idxId = 'IDX' + String(H.hash(o.id) % 1e9).padStart(9, '0');
     const change=pct(s);
@@ -180,7 +184,7 @@
         <div class="order-detail-quote"><strong>${fmt(s.price)}</strong><small class="${H.tone(change)}">${H.signed(s.price-s.prev,0)} (${H.signedPct(change)})</small></div>
       </div>
       <section><h3>Order</h3>${line('Market',orderMarketLabel(o.market))}${line('Status', status(o.status))}${line('Order Type', (o.type || 'Limit') + ' Order')}${line('Validity', orderValidityLabel(o.expiry || 'DAY'))}${line('Quantity (lots)', fmt(o.lot))}${line('Price', fmtTradePrice(o.price))}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', money(Math.round(net)))}${line('Order #', esc(o.id))}${line('IDX Order ID', idxId)}${line('Order Time', esc(o.time || dash))}</section>
-      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Filled price', done ? fmtTradePrice(o.price) : dash)}${line('Filled quantity', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Broker Fee', done ? money(Math.round(ff.broker)) : dash)}${line('Exchange Fee', done ? money(Math.round(ff.exchange)) : dash)}${!buy ? line('Sales Tax', done ? money(Math.round(ff.tax)) : dash) : ''}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
+      <section><h3>Execution</h3>${line('Match Time', done ? esc(o.time) : dash)}${line('Filled price', done ? fmtTradePrice(o.price) : dash)}${line('Filled quantity', done ? fmt(o.filled) : dash)}${line(buy ? 'Investment' : 'Proceeds', done ? money(Math.round(filledGross)) : dash)}${line('Fee', done ? money(Math.round(filledFee)) : dash)}${line(buy ? 'Investment (Plus Fee)' : 'Proceeds (Net Fee)', done ? money(Math.round(filledNet)) : dash)}</section>
       <section><h3>In My Portfolio</h3>${buy ? line('Max Cash', money(buyingPower()))+line('Max Limit', state.tradingLimit==null?'—':money(state.tradingLimit)) : line('Available lot', fmt(available(o.code)))}</section>
     </div>`;
   }

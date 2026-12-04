@@ -1,6 +1,16 @@
 'use strict';
 const {createHash, createHmac, randomBytes, timingSafeEqual} = require('node:crypto');
 
+const {defaultFees} = require('../dist/demo-trading.js');
+
+function orderFees(env) {
+  return Object.fromEntries(Object.entries(defaultFees).map(([side, fallback]) => {
+    const value = env['MAPS_DEMO_' + side.toUpperCase() + '_FEE_RATE'];
+    const rate = value?.trim() ? Number(value) : NaN;
+    return [side, Number.isFinite(rate) && rate >= 0 && rate < 1 ? rate : fallback];
+  }));
+}
+
 const COOKIE = 'maps_prototype_session';
 const lifetime = 8 * 60 * 60, failures = new Map();
 const privateHeaders = {'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store',Vary:'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow, noarchive'};
@@ -26,7 +36,10 @@ function validSession(request,env=process.env,now=Date.now()) {
 // The same gate runs before static files on Vercel and on the local preview server.
 async function authPolicy(request,{env=process.env,now=Date.now(),ip='unknown'}={}) {
   const url=new URL(request.url),path=url.pathname,authenticated=validSession(request,env,now);
-  if (path==='/api/auth/bootstrap.js') return new Response(`window.MAPS_AUTHENTICATED=${authenticated};`,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
+  if (path==='/api/auth/bootstrap.js') {
+    const fees=authenticated?`window.MAPS_ORDER_FEES=Object.freeze(${JSON.stringify(orderFees(env))});`:'';
+    return new Response(`window.MAPS_AUTHENTICATED=${authenticated};${fees}`,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
+  }
   if (path==='/api/auth/session') return request.method==='GET'?json({authenticated}):json({error:'Method not allowed'},405,{Allow:'GET'});
   if (path==='/api/auth/login' || path==='/api/auth/logout') {
     if (request.method!=='POST') return json({error:'Method not allowed'},405,{Allow:'POST'});

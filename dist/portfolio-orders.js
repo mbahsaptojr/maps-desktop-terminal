@@ -4,21 +4,12 @@
  const root=()=>mountedHost?.isConnected?mountedHost:overlay;
  try{const saved=JSON.parse(localStorage.getItem('maps-order-recent-stocks')||'[]');if(Array.isArray(saved))recentSymbols=MAPSInstruments.normalizeCodes(saved.filter(code=>typeof code==='string'))}catch{}
  const selected=()=>stocks.find(s=>s.code===draft?.code);
- const capacity=()=>!selected()||!Number.isFinite(draft.price)||draft.price<=0?0:Math.min(100000,Math.max(0,draft.side==='Buy'?Math.floor(buyingPower()/(draft.price*100*(1+MAPSDemoTrading.fee('Buy')))):Math.floor(available(draft.code))));
- const sizePercent=()=>draft[draft.side==='Buy'?'cashPercent':'sellPercent']||1;
- function applySize(percent){
-  draft[draft.side==='Buy'?'cashPercent':'sellPercent']=percent;
-  draft.lot=Math.floor(capacity()*percent/100);
-  root().querySelector('#portfolio-lot').value=draft.lot;
-  root().querySelector('#portfolio-size').value=percent;
-  root().querySelector('#portfolio-size-value').textContent=percent+'%';
-  totals();
- }
+ const sizingBasis=()=>selected()?ticketSizingBasis(draft.code,draft):0;
  function priceControl(field,label,value,disabled=false){return `<div class="form-field"><label for="portfolio-${field}">${label}</label><div class="stepper"><button type="button" data-po-step="${field},-1" aria-label="Decrease ${field==='price'?'price':'quantity'}" ${disabled?'disabled':''}>${icon('minus')}</button><input id="portfolio-${field}" type="number" min="${field==='price'?1:0}" ${field==='lot'?'max="100000"':''} step="1" value="${value}" ${disabled?'disabled':''}><button type="button" data-po-step="${field},1" aria-label="Increase ${field==='price'?'price':'quantity'}" ${disabled?'disabled':''}>${icon('plus')}</button></div></div>`}
  function stockTrigger(){return MAPSStockPicker.trigger(draft.code,'Search order stock','data-po-stock-search="open"')}
  function openStockSearch(){
   const slot=root().querySelector('[data-po-stock-slot]');if(!slot)return;
-  MAPSStockPicker.open({slot,label:'Order stock search',caption:'Order ticket',getCode:()=>draft.code,getRecent:()=>recentSymbols,setRecent:codes=>{recentSymbols=codes;try{localStorage.setItem('maps-order-recent-stocks',JSON.stringify(codes))}catch{}},restore:stockTrigger,onSelect:(code,remember)=>{remember();draft.code=code;draft.price=stock(code).price;open(null,null,true);root().querySelector('[data-po-stock-search]')?.focus({preventScroll:true})}});
+  MAPSStockPicker.open({slot,label:'Order stock search',caption:'Order ticket',getCode:()=>draft.code,getRecent:()=>recentSymbols,setRecent:codes=>{recentSymbols=codes;try{localStorage.setItem('maps-order-recent-stocks',JSON.stringify(codes))}catch{}},restore:stockTrigger,onSelect:(code,remember)=>{remember();draft.code=code;draft.price=stock(code).price;delete draft.sizingPercent;open(null,null,true);root().querySelector('[data-po-stock-search]')?.focus({preventScroll:true})}});
  }
  function open(code,side='Buy',keep=false,price,host=null,amendOrder){
   if(!host&&window.MAPSFastTrade?.openOrder){window.MAPSStockPicker?.close();closeModal();return MAPSFastTrade.openOrder(keep?draft?.code:code,side,keep,price)}
@@ -39,17 +30,17 @@
     <section class="ticket po-order-form" aria-label="Order details">
      <div class="ticket-body po-form-content">
       ${amending?'':`<div class="side-toggle" role="group" aria-label="Order action">${['Buy','Sell'].map(side=>`<button class="${draft.side===side?'active '+side.toLowerCase():''}" data-portfolio-side="${side}" aria-pressed="${draft.side===side}">${side}</button>`).join('')}</div>`}
-      <div class="ticket-meta"><label for="portfolio-type" class="muted">Order Type</label><select id="portfolio-type" ${amending?'disabled':''}>${['Limit','Market'].map(type=>`<option value="${type}" ${draft.type===type?'selected':''}>${type} Order</option>`).join('')}</select></div>
-      <div class="ticket-meta"><label for="portfolio-expiry" class="muted">Validity</label><select id="portfolio-expiry" ${amending||draft.type==='Market'?'disabled':''}>${draft.type==='Market'?'<option value="FAK">Fill and Kill (FAK)</option>':`${orderValidityOptions(draft.expiry)}`}</select></div>
-      <div class="field-row ticket-input-row${draft.type==='Market'?' ticket-market-fields':''}">${priceControl('lot','Quantity (lots)',draft.lot,!valid)}${draft.type==='Limit'?priceControl('price','Price',draft.price,!valid):''}</div>
-      ${amending?'' : `<div class="order-size-slider"><label for="portfolio-size">${draft.side==='Buy'?'Max Cash':'Available lots'}</label><output id="portfolio-size-value" for="portfolio-size">${sizePercent()}%</output><input id="portfolio-size" type="range" min="1" max="100" value="${sizePercent()}" ${valid?'':'disabled'}></div><div class="qty-shortcuts">${[25,50,75,100].map(n=>`<button data-po-percent="${n}" ${valid?'':'disabled'}>${n===100?'Max':n+'%'}</button>`).join('')}</div>`}
-      <div class="ticket-meta"><span class="muted">${draft.side==='Buy'?'Max Cash':'Available lots'}</span><span>${draft.side==='Buy'?money(Math.max(0,state.cash-reserved()+releasedCash)):fmt(Math.max(0,MAPSDemoTrading.available(state,draft.code)+remaining))+' lots'}</span></div>${draft.side==='Buy'?`<div class="ticket-meta"><span class="muted">Max Limit</span><span>${state.tradingLimit==null?'—':money(state.tradingLimit)}</span></div>`:''}
+      <div class="ticket-options"><div class="ticket-meta"><label for="portfolio-type" class="muted">Order Type</label><select id="portfolio-type" ${amending?'disabled':''}>${['Limit','Market'].map(type=>`<option value="${type}" ${draft.type===type?'selected':''}>${type} Order</option>`).join('')}</select></div>
+      <div class="ticket-meta"><label for="portfolio-expiry" class="muted">Validity</label><select id="portfolio-expiry" ${amending||draft.type==='Market'?'disabled':''}>${draft.type==='Market'?'<option value="FAK">Fill and Kill (FAK)</option>':`${orderValidityOptions(draft.expiry)}`}</select></div></div>
+      <div class="field-row ticket-input-row${draft.type==='Market'?' ticket-market-fields':''}">${priceControl('lot','Quantity',draft.lot,!valid)}${draft.type==='Limit'?priceControl('price','Price',draft.price,!valid):''}</div>
+      ${amending?'':ticketSizing('portfolio-cash-percent',draft,sizingBasis())}
+      ${draft.side==='Buy'?orderBalance(Math.max(0,state.cash-reserved()+releasedCash)):`<div class="ticket-meta"><span class="muted">Available quantity</span><span>${fmt(Math.max(0,MAPSDemoTrading.available(state,draft.code)+remaining))} lots</span></div>`}
      </div>
      <div class="ticket-body po-form-submit">
       <div class="ticket-total">
        <div class="between"><span class="muted">${draft.type==='Market'?'Estimated order value':'Order value'}</span><span id="portfolio-value"></span></div>
-       <div class="between"><span class="muted">Est. fee (${draft.side==='Buy'?'0.15':'0.25'}%)</span><span id="portfolio-fee"></span></div>
-       <div class="between${draft.side==='Buy'?' order-profit-placeholder':''}" ${draft.side==='Buy'?'aria-hidden="true"':''}><span class="muted">Estimated profit / loss</span><strong id="portfolio-profit"></strong></div>
+       <div class="between"><span class="muted">${feeLabel(draft.side)}</span><span id="portfolio-fee"></span></div>
+       ${draft.side==='Sell'?`<div class="between"><span class="muted">Estimated profit / loss</span><strong id="portfolio-profit"></strong></div>`:''}
        <div class="between grand"><span>${draft.side==='Buy'?'Estimated total':'Estimated proceeds'}</span><strong id="portfolio-total"></strong></div>
       </div>
       <p id="portfolio-error" class="ticket-error" role="alert"></p>
@@ -91,8 +82,9 @@
  function totals(){
   if(!draft)return;const s=selected(),gross=draft.price*draft.lot*100,fee=gross*MAPSDemoTrading.fee(draft.side);
   for(const [id,value] of [['value',gross],['fee',fee],['total',gross+(draft.side==='Buy'?fee:-fee)]]){const el=root().querySelector('#portfolio-'+id);if(el)el.textContent=money(value)}
+  paintTicketSizing(root(),draft,sizingBasis());
   paintEstimatedSellProfit(root().querySelector('#portfolio-profit'),estimatedSellProfit(draft.code,draft.price,draft.lot));
-  const review=root().querySelector('[data-action="portfolio-review"]');if(review)review.disabled=!s||!Number.isInteger(draft.lot)||draft.lot<1||capacity()===0;
+  const review=root().querySelector('[data-action="portfolio-review"]');if(review)review.disabled=!s||!Number.isInteger(draft.lot)||draft.lot<1||sizingBasis()<1;
   const amend=root().querySelector('[data-action="portfolio-amend-review"]'),order=state.orders.find(o=>o.id===draft.amendId);
   if(amend)amend.disabled=!order||!['Open','Partial'].includes(order.status)
    ||!Number.isInteger(draft.lot)||draft.lot<Math.max(1,order.filled)||!Number.isInteger(draft.price)||draft.price<1
@@ -109,30 +101,36 @@
  }
  Object.assign(actions,{'portfolio-buy':b=>open(b.dataset.code||headerOrderCode(),'Buy'),'portfolio-sell':b=>open(b.dataset.code||headerOrderCode(),'Sell'),'portfolio-review':review,'portfolio-amend-back'(){open(draft.code,draft.side)},'portfolio-amend-review'(){const o=state.orders.find(o=>o.id===draft?.amendId);reviewAmend(o,draft.price,draft.lot,root().querySelector('#portfolio-error'),'close')},'portfolio-back':()=>open(null,null,true),'amend-direct'(b){const o=state.orders.find(o=>o.id===b.dataset.id);if(!o||!['Open','Partial'].includes(o.status))return;state.detailOrder=o.id;actions['amend-order']()},'withdraw-direct'(b){withdrawConfirm([b.dataset.id])}});
  const newOrder=actions['new-order'];actions['new-order']=()=>state.page==='portfolio'?open(null):newOrder();
+ function applySizing(percent){
+  setTicketSizing(draft,sizingBasis(),percent);
+  root().querySelector('#portfolio-lot').value=draft.lot;
+  root().querySelector('#portfolio-error')?.classList.remove('visible');
+  totals();
+ }
  document.addEventListener('input',e=>{
   if(!draft||!e.target.closest('.po-order-modal'))return;const id=e.target.id;
-  if(id==='portfolio-size'){applySize(Number(e.target.value));return}
-  if(['portfolio-price','portfolio-lot'].includes(id)){draft[id==='portfolio-price'?'price':'lot']=Number(e.target.value);totals();root().querySelector('#portfolio-error')?.classList.remove('visible')}
+  if(id==='portfolio-cash-percent'){applySizing(e.target.value);return}
+  if(['portfolio-price','portfolio-lot'].includes(id)){delete draft.sizingPercent;draft[id==='portfolio-price'?'price':'lot']=Number(e.target.value);totals();root().querySelector('#portfolio-error')?.classList.remove('visible')}
  });
  document.addEventListener('change',e=>{
   if(!draft||!e.target.closest('.po-order-modal'))return;
   if(e.target.id==='portfolio-expiry')draft.expiry=e.target.value;
   if(e.target.id==='portfolio-type'){
-   draft.type=e.target.value;draft.expiry=draft.type==='Market'?'FAK':'DAY';
+   delete draft.sizingPercent;draft.type=e.target.value;draft.expiry=draft.type==='Market'?'FAK':'DAY';
    open(null,null,true);root().querySelector('#portfolio-type')?.focus({preventScroll:true});
   }
  });
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!draft||!b.closest('.po-order-modal'))return;const d=b.dataset;
   if(d.poStockSearch){openStockSearch();return}
-  if(d.portfolioSide){draft.side=d.portfolioSide;open(null,null,true)}
-  if(d.poStep){const [field,dir]=d.poStep.split(',');draft[field]=field==='price'?MAPSDemoTrading.stepPrice(draft.price,Number(dir)):Math.max(0,Math.min(100000,draft.lot+Number(dir)));root().querySelector('#portfolio-'+field).value=draft[field];totals()}
-  if(d.poPercent)applySize(Number(d.poPercent))
-  if(d.poBookPrice){draft.price=Number(d.poBookPrice);draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}
-  if(d.poReset){draft.price=selected()?.price||0;draft.lot=1;draft.type='Limit';draft.expiry='DAY';open(null,null,true)}
+  if(d.portfolioSide){delete draft.sizingPercent;draft.side=d.portfolioSide;open(null,null,true)}
+  if(d.poStep){delete draft.sizingPercent;const [field,dir]=d.poStep.split(',');draft[field]=field==='price'?MAPSDemoTrading.stepPrice(draft.price,Number(dir)):Math.max(0,Math.min(100000,draft.lot+Number(dir)));root().querySelector('#portfolio-'+field).value=draft[field];totals()}
+  if(d.percent){applySizing(d.percent);return}
+  if(d.poBookPrice){delete draft.sizingPercent;draft.price=Number(d.poBookPrice);draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}
+  if(d.poReset){delete draft.sizingPercent;draft.price=selected()?.price||0;draft.lot=1;draft.type='Limit';draft.expiry='DAY';open(null,null,true)}
   if(d.poMarketTab){draft.marketTab=d.poMarketTab;paintMarket()}
   if(d.poRefresh)open(null,null,true)
  });
  document.addEventListener('keydown',e=>{const tab=e.target.closest('[data-po-market-tab]');if(!tab||!draft||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();draft.marketTab=e.key==='Home'?'Orderbook':e.key==='End'?'Running trade':draft.marketTab==='Orderbook'?'Running trade':'Orderbook';paintMarket();root().querySelector('[data-po-market-tab="'+draft.marketTab+'"]').focus()});
- window.MAPSPortfolio={open,marketContent,refreshMarketData,syncStock:code=>{if(draft&&stocks.some(s=>s.code===code)){draft.code=code;draft.price=stock(code).price}},usePrice:(code,price)=>{if(draft?.code===code){draft.price=price;if(!draft.amendId)draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}else open(code,'Buy',false,price)},mount:(host,code,side='Buy',keep=true,price,amendOrder)=>open(code,side,keep&&draft?.code===code&&draft?.amendId===amendOrder?.id,price,host,amendOrder)};
+ window.MAPSPortfolio={open,marketContent,refreshMarketData,syncStock:code=>{if(draft&&stocks.some(s=>s.code===code)){delete draft.sizingPercent;draft.code=code;draft.price=stock(code).price}},usePrice:(code,price)=>{if(draft?.code===code){delete draft.sizingPercent;draft.price=price;if(!draft.amendId)draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}else open(code,'Buy',false,price)},mount:(host,code,side='Buy',keep=true,price,amendOrder)=>open(code,side,keep&&draft?.code===code&&draft?.amendId===amendOrder?.id,price,host,amendOrder)};
 })();

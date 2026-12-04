@@ -7,7 +7,7 @@ let server,browser;const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173'
  const dock=page.locator('#ft-dock');
  await page.locator('[data-page="trading"]').click();
  const book=page.locator('[data-widget-type="orderbook"]').first();
- await book.locator('[data-wm-active-book]').click();
+ await book.locator('.wm-widget-header').press('Enter');
  await book.locator('[data-wm-search]').click();await page.locator('input[role="combobox"]').fill('BBCA');await page.locator('[data-panel-stock="BBCA"]').click();
  await page.locator('[data-action="fast-trade"]').click();await dock.locator('.ft-row.last').waitFor();
  assert.equal(await dock.locator('[data-ft-code]').getAttribute('data-ft-code'),'BBCA');

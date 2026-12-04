@@ -3,7 +3,9 @@
 ((root)=>{
  const markets=['Tunai','Regular','Nego'],marketCodes={Tunai:'TN',Regular:'RG',Nego:'NG'};
  const open=o=>['Open','Partial'].includes(o.status);
- const fee=side=>side==='Buy'?.0015:.0025;
+ const defaultFees=Object.freeze({Buy:.0015,Sell:.0025});
+ const fee=side=>(root.MAPS_ORDER_FEES||defaultFees)[side==='Buy'?'Buy':'Sell'];
+ const orderTotal=(gross,side)=>gross+(side==='Buy'?1:-1)*gross*fee(side);
  const tick=price=>price<200?1:price<500?2:price<2000?5:price<5000?10:25;
  const stepPrice=(price,direction)=>{let next=Math.max(1,Math.round(price)+Math.sign(direction));while(next>1&&next%tick(next))next+=Math.sign(direction);return next};
  const exerciseCash=account=>root.MAPSInstruments?.reservedCash(account)??0;
@@ -57,5 +59,7 @@
  }
  function marketPrice(quotes,order){const last=quotes.find(s=>s.code===order.code)?.price;if(!last)return 0;return order.side==='Sell'?stepPrice(last,-1):last%tick(last)?stepPrice(last,1):last}
  function executable(quotes,order){const price=quotes.find(s=>s.code===order.code)?.price;if(order.type==='Market')return Number.isFinite(price);return order.side==='Buy'?order.price>=price:order.price<=price}
- root.MAPSDemoTrading={markets,marketCodes,fee,tick,stepPrice,reserved,available,validate,fill,executable,marketPrice};
+ const trading={markets,marketCodes,defaultFees,fee,orderTotal,tick,stepPrice,reserved,available,validate,fill,executable,marketPrice};
+ if(typeof module!=='undefined'&&module.exports)module.exports=trading;
+ else root.MAPSDemoTrading=trading;
 })(typeof window==='undefined'?globalThis:window);

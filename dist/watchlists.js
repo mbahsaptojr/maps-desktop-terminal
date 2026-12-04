@@ -332,7 +332,11 @@
     const list=groups.find(group=>group.id===workspaceGroup)||groups[0];
     if(!list)return '';
     const quotes=list.codes.map(code=>stocks.find(s=>s.code===code)).filter(Boolean);
-    return `<section class="wm-watch-strip" aria-label="Workspace watchlists"><div class="wm-watch-groups"><select data-wm-watch-group aria-label="Workspace watchlist">${groups.map(group=>`<option value="${esc(group.id)}" ${group.id===list.id?'selected':''}>${esc(group.name)}</option>`).join('')}</select></div><div class="wm-watch-quotes" tabindex="0" role="region" aria-label="${esc(list.name)} quotes">${quotes.map(s=>`<span class="wm-watch-item"><button type="button" data-workspace-watch-stock="${esc(s.code)}" aria-label="Select ${esc(s.code)}"><strong>${esc(s.code)}</strong></button><button type="button" data-workspace-watch-order="${esc(s.code)}" aria-label="Open order for ${esc(s.code)}"><span data-live-px="${esc(s.code)}">${fmt(s.price)}</span><span data-live-chg="${esc(s.code)}" class="${MAPSHub.tone(pct(s))}">${MAPSHub.signedPct(pct(s))}</span></button></span>`).join('')||'<span class="wm-watch-empty">No stocks in this watchlist.</span>'}</div></section>`;
+    const items=quotes.map(s=>{
+      const code=esc(s.code), change=pct(s);
+      return `<button type="button" class="wm-watch-item" data-workspace-watch-stock="${code}"><strong>${code}</strong><span data-live-px="${code}">${fmt(s.price)}</span><span data-live-chg="${code}" class="${MAPSHub.tone(change)}">${MAPSHub.signedPct(change)}</span></button>`;
+    }).join('');
+    return `<section class="wm-watch-strip" aria-label="Workspace watchlists"><div class="wm-watch-groups"><select data-wm-watch-group aria-label="Workspace watchlist">${groups.map(group=>`<option value="${esc(group.id)}" ${group.id===list.id?'selected':''}>${esc(group.name)}</option>`).join('')}</select></div><div class="wm-watch-quotes" tabindex="0" role="region" aria-label="${esc(list.name)} quotes">${items||'<span class="wm-watch-empty">No stocks in this watchlist.</span>'}</div></section>`;
   }
   document.addEventListener('change',event=>{
     const select=event.target.closest('[data-wm-watch-group]');
@@ -342,10 +346,9 @@
     document.querySelector('[data-wm-watch-group]').focus({preventScroll:true});
   });
   document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-workspace-watch-stock],[data-workspace-watch-order]');
+    const button=event.target.closest('[data-workspace-watch-stock]');
     if(!button)return;
-    const code=button.dataset.workspaceWatchStock||button.dataset.workspaceWatchOrder, left=button.closest('.wm-watch-quotes').scrollLeft;
-    if(button.dataset.workspaceWatchOrder){window.MAPSWidgets.selectWatchlistStock(code,false,()=>window.MAPSPortfolio.open(code,'Buy',false,stocks.find(s=>s.code===code)?.price));return}
+    const code=button.dataset.workspaceWatchStock, left=button.closest('.wm-watch-quotes').scrollLeft;
     window.MAPSWidgets.selectWatchlistStock(code);
     const next=document.querySelector(`[data-workspace-watch-stock="${CSS.escape(code)}"]`);
     if(next&&!overlay.innerHTML){next.closest('.wm-watch-quotes').scrollLeft=left;next.focus({preventScroll:true})}
