@@ -66,7 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const workspace=()=>page.evaluate(()=>({layouts:localStorage.getItem('maps-workspaces-v2'),stock:state.stock,price:state.price,lot:state.lot,dirty:state.ticketDirty}));const baseline=await workspace();
  const account=()=>page.evaluate(()=>JSON.stringify({cash:state.cash,orders:state.orders,executions:state.executions,holdings:state.holdings})),beforeAccount=await account();
  await page.locator('[data-page="markets"]').click();const target=await page.locator('.mk-discover [data-hub-stock]').first().getAttribute('data-hub-stock');await page.locator(`.mk-discover [data-hub-stock="${target}"]`).first().click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),target);assert.deepEqual(await workspace(),baseline);
- await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);await page.locator('[data-sd-frame="1W"]').click();const chart=page.locator('.sd-detail-content .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
+ await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);const chart=page.locator('.sd-detail-content .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
  const details=page.getByRole('tablist',{name:'Details',exact:true});
  const detailBody=page.locator('.sd-detail-content');
  for(const label of ['Key Stats','Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Fundamental']){
@@ -77,7 +77,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await detailBody.getByRole('button',{name:'Quarterly',exact:true}).click();
  assert(await detailBody.getByRole('heading',{name:'Balance Sheet'}).isVisible());
  assert.deepEqual(await workspace(),baseline,'Report filters do not dirty workspace');
- await details.getByRole('tab',{name:'Chart',exact:true}).click();assert(await frame.evaluate(el=>el.isConnected),'Chart frame is retained between tabs');assert.equal(await page.locator('[data-sd-frame="1W"]').getAttribute('aria-pressed'),'true');
+ await details.getByRole('tab',{name:'Chart',exact:true}).click();assert(await frame.evaluate(el=>el.isConnected),'Chart frame is retained between tabs');assert.equal(await page.locator('.sd-detail-content .wm-chart-toolbar,[data-sd-frame]').count(),0);
  const market=page.getByRole('tablist',{name:'Market',exact:true});
  for(const tab of ['Stock Order Detail','Stock Trade History','Trade Book','Orderbook'])await market.getByRole('tab',{name:tab,exact:true}).click();
  assert.equal(await page.locator('.sd-watchlist [data-wl-display]').count(),0);

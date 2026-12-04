@@ -6,8 +6,6 @@
 .wm-tv-status[hidden]{display:none}
 .wm-tv-status strong{color:var(--text)}
 .wm-tv-status>a{color:var(--text);text-decoration:underline}
-.wm-tv-source{font-size:10px;color:var(--secondary);white-space:nowrap}
 .wm-widget[data-widget-type="chart"]>.wm-widget-body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
-.wm-chart-toolbar{flex-shrink:0}
 .mk-moving .wm-tv-slot iframe{pointer-events:none}
 @media(max-width:900px){.wm-tv-slot{min-height:180px}}

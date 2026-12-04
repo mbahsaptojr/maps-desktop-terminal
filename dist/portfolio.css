@@ -11,6 +11,10 @@
 .ma-portfolio .summary-item label{margin-bottom:3px}
 .ma-portfolio .summary-item strong{font-size:clamp(17px,1.6vw,26px);display:block;overflow-wrap:anywhere}
 .ma-portfolio .summary-item small{line-height:1.6;color:var(--secondary)}
+.ma-portfolio .ma-consolidated{padding-block:16px}
+.ma-portfolio .ma-consolidated>.summary-item{padding-inline:clamp(16px,1.35vw,20px)}
+.ma-consolidated .summary-item strong{font-weight:400;line-height:1.2}
+.ma-consolidated [data-ma-kpi="value"] strong{font-weight:700}
 
 .ma-portfolio .ma-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(250px,1fr);gap:12px;align-items:start}
 .ma-holdings-stack{display:grid;gap:18px;min-width:0}
@@ -18,7 +22,7 @@
 .ma-holdings .panel-header{height:auto;min-height:48px;gap:8px;padding:8px 14px;flex-wrap:wrap}
 .ma-holdings .panel-header h2{display:flex;align-items:center;gap:8px}
 .ma-asset-dot{height:8px;width:8px;border-radius:50%;display:inline-block}
-.ma-dot-stocks{background:#f58220}.ma-dot-bonds{background:#4585c6}.ma-dot-funds{background:#53a58c}
+.ma-dot-stocks{background:var(--orange)}.ma-dot-bonds{background:var(--chart-navy)}.ma-dot-funds{background:var(--chart-cyan)}
 .ma-holding-count{font-size:10px;color:var(--secondary);padding:2px 7px;border-radius:5px;background:var(--subtle)}
 .ma-search{position:relative;max-width:240px;flex:1;min-width:155px}
 .ma-search svg{position:absolute;left:10px;top:10px;width:14px;height:14px;color:var(--secondary)}
@@ -26,10 +30,10 @@
 .ma-holdings table.data th{font-size:10px;white-space:nowrap}
 .ma-holdings table.data th button{font:inherit;display:inline-flex;align-items:center;gap:6px;padding:3px 0;min-height:24px}
 .ma-holdings table.data th button span{font-size:11px;color:var(--secondary)}
-.ma-holdings table.data th[aria-sort] button{color:var(--orange)}
+.ma-holdings table.data th[aria-sort] button{color:var(--accent-text)}
 .ma-layout .ma-holdings table.data td{padding:8px 10px;font-size:11px}
 .ma-holding-link{font-weight:500;text-align:left;padding:0;font-size:11px;max-width:230px;white-space:normal;min-width:140px}
-.ma-holding-link:hover{color:var(--orange);text-decoration:underline;background:none!important}
+.ma-holding-link:hover{color:var(--accent-interaction);text-decoration:underline;background:none!important}
 .ma-holding-id{display:block;font-size:9px;margin-top:4px}
 .ma-table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;color:var(--secondary);font-size:10px;border-top:1px solid var(--border);flex-wrap:wrap}
 .ma-pagination{display:flex;align-items:center;gap:8px}
@@ -92,8 +96,6 @@
 .po-form-submit .btn{width:100%;min-height:44px;font-size:14px}
 .po-side-toggle{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--subtle);border:1px solid var(--border);border-radius:8px;flex-shrink:0}
 .po-side-toggle button{min-height:40px;border-radius:5px;color:var(--secondary);font-size:14px;font-weight:500}
-.po-side-toggle button.active.buy{background:var(--up);color:#19191a}
-.po-side-toggle button.active.sell{background:var(--down);color:#0a0a0a}
 .po-order-modal .form-field{min-width:0;margin:0;gap:7px}
 .po-order-modal .form-field>label{font-size:12px;line-height:18px;color:var(--secondary)}
 .po-order-modal .form-field>select,.po-order-modal .stepper{height:44px;width:100%;min-width:0;flex-shrink:0}
@@ -103,7 +105,7 @@
 .po-order-modal .stepper input{width:100%;min-width:0;font-size:15px;font-variant-numeric:tabular-nums;text-align:center}
 .po-order-types{display:flex;gap:8px;flex-shrink:0}
 .po-order-types button{padding:8px 20px;min-height:40px;border:1px solid var(--strong);border-radius:6px;color:var(--body);font-size:13px}
-.po-order-types button.active{background:var(--active);color:var(--on-active);border-color:var(--active)}
+.po-order-types button.active{background:var(--orange);color:var(--on-orange);border-color:var(--orange)}
 .po-order-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .po-order-fields>.form-field,.po-execution-settings>.form-field{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:12px}
 .po-sizing label{display:flex;justify-content:space-between;font-size:12px;color:var(--secondary);gap:12px}
@@ -129,7 +131,7 @@
 .po-market-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-bottom:1px solid var(--border);flex-shrink:0}
 .po-market-heading>div{display:flex;gap:14px;min-width:0}
 .po-market-heading [role=tab]{min-height:48px;padding:10px 0;border-radius:0;border-bottom:2px solid transparent;font-size:12px;color:var(--secondary);white-space:nowrap}
-.po-market-heading [role=tab].active{color:var(--text);border-bottom-color:var(--orange)}
+.po-market-heading [role=tab].active{color:var(--orange);border-bottom-color:var(--orange)}
 .po-market-heading>.icon-btn{width:30px;height:36px;flex-shrink:0}
 .po-market-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .trade-market-tape{display:flex;flex:1;flex-direction:column;min-height:0}
@@ -236,7 +238,7 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
 .trade-dock-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:0 12px;gap:12px;flex-shrink:0;min-height:48px}
 .trade-mode-tabs{display:flex;gap:20px;align-self:stretch}
 .trade-mode-tabs button{border-radius:0;border-bottom:2px solid transparent;color:var(--secondary);font-size:12px;padding:12px 0}
-.trade-mode-tabs button.active{border-bottom-color:var(--orange);color:var(--text);font-weight:500}
+.trade-mode-tabs button.active{border-bottom-color:var(--orange);color:var(--orange);font-weight:500}
 .trade-dock-actions{display:flex;gap:4px}
 .trade-dock-content{min-height:0;flex:1;overflow:hidden}
 #ft-dock .ft-dock>.ft-head{display:none}
@@ -383,7 +385,7 @@ body.ft-dock-open #ft-dock[data-mode]{display:flex;flex-direction:column}
 .po-funds{border-top:1px solid var(--border);padding-top:14px}
 #ft-dock .ft-dock .ft-identity{padding:0 0 14px;gap:10px;flex-wrap:nowrap}
 #ft-dock .ft-dock .ft-id{align-items:flex-start;gap:4px;min-width:0}
-#ft-dock .ft-dock .ft-id .sd-stock-link{text-align:left;align-self:flex-start;color:var(--orange);font-size:13px;line-height:20px}
+#ft-dock .ft-dock .ft-id .sd-stock-link{text-align:left;align-self:flex-start;color:var(--accent-text);font-size:13px;line-height:20px}
 #ft-dock .ft-dock .ft-id span{max-width:100%;font-size:11px;line-height:16px}
 #ft-dock .ft-dock .ft-identity .ft-px{width:auto;flex-shrink:0;margin-left:auto;font-size:18px}
 #ft-dock .ft-dock .ft-identity .ft-px span{font-size:11px;margin-top:3px}
@@ -457,7 +459,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock .po-stock-quote{gap:10px}
 .ft-quick-order{border:1px solid var(--border);border-radius:6px;padding:14px;flex-shrink:0;container:ft-quick-order / inline-size}
 .ft-trading-balance{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px}
-.order-size-slider{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}.order-size-slider input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--orange)}
+.order-size-slider{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}.order-size-slider .order-sizing-range{grid-column:1/-1}
 .ft-skip-confirm{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
 .ft-ladder .ft-done.above{color:#538eff}.ft-ladder .ft-done.below{color:#ed676a}.ft-ladder .ft-done{font-variant-numeric:tabular-nums}
 .ft-trading-balance{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
@@ -583,10 +585,10 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 #ft-dock .po-stock-quote{min-height:30px;margin-bottom:6px}
 #ft-dock .po-stock-price>strong{font-size:13px!important}
 :is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) .side-toggle button{height:26px;padding-block:4px}
-:is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Buy"],[data-side="Buy"]){--order-side-hover:var(--up)}
-:is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Sell"],[data-side="Sell"]){--order-side-hover:var(--down)}
+:is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Buy"],[data-side="Buy"]){--order-side-hover:var(--buy-action)}
+:is(.po-order-form,.wm-classic-canvas .ticket) :is([data-portfolio-side="Sell"],[data-side="Sell"]){--order-side-hover:var(--sell-action)}
 :is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button[aria-pressed="false"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--order-side-hover) 14%,var(--surface));color:var(--text)}
-:is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button[aria-pressed="true"]:is(:hover,:focus-visible){filter:brightness(1.1)}
+:is(.po-order-form,.wm-classic-canvas .ticket) .side-toggle button[aria-pressed="true"]:hover{background:var(--order-side-hover)}
 :is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) :is(select,.stepper,.stepper button,.stepper input){height:28px;min-height:0}
 :is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) select{padding-block:2px}
 :is(#ft-dock .po-order-form,.wm-widget-body .ticket-body) .qty-shortcuts button{min-height:24px;padding-block:2px}
@@ -683,7 +685,6 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .ma-order-layout .panel-header{min-height:48px;padding-inline:14px}
 .ma-order-layout .panel-header h2{font-size:14px;font-weight:600}
 .ma-order-center .ma-order-tabs{padding:8px 14px;border-bottom:1px solid var(--border)}
-.ma-order-center .ma-new-order{background:var(--active);color:var(--on-active);border-color:var(--active)}
 .ma-order-center .data :is(th,td){padding:6px 10px;white-space:nowrap}
 .ma-order-center .data thead{background:var(--subtle)}
 .ma-order-center .data .symbol-with-logo .hub-logo{width:24px;height:24px;flex-basis:24px}

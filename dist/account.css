@@ -2,7 +2,7 @@
 .account-dropdown{position:fixed;z-index:90;width:min(360px,calc(100vw - 24px));padding:6px;overflow-y:auto;overflow-x:hidden;background:var(--surface);border-color:var(--border);box-shadow:0 14px 48px #0003;overscroll-behavior:contain}
 .account-menu-item{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:11px 12px;border-radius:8px;text-align:left;font-weight:500;font-size:13px}
 .account-menu-item>span{flex:1}.account-menu-item>.lucide{color:var(--secondary)}
-.account-menu-item[aria-expanded=true]{color:var(--orange);background:var(--selection)}.account-menu-item[aria-expanded=true]>.lucide:last-child{transform:rotate(180deg)}
+.account-menu-item[aria-expanded=true]{color:var(--accent-text);background:var(--selection)}.account-menu-item[aria-expanded=true]>.lucide:last-child{transform:rotate(180deg)}
 .account-expanded{padding:12px 12px 16px;border-bottom:1px solid var(--border);margin-bottom:4px;overflow-wrap:anywhere}
 .account-expanded[hidden]{display:none}.account-expanded>.btn{margin-top:14px;width:100%}
 .account-expanded .modal-summary{padding:12px}.account-expanded .modal-details>div{gap:16px}.account-expanded .modal-details>div>span:last-child{text-align:right}

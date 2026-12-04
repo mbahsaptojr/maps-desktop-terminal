@@ -6,7 +6,7 @@
  const move=(parent,node)=>{if(node.parentElement===parent)return;if(parent.moveBefore&&node.isConnected)parent.moveBefore(node,null);else parent.appendChild(node)};
  function config(slot){
   const interval=({'1D':'D','1W':'W','1M':'M','3M':'D','1Y':'W'})[slot.dataset.frame]||'D';
-  return {autosize:true,symbol:'IDX:'+slot.dataset.code,interval,timezone:'Asia/Jakarta',theme:document.body.dataset.theme==='light'?'light':'dark',style:'1',locale:'en',allow_symbol_change:false,hide_side_toolbar:false,calendar:false,support_host:'https://www.tradingview.com'};
+  return {autosize:true,symbol:'IDX:'+slot.dataset.code,interval,timezone:'Asia/Jakarta',theme:document.body.dataset.theme==='light'?'light':'dark',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:false,hide_side_toolbar:false,calendar:false,support_host:'https://www.tradingview.com'};
  }
  function dispose(entry){clearTimeout(entry.timer);entry.observer?.disconnect();entry.host.remove()}
  function create(slot,options){

@@ -12,7 +12,7 @@
  const hsc=window.MAPSHSC;
  const hscCodes=new Set(hsc?.members.map(([code])=>code));
  let savedCode;try{savedCode=MAPSInstruments.normalizeCode(localStorage.getItem('maps-detail-stock'))}catch{}
- const ui={code:stocks.some(s=>s.code===savedCode)?savedCode:'BBCA',tab:'Chart',book:'Orderbook',frame:'1D',analysis:'Daily',period:'Latest',investor:'All Investor',market:'Regular',paused:false,side:'All',hidden:false,corporateType:'All',corporateSample:false};
+ const ui={code:stocks.some(s=>s.code===savedCode)?savedCode:'BBCA',tab:'Chart',book:'Orderbook',analysis:'Daily',period:'Latest',investor:'All Investor',market:'Regular',paused:false,side:'All',hidden:false,corporateType:'All',corporateSample:false};
  const reportView=MAPSFinancialStatements.createView();let frozenTape=[];
  let favoritePanelSlots=[];
  const by=code=>stocks.find(s=>s.code===MAPSInstruments.normalizeCode(code)),stockLink=code=>`<button class="sd-stock-link" data-detail-stock="${code}">${esc(code)}</button>`;
@@ -81,7 +81,7 @@
    case 'Analyst Recommendations':body=MAPSFundamentals.analystPanel(ui.code);break;
    case 'Chart':
     if(MAPSInstruments.get(ui.code)?.underlying)return MAPSInstruments.derivativeChart(ui.code);
-    return `<div class="wm-chart-toolbar"><span class="wm-tv-source">TradingView · IDX · EOD</span><div class="grow"></div>${['1D','1W','1M'].map(f=>`<button class="${ui.frame===f?'active':''}" data-sd-frame="${f}" aria-pressed="${ui.frame===f}">${f}</button>`).join('')}</div><div class="wm-tv-slot sd-chart" data-tv-chart="stock-detail" data-code="${ui.code}" data-frame="${ui.frame}"></div>`;
+    return `<div class="wm-tv-slot sd-chart" data-tv-chart="stock-detail" data-code="${ui.code}"></div>`;
    case 'Trade Book':body=MAPSWidgets.tradeBook(ui.code,tape());break;
    case 'Broker Summary':case 'Broker Flow':case 'Broker Distribution':case 'Inventory Analysis':case 'Insider':body=broker(active);break;
    case 'Order Queue':body=queue();break;
@@ -333,7 +333,6 @@
   }
   if(d.sdHistory){ui.history=d.sdHistory;H.rerender();return}
   if(d.sdScroll){b.closest('.sd-tabbar').querySelector('.sd-tabs').scrollBy({left:Number(d.sdScroll)*220,behavior:'smooth'});return}
-  if(d.sdFrame){ui.frame=d.sdFrame;H.rerender();return}
   if(d.sdFavoriteStock){selectFavoriteStock(b.closest('[data-sd-favorite]'),d.sdFavoriteStock);return}
   if(d.sdOrder){MAPSPortfolio.open(d.sdOrderCode||ui.code,d.sdOrder);if(d.sdPrice){const field=document.querySelector('#portfolio-price');if(field){field.value=d.sdPrice;field.dispatchEvent(new Event('input',{bubbles:true}))}}return}
   if(d.sdWatch!==undefined){MAPSWatchlists.promptAdd(ui.code);return}

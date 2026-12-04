@@ -6,7 +6,7 @@
   const scenarios = ['All Assets', 'Stocks Only', 'Bonds & Mutual Funds Only', 'Empty Portfolio'];
   const assetNames = { stocks: 'Stocks', etfs: 'ETF', bonds: 'Bonds', funds: 'Mutual Funds' };
   const tabs = ['All Assets', ...Object.values(assetNames)];
-  const colors = ['#f58220', '#4585c6', '#53a58c', '#9e82c8', '#c99a46', '#65a7bc'];
+  const colors = ['var(--orange)', 'var(--chart-navy)', 'var(--chart-cyan)', 'var(--cancel)', 'var(--chart-gray)', 'var(--chart-sky)'];
   // Fixed presentation fixtures. Bond prices are percentages of nominal; NAV is IDR/unit.
   const bonds = [
     { id: 'FR0100', name: 'Government Bond FR0100', issuer: 'Republic of Indonesia', nominal: 100000000, purchase: 98.75, price: 101.20, coupon: 6.625, maturity: '2034-02-15', coupons: [{ date: '2026-02-15', amount: 3312500 }, { date: '2026-08-15', amount: 3312500 }] },

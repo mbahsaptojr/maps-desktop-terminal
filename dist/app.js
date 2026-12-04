@@ -105,6 +105,7 @@ const indonesianUI = {
  "Workspace layout": "Tata letak ruang kerja",
  "Open a template or a saved workspace.": "Buka templat atau ruang kerja tersimpan.",
  "Browse workspaces": "Jelajahi ruang kerja",
+ "Workspaces": "Ruang kerja",
  "Price alerts": "Notifikasi harga",
  "Manage your saved stock alerts.": "Kelola notifikasi saham tersimpan.",
  "Manage alerts": "Kelola notifikasi",
@@ -674,21 +675,28 @@ function setTicketSizing(draft,basis,value){
  draft.sizingPercent=Math.min(100,Math.max(1,Number(value)));
  draft.lot=Math.min(100000,Math.floor(basis*draft.sizingPercent/100));
 }
+function orderSizingSlider(id,percent,marker,disabled=false){
+ return `<input id="${id}" class="order-sizing-range" type="range" min="1" max="100" step="1" value="${percent}" style="--sizing-progress:${(percent-1)/99}" aria-valuetext="${percent}%" ${marker} ${disabled?'disabled':''}>`;
+}
+function paintOrderSizingSlider(slider,percent){
+ slider.value=percent;
+ slider.style.setProperty('--sizing-progress',(percent-1)/99);
+ slider.setAttribute('aria-valuetext',percent+'%');
+}
 function ticketSizing(id,draft,basis){
- const percent=ticketSizingPercent(draft,basis),disabled=basis<1?'disabled':'';
+ const percent=ticketSizingPercent(draft,basis),disabled=basis<1;
  return `<div class="ticket-sizing">
   <div class="ticket-sizing-label"><label for="${id}">${draft.side==='Buy'?'Cash allocation':'Available lots'}</label><output for="${id}" data-sizing-output>${percent}%</output></div>
-  <input id="${id}" type="range" min="1" max="100" step="1" value="${percent}" data-sizing-range aria-valuetext="${percent}%" ${disabled}>
-  <div class="qty-shortcuts">${[25,50,75,100].map(n=>`<button type="button" data-percent="${n}" aria-pressed="${percent===n}" ${disabled}>${n===100?'Max':n+'%'}</button>`).join('')}</div>
+  ${orderSizingSlider(id,percent,'data-sizing-range',disabled)}
+  <div class="qty-shortcuts">${[25,50,75,100].map(n=>`<button type="button" data-percent="${n}" aria-pressed="${percent===n}" ${disabled?'disabled':''}>${n===100?'Max':n+'%'}</button>`).join('')}</div>
  </div>`;
 }
 function paintTicketSizing(root,draft,basis){
  const slider=root.querySelector('[data-sizing-range]');
  if(!slider)return;
  const percent=ticketSizingPercent(draft,basis);
- slider.value=percent;
+ paintOrderSizingSlider(slider,percent);
  slider.disabled=basis<1;
- slider.setAttribute('aria-valuetext',percent+'%');
  root.querySelector('[data-sizing-output]').textContent=percent+'%';
  root.querySelectorAll('[data-percent]').forEach(button=>{
   button.disabled=slider.disabled;
@@ -751,7 +759,7 @@ function positionsTable(compact=false,holdings=state.holdings,pickForOrder=false
  return `<table class="data holdings-table"><thead><tr><th>Stock</th><th>Last</th><th>Avg. price</th><th>Balance lot</th>${compact?'':'<th>Market value</th><th>Invested</th>'}<th>Unrealized P&L</th><th aria-label="Actions"></th></tr></thead><tbody>${holdings.map(h=>{
   const s=stock(h.code),invested=h.avg*h.lot*100,marketValue=s.price*h.lot*100;
   const pnl=marketValue-invested,returnPct=invested?pnl/invested*100:0;
-  return `<tr class="clickable" data-holding-row="${h.code}" ${pickForOrder?'data-dock-holding-row':''}><td><div class="stock-code has-logo-cell">${window.MAPSHub?MAPSHub.logo({code:h.code}):''}<span class="holding-identity"><span class="holding-symbol"><button class="sd-stock-link" data-action="${pickForOrder?'dock-holding-stock':'position-open'}" data-code="${h.code}">${h.code}</button>${pickForOrder?'':MAPSInstruments.tag(h.code)}${window.MAPSMarkets?.listNotationBadge(s)||''}</span><small title="${esc(s.name)}">${esc(s.name)}</small></span></div></td><td>${fmt(s.price)}</td><td>${fmt(h.avg)}</td><td>${fmt(h.lot,Number.isInteger(h.lot)?0:2)}</td>${compact?'':`<td>${money(marketValue)}</td><td>${money(invested)}</td>`}<td class="holding-pnl ${cls(pnl)}">${unrealizedPnl(pnl,returnPct)}</td><td class="holding-more">${ib('ellipsis-vertical','position-more','More actions for '+h.code,`data-code="${h.code}" aria-haspopup="menu"`)}</td></tr>`;
+  return `<tr class="clickable" data-holding-row="${h.code}" ${pickForOrder?'data-dock-holding-row':''}><td><div class="stock-code has-logo-cell">${window.MAPSHub?MAPSHub.logo({code:h.code}):''}<span class="holding-identity"><span class="holding-symbol"><button class="sd-stock-link" data-action="${pickForOrder?'dock-holding-stock':'position-open'}" data-code="${h.code}">${h.code}</button>${!pickForOrder&&MAPSInstruments.isEtf(h.code)?MAPSInstruments.tag(h.code):''}${window.MAPSMarkets?.listNotationBadge(s)||''}</span><small title="${esc(s.name)}">${esc(s.name)}</small></span></div></td><td>${fmt(s.price)}</td><td>${fmt(h.avg)}</td><td>${fmt(h.lot,Number.isInteger(h.lot)?0:2)}</td>${compact?'':`<td>${money(marketValue)}</td><td>${money(invested)}</td>`}<td class="holding-pnl ${cls(pnl)}">${unrealizedPnl(pnl,returnPct)}</td><td class="holding-more">${ib('ellipsis-vertical','position-more','More actions for '+h.code,`data-code="${h.code}" aria-haspopup="menu"`)}</td></tr>`;
  }).join('')}</tbody></table>`;
 }
 function conditionalTable(){return `<table class="data"><thead><tr><th>Code</th><th>Buy / Sell</th><th>Trigger price</th><th>Lot</th><th>Status</th><th>Control</th></tr></thead><tbody>${state.conditional.map(r=>`<tr><td class="symbol-cell">${r.code}</td><td class="${r.side==='Buy'?'up':'down'}">${r.side}</td><td>${r.direction==='above'?'≥':'≤'} ${fmt(r.trigger)}</td><td>${r.lot}</td><td>${status(r.status)}</td><td><button class="row-action" data-rule-toggle="${r.id}">${r.status==='Active'?'Pause':'Run'}</button> <button class="row-action" data-rule-edit="${r.id}">Edit</button></td></tr>`).join('')}</tbody></table>`}
@@ -887,7 +895,7 @@ function positionDetail(code){
   ['Portfolio allocation',fmt(equity?value/equity*100:0,2)+'%'],
   ...(canExercise?MAPSInstruments.positionFields(product):[])
  ];
- portfolioDrawer('Portfolio Detail',`<div class="holding-detail-quote"><div>${MAPSHub.logo(s)}<span><strong>${s.code}</strong><small>${esc(s.name)}</small></span>${MAPSInstruments.tag(code)}</div><span><strong>${fmt(s.price)}</strong><small class="${cls(pct(s))}">${signed(pct(s))}</small></span></div><div class="modal-details">${fields.map(([label,value])=>detailLine(label,value)).join('')}</div><div class="holding-detail-actions">${canExercise?'':btn('Stop Loss / Take Profit','position-rule','',`data-code="${code}"`)}${btn('Transaction history','position-history','',`data-code="${code}"`)}${canExercise?MAPSInstruments.button('Exercise history','exercise-history',code):''}</div>`,btn('Buy','position-trade','buy',`data-code="${code}" data-trade-side="Buy"`)+(canExercise?MAPSInstruments.button('Exercise','exercise',code,'primary',available(code)<=0):'')+btn('Sell','position-trade','sell',`data-code="${code}" data-trade-side="Sell"`));
+ portfolioDrawer('Portfolio Detail',`<div class="holding-detail-quote"><div>${MAPSHub.logo(s)}<span><strong>${s.code}</strong><small>${esc(s.name)}</small></span>${MAPSInstruments.isEtf(code)?MAPSInstruments.tag(code):''}</div><span><strong>${fmt(s.price)}</strong><small class="${cls(pct(s))}">${signed(pct(s))}</small></span></div><div class="modal-details">${fields.map(([label,value])=>detailLine(label,value)).join('')}</div><div class="holding-detail-actions">${canExercise?'':btn('Stop Loss / Take Profit','position-rule','',`data-code="${code}"`)}${btn('Transaction history','position-history','',`data-code="${code}"`)}${canExercise?MAPSInstruments.button('Exercise history','exercise-history',code):''}</div>`,btn('Buy','position-trade','buy',`data-code="${code}" data-trade-side="Buy"`)+(canExercise?MAPSInstruments.button('Exercise','exercise',code,'primary',available(code)<=0):'')+btn('Sell','position-trade','sell',`data-code="${code}" data-trade-side="Sell"`));
 }
 const holdingMenu=[
  ['Add to Watchlist','star','watch'],['Set Price Alert','bell','alert'],

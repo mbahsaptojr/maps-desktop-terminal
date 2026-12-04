@@ -9,7 +9,7 @@
 .learning-home .learning-heading{flex-direction:column;text-align:center}.learning-home .learning-heading>div{width:100%}.learning-home .learning-heading h1{justify-content:center}.learning-home .learning-heading>button{align-self:flex-end}
 .learning-heading h1{display:flex;align-items:center;gap:12px;margin-bottom:8px}.learning-heading p{margin:0;line-height:1.6}
 .learning-breadcrumb{display:flex;gap:8px;align-items:center;margin:20px 0;color:var(--secondary);font-size:13px}
-.learning-breadcrumb button{color:var(--orange);background:none;border:0;padding:0;cursor:pointer}
+.learning-breadcrumb button{color:var(--accent-text);background:none;border:0;padding:0;cursor:pointer}
 .learning-search{display:flex;gap:12px;align-items:center;width:min(760px,100%);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0 14px;margin:0 auto 28px}
 .learning-search input{width:100%;height:46px;background:transparent;border:0;min-width:0;color:var(--text);outline-offset:3px}
 .learning-content h2{font-size:20px;margin:0 0 16px}.learning-content h3{font-size:17px;line-height:1.4;margin:10px 0 8px}
@@ -35,7 +35,7 @@
 .learning-reference-select select{display:block;width:100%;margin-top:8px}
 #learning-tour{position:relative;z-index:10000;pointer-events:none}
 .learning-dimmer{position:fixed;inset:0;pointer-events:none}.learning-dimmer.no-target{background:rgba(15,23,42,.4)}
-.learning-spotlight{position:fixed;border:2px solid #f58220;border-radius:8px;box-shadow:0 0 0 9999px rgba(15,23,42,.4);pointer-events:none;box-sizing:border-box}
+.learning-spotlight{position:fixed;border:2px solid var(--orange);border-radius:8px;box-shadow:0 0 0 9999px rgba(15,23,42,.4);pointer-events:none;box-sizing:border-box}
 .learning-tooltip{position:fixed;width:350px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;box-sizing:border-box;pointer-events:auto;box-shadow:0 14px 48px #0004;color:var(--text);background:var(--surface);border:1px solid var(--border);outline-offset:3px}
 .learning-tooltip h2{font-size:18px;line-height:1.4;margin:14px 0 10px}.learning-tooltip p{font-size:13px;line-height:1.6;margin:0 0 14px}
 .learning-step-meta{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--secondary)}.learning-step-meta span:first-child{max-width:80%}

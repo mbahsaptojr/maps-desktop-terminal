@@ -237,14 +237,17 @@
   new MutationObserver(() => requestAnimationFrame(() => fillCharts())).observe(document.getElementById('app'), { childList: true, subtree: true });
   new ResizeObserver(() => fillCharts()).observe(document.documentElement);
   window.addEventListener('resize', () => requestAnimationFrame(() => fillCharts()));
-  const PALETTE = ['#f58220', '#4789e5', '#2fb380', '#c86bfa', '#e0b341', '#e05c60', '#3cc6d6', '#9aa5b1'];
+  const PALETTE = ['var(--orange)', 'var(--chart-blue)', 'var(--chart-gray)', 'var(--chart-navy)', 'var(--chart-cyan)', 'var(--chart-sky)', 'var(--chart-silver)', 'var(--cancel)'];
 
   // ---------- small UI helpers ----------
   const seg = (name, options, active, extra = '') => `<div class="hub-seg" role="group" ${extra}>${options.map(o => `<button data-hub-set="${name}" data-value="${esc(o)}" aria-pressed="${o === active}" class="${o === active ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>`;
   const select = (name, options, active, label, optionLabel = value => value) => `<label class="hub-select"><span class="sr-only">${esc(label || name)}</span><select data-hub-select="${name}" aria-label="${esc(label || name)}">${options.map(o => `<option value="${esc(o)}" ${o === active ? 'selected' : ''}>${esc(optionLabel(o))}</option>`).join('')}</select></label>`;
   const logo = s => { const img = window.MAPSLogos?.img(MAPSInstruments.get(s.code)?.underlying||s.underlying||s.code) || ''; return `<span class="hub-logo${img ? ' has-logo' : ''}" aria-hidden="true" style="--hue:${hash(s.code) % 360}">${esc(s.code.slice(0, 2))}${img}</span>`; };
   const symbolCell = (s, extra = '', badge = '') => `<button class="hub-symbol" data-hub-stock="${s.code}" title="Open ${s.code} details">${logo(s)}<span>${badge?`<span class="hub-stock-name"><strong>${s.code}</strong>${badge}</span>`:`<strong>${s.code}</strong>`}${extra}</span></button>`;
-  const changeCell = s => `<span class="${tone(pct(s))}">${fmt(s.price)} <small>${signedPct(pct(s))}</small></span>`;
+  const changeCell = s => {
+    const change = pct(s), direction = tone(change);
+    return `<span class="${direction}">${fmt(s.price)} <small class="${direction}">${signedPct(change)}</small></span>`;
+  };
   const demoTag = (text = 'DEMO DATA') => `<span class="tag demo">${text}</span>`;
   const empty = (title, text = '', iconName = 'inbox') => `<div class="hub-empty">${icon(iconName)}<strong>${esc(title)}</strong>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
 

@@ -3,9 +3,11 @@
   "phase": "Editable layout and widget prototype; Figma application screens deferred",
   "designAuthority": {
     "fileKey": "QFmBdNigHPaaGdey0gbJ3L",
-    "pageId": "2:16797",
-    "pageName": "HQ Design System",
-    "renameOnly": true
+    "pageId": "396:5091",
+    "pageName": "MASID Design System",
+    "colorNodeId": "396:11405",
+    "basicButtonNodeId": "396:9084",
+    "tabNodeId": "396:9649"
   },
   "typography": "Spoqa Han Sans Neo: Regular 400, Medium 500, Bold 700",
   "icons": "Lucide 0.468.0, bundled locally",
@@ -16,7 +18,13 @@
     "cardRadius": 12,
     "stockUp": "#E05C60",
     "stockDown": "#4789E5",
-    "brandOrange": "#F58220"
+    "brandOrange": "#F58220",
+    "brandNavy": "#043B72",
+    "orderBuy": "#176840",
+    "orderSell": "#CB3A31",
+    "stockUpLight": "#CB3A31",
+    "stockDownLight": "#2D63B5",
+    "stockDirection": "MAPS desktop uses red for gains and blue for losses in light and dark themes."
   },
   "brandAsset": "Original MAPS raster wordmark; neutral background keyed out at render time using an SVG alpha filter. Generated alternative was not used.",
   "screens": [
@@ -150,7 +158,7 @@
     "normalizedContract": "tools/yahoo-snapshot.schema.json",
     "importTool": "tools/import-yahoo-snapshot.cjs; supports validation-only --dry-run",
     "coverage": "All 40 symbols required, no mixed sourced/demo quotes",
-    "missingFields": "Displayed as \u2014. No price\u00d7volume substitution for actual turnover.",
+    "missingFields": "Displayed as —. No price×volume substitution for actual turnover.",
     "provenance": "Per-symbol sourceUrl and market asOf; top-level retrievedAt and fetchedVia",
     "limitations": "Charts, orderbook, running trades and accounts remain simulated even when quotes are imported",
     "reasonPending": "Firecrawl not installed/connected; search and scrape returned Unknown tool. User chose to continue integration preparation."

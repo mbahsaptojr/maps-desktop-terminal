@@ -143,7 +143,7 @@ Built from the Stockbit desktop mapping documents in `docs/references/`. Every v
 - `dist/data/fundamentals/`: normalized company source data and provenance manifest.
 - `dist/discovery-data.js`: category and pattern data transcribed from the supplied reference.
 - `dist/discovery.js`: EZ Finder, Candle and Graphic workflows.
-- `dist/styles.css`: HQ Design System styling, Spoqa typography and responsive layout.
+- `dist/styles.css`: MASID Design System tokens, shared controls, Spoqa typography and responsive layout.
 - `dist/market-data.js`: quote validation and activation.
 - `dist/hub-core.js`: shared demo-data cube, SVG charts, view state and the shared stock action menu.
 - `dist/markets.js`, `dist/broker-analysis.js`: Markets dashboard and Broker Analysis (also registered as widgets).
@@ -198,7 +198,7 @@ Import this repository as a Vercel project. Use Framework Preset **Other**, repo
 
 ## Design and data boundaries
 
-Use the project's HQ Design System, Spoqa Han Sans Neo and Lucide. Preserve the original MAPS artwork. Stock gains are red and losses are blue. Buttons use 8px radius; cards use 12px.
+Use the [MASID Design System page](https://www.figma.com/design/QFmBdNigHPaaGdey0gbJ3L/MAPS-Studio?node-id=396-5091) for MAPS Desktop. Primary actions use orange `#F58220` and secondary actions use navy `#043B72`. Use Spoqa Han Sans Neo, the bundled Lucide icons and the original MAPS artwork. Buttons use an 8px radius and cards use a 12px radius. MAPS Desktop uses red for stock gains and blue for losses in both themes.
 
 The bundled Yahoo Finance quotes were retrieved through Firecrawl on 12 November 2026. Market timestamps are from 11 November 2026, with a reported source delay of 10 minutes. This is a dated snapshot, not a live feed. Unavailable fields display an em dash. Charts, orderbook depth, transaction tape, account data and order execution remain simulated. No real orders or financial account connection are implemented.
 
