@@ -1,8 +1,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../dist'),envFile=path.resolve(__dirname,'../.env.local');
 if(fs.existsSync(envFile))process.loadEnvFile(envFile);
-const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.ttf':'font/ttf'};
+const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.ttf':'font/ttf','.pdf':'application/pdf'};
 const policy=require('../server/prototype-auth.cjs');
+require('./changelog.cjs').writeChangelog();
 http.createServer(async(req,res)=>{
  try{
   const {authPolicy,privateHeaders}=policy;

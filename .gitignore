@@ -6,3 +6,4 @@ node_modules/
 *.log
 *.tar.gz
 test-results/
+dist/changelog-data.js

@@ -301,6 +301,7 @@ function bindWorkspaceTabArrows(scroller){
  sync();
 }
 function render(){
+ window.MAPSResearch?.clearRoute();
  const previous=document.getElementById('workspace'),canvas=previous?.querySelector('[data-workspace-id]');
  const tabScroll=previous?.querySelector('.wm-tab-scroll');
  const selectedTab=tabScroll?.querySelector('[aria-selected="true"]')?.dataset.wmOpen;
@@ -801,7 +802,7 @@ function activity(limit=Infinity){return `<section class="panel"><div class="pan
 
 function screener(){return window.MAPSDiscovery?MAPSDiscovery.screen():''}
 function newsList(code=state.stock){return [`${code}: a closer look at earnings quality and growth`,`Understanding ${stock(code).sector.toLowerCase()} sector valuations`,`What to watch in the next quarterly results`]}
-function research(){return window.MAPSWidgets?.guideTabs()||''}
+function research(){return window.MAPSResearch?.page()||window.MAPSWidgets?.guideTabs()||''}
 function settings(){return window.MAPSSettings?.page()||''}
 function updateTicket(){const price=ticketOrderPrice(state.stock,state),v=price*state.lot*100;const a=document.querySelector('#ticket-value'),b=document.querySelector('#ticket-fee'),c=document.querySelector('#ticket-total');if(a)a.textContent=money(v);if(b)b.textContent=money(v*MAPSDemoTrading.fee(state.side));if(c)c.textContent=money(MAPSDemoTrading.orderTotal(v,state.side));const form=document.querySelector('#order-form');if(form)paintTicketSizing(form,state,ticketSizingBasis(state.stock,state,price));paintEstimatedSellProfit(document.querySelector('#ticket-profit'),estimatedSellProfit(state.stock,price,state.lot))}
 function validateOrder(o,editingId){return MAPSDemoTrading.validate(state,stocks,o,editingId)}
@@ -926,7 +927,7 @@ document.addEventListener('click',e=>{
  if(e.target.classList.contains('ma-drawer-backdrop')){closeModal();return}
  const el=e.target.closest('button,[data-position]');if(!el)return;
  if(el.dataset.action){e.preventDefault();actions[el.dataset.action]?.(el);return}
- if(el.dataset.page){if(el.dataset.page==='settings'&&window.MAPSSettings){MAPSSettings.open();return}if(el.dataset.page==='watchlist'&&window.MAPSStockDetail){MAPSStockDetail.open();return}state.page=el.dataset.page;state.selected.clear();render();return}
+ if(el.dataset.page){if(el.dataset.page==='settings'&&window.MAPSSettings){MAPSSettings.open();return}if(el.dataset.page==='watchlist'&&window.MAPSStockDetail){MAPSStockDetail.open();return}if(el.dataset.page==='research'&&window.MAPSResearch){MAPSResearch.open();return}state.page=el.dataset.page;state.selected.clear();render();return}
  if(el.dataset.stock){window.MAPSStockDetail?MAPSStockDetail.open(el.dataset.stock):selectStock(el.dataset.stock);return}
  if(el.dataset.openStock){window.MAPSStockDetail?MAPSStockDetail.open(el.dataset.openStock):selectStock(el.dataset.openStock,true);return}
  if(el.dataset.quoteTab){state.quoteTab=el.dataset.quoteTab;render();return}

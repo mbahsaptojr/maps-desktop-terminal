@@ -78,7 +78,7 @@
   let body='';
   switch(active||ui.tab){
    case 'Key Stats':body=MAPSFundamentals.detail(ui.code,'Key Stats');break;
-   case 'Analyst Recommendations':body=MAPSFundamentals.analystPanel(ui.code);break;
+   case 'Analyst Recommendations':body=window.MAPSResearch?.stockResearch(ui.code)||MAPSFundamentals.analystPanel(ui.code);break;
    case 'Chart':
     if(MAPSInstruments.get(ui.code)?.underlying)return MAPSInstruments.derivativeChart(ui.code);
     return `<div class="wm-tv-slot sd-chart" data-tv-chart="stock-detail" data-code="${ui.code}"></div>`;

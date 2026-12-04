@@ -9,4 +9,7 @@ if(/demoAccount|data-login-fill|data-demo-login[ >]/.test(client)||(process.env.
 const html=fs.readFileSync('dist/login.html','utf8');
 if(/src="(?:app|market-universe|fundamentals|widgets)\.js/.test(html))throw Error('Public login must not load private application scripts');
 for(const match of html.matchAll(/(?:src|href)="\/(?!api\/)([^"#]+)"/g))if(!fs.existsSync(path.join('dist',match[1])))throw Error('Missing login asset: '+match[1]);
-import('../proxy.js').then(()=>console.log('Built static application and validated the server authentication entrypoint.')).catch(error=>{console.error(error.message);process.exitCode=1});
+import('../proxy.js').then(()=>{
+ require('./changelog.cjs').writeChangelog();
+ console.log('Built static application and validated the server authentication entrypoint.');
+}).catch(error=>{console.error(error.message);process.exitCode=1});

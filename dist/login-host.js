@@ -11,4 +11,4 @@ function toast(message){const el=document.getElementById('toast');el.textContent
 function render(){}
 window.MAPSTradingView={afterRender(){}};
 window.MAPSGuide={snapshot(){},open(){location.replace('/#learning')},restoreView(){location.replace('/#learning')}};
-window.MAPSStockDetail={open(){let target=location.hash&&location.hash!=='#login'?'/'+location.search+location.hash:history.state?.mapsLoginReturn||'/';const url=new URL(target,location.origin);if(url.origin!==location.origin||url.hash==='#login')target='/';history.replaceState(null,'',target);location.reload()}};
+window.MAPSStockDetail={open(){let target=location.hash&&location.hash!=='#login'?'/'+location.search+location.hash:history.state?.mapsLoginReturn||(location.pathname==='/changelog.html'?'/changelog.html':'/');const url=new URL(target,location.origin);if(url.origin!==location.origin||url.hash==='#login')target='/';history.replaceState(null,'',target);location.reload()}};

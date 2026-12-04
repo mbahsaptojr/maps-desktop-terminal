@@ -14,6 +14,8 @@ npm start
 
 Open http://127.0.0.1:4173. Sign in with the assigned User ID and password. The QR image cannot sign in and credentials are not displayed on the login screen.
 
+The account menu shows the app version and the date and time of the latest `main` update included in the checkout, in WIB. The version uses `0.xxx`, with one count per changelog entry and at least three digits. The version link opens a new tab with the history of changes integrated through that revision. The build and local startup use the available Git history and the bundled changelog baseline. Use a full checkout to include changes outside the baseline.
+
 Run `npm test` for unit checks or `npm run test:user-id-login` for the protected browser flow. Browser checks use installed Google Chrome and authenticate against the local server using the private environment configuration. Do not serve `dist` with a generic static server: it does not enforce the authentication gate.
 
 ## Interactive presentation flows
