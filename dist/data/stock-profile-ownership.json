@@ -1,0 +1,487 @@
+{
+  "BBCA": {
+    "source": "https://finance.yahoo.com/quote/BBCA.JK/holders/",
+    "holders": [
+      {
+        "name": "Gamma Investing LLC",
+        "shares": "11.52K",
+        "date": "2025-03-31",
+        "percent": 0
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "722.78M",
+        "date": "2026-07-31",
+        "percent": 0.59
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "688.91M",
+        "date": "2026-07-31",
+        "percent": 0.56
+      },
+      {
+        "name": "Fidelity Advisor Series VIII-Fidelity Advisor Focused Emerging Markets",
+        "shares": "641.45M",
+        "date": "2026-09-30",
+        "percent": 0.53
+      },
+      {
+        "name": "Fidelity Rutland Square TRT II-Strategic Advisers Fidelity Emerging Ma",
+        "shares": "633.63M",
+        "date": "2026-09-30",
+        "percent": 0.52
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "553.52M",
+        "date": "2026-09-30",
+        "percent": 0.45
+      },
+      {
+        "name": "VANGUARD WORLD FUND-Vanguard International Growth Fund",
+        "shares": "410.52M",
+        "date": "2026-08-31",
+        "percent": 0.34
+      },
+      {
+        "name": "Fidelity Investment TRT-Fidelity Series Emerging Markets Opportunities",
+        "shares": "388.19M",
+        "date": "2026-09-30",
+        "percent": 0.32
+      },
+      {
+        "name": "TR PRICE-Price (T.Rowe) International Growth Equity Trust",
+        "shares": "347.24M",
+        "date": "2026-09-30",
+        "percent": 0.28
+      },
+      {
+        "name": "iShares Trust-iShares MSCI Indonesia ETF",
+        "shares": "270.26M",
+        "date": "2026-09-30",
+        "percent": 0.22
+      },
+      {
+        "name": "EuroPacific Growth Fund-EUPAC Fund",
+        "shares": "247.85M",
+        "date": "2026-09-30",
+        "percent": 0.2
+      }
+    ]
+  },
+  "TLKM": {
+    "source": "https://finance.yahoo.com/quote/TLKM.JK/holders/",
+    "holders": [
+      {
+        "name": "Pacer Advisors, Inc.",
+        "shares": "27.85M",
+        "date": "2026-06-30",
+        "percent": 0.03
+      },
+      {
+        "name": "New World Fund Inc",
+        "shares": "676.74M",
+        "date": "2026-09-30",
+        "percent": 0.68
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "645.2M",
+        "date": "2026-07-31",
+        "percent": 0.65
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "610.64M",
+        "date": "2026-07-31",
+        "percent": 0.62
+      },
+      {
+        "name": "THORNBURG INVESTMENT TRUST-Thornburg Investment Income Builder Fund",
+        "shares": "542.38M",
+        "date": "2026-09-30",
+        "percent": 0.55
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "514.99M",
+        "date": "2026-09-30",
+        "percent": 0.52
+      },
+      {
+        "name": "T. ROWE PRICE Intl Fd.S, INC.-T. Rowe Price Intl Stock Fd.",
+        "shares": "398.05M",
+        "date": "2026-07-31",
+        "percent": 0.4
+      },
+      {
+        "name": "Fidelity Rutland Square TRT II-Strategic Advisers Fidelity Emerging Ma",
+        "shares": "292.88M",
+        "date": "2026-09-30",
+        "percent": 0.3
+      },
+      {
+        "name": "HARDING LOEVNER Fd.S INC-Harding Loevner Intl Eqy. PORT.",
+        "shares": "247.74M",
+        "date": "2026-07-31",
+        "percent": 0.25
+      },
+      {
+        "name": "Fidelity Investment Trust-Fidelity Series Emerging Markets Fund",
+        "shares": "248.13M",
+        "date": "2026-09-30",
+        "percent": 0.25
+      },
+      {
+        "name": "AIM Investment Fd.s -Invesco Developing Markets Fd.",
+        "shares": "228.58M",
+        "date": "2026-07-31",
+        "percent": 0.23
+      }
+    ]
+  },
+  "BBRI": {
+    "source": "https://finance.yahoo.com/quote/BBRI.JK/holders/",
+    "holders": [
+      {
+        "name": "Boston Common Asset Management, LLC",
+        "shares": "25.61K",
+        "date": "2026-09-30",
+        "percent": 0
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "976.73M",
+        "date": "2026-07-31",
+        "percent": 0.65
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "930.76M",
+        "date": "2026-07-31",
+        "percent": 0.62
+      },
+      {
+        "name": "AIM Investment Fd.s -Invesco Developing Markets Fd.",
+        "shares": "803.11M",
+        "date": "2026-07-31",
+        "percent": 0.54
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "670.26M",
+        "date": "2026-09-30",
+        "percent": 0.45
+      },
+      {
+        "name": "TR PRICE-Price (T.Rowe) Emerging Markets Discovery Stock Trust",
+        "shares": "455.54M",
+        "date": "2026-09-30",
+        "percent": 0.3
+      },
+      {
+        "name": "iShares Trust-iShares MSCI Indonesia ETF",
+        "shares": "320.21M",
+        "date": "2026-09-30",
+        "percent": 0.21
+      },
+      {
+        "name": "Advisors Series Trust-Pzena Emerging Markets Value Fund",
+        "shares": "305.33M",
+        "date": "2026-10-31",
+        "percent": 0.2
+      },
+      {
+        "name": "Baillie Gifford Funds-Baillie Gifford Emerging Markets Equities Fund",
+        "shares": "250.68M",
+        "date": "2026-09-30",
+        "percent": 0.17
+      },
+      {
+        "name": "VANGUARD TRUSTEES' EQUITY FUND-Vanguard International Value Fund",
+        "shares": "246.39M",
+        "date": "2026-07-31",
+        "percent": 0.16
+      },
+      {
+        "name": "T. ROWE PRICE Intl Fd.S, INC.-T. Rowe Price Emerging Markets Discovery",
+        "shares": "244.7M",
+        "date": "2026-07-31",
+        "percent": 0.16
+      }
+    ]
+  },
+  "BMRI": {
+    "source": "https://finance.yahoo.com/quote/BMRI.JK/holders/",
+    "holders": [
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "631.27M",
+        "date": "2026-07-31",
+        "percent": 0.68
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "598.65M",
+        "date": "2026-07-31",
+        "percent": 0.65
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "413.42M",
+        "date": "2026-09-30",
+        "percent": 0.45
+      },
+      {
+        "name": "LAZARD FUNDS INC-Lazard Emerging Markets Equity Portfolio",
+        "shares": "385.24M",
+        "date": "2026-09-30",
+        "percent": 0.42
+      },
+      {
+        "name": "CAUSEWAY CAPITAL MANAGEMENT TRUST-CAUSEWAY INTERNATIONAL VALUE FUND",
+        "shares": "330.19M",
+        "date": "2026-09-30",
+        "percent": 0.36
+      },
+      {
+        "name": "MFS SERIES TRUST X-MFS Emerging Markets Equity Fund",
+        "shares": "256.38M",
+        "date": "2026-08-31",
+        "percent": 0.28
+      },
+      {
+        "name": "VANGUARD TRUSTEES' EQUITY FUND-Vanguard International Value Fund",
+        "shares": "230.51M",
+        "date": "2026-07-31",
+        "percent": 0.25
+      },
+      {
+        "name": "iShares Trust-iShares MSCI Indonesia ETF",
+        "shares": "193.32M",
+        "date": "2026-09-30",
+        "percent": 0.21
+      },
+      {
+        "name": "Intl Growth & Income Fd.-Intl Growth and Income Fd.",
+        "shares": "152.46M",
+        "date": "2026-09-30",
+        "percent": 0.17
+      },
+      {
+        "name": "HSBC ETFS-HSBC MSCI Indonesia UCITS ETF",
+        "shares": "157.42M",
+        "date": "2026-10-31",
+        "percent": 0.17
+      }
+    ]
+  },
+  "ASII": {
+    "source": "https://finance.yahoo.com/quote/ASII.JK/holders/",
+    "holders": [
+      {
+        "name": "Pacer Advisors, Inc.",
+        "shares": "15.13M",
+        "date": "2026-06-30",
+        "percent": 0.04
+      },
+      {
+        "name": "LAZARD FUNDS INC-Lazard Emerging Markets Equity Portfolio",
+        "shares": "277.18M",
+        "date": "2026-09-30",
+        "percent": 0.68
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "249.09M",
+        "date": "2026-07-31",
+        "percent": 0.62
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "234.71M",
+        "date": "2026-07-31",
+        "percent": 0.58
+      },
+      {
+        "name": "First Eagle Funds-First Eagle Overseas Fund",
+        "shares": "230.5M",
+        "date": "2026-07-31",
+        "percent": 0.57
+      },
+      {
+        "name": "AIM Investment Fd.s -Invesco Developing Markets Fd.",
+        "shares": "192.46M",
+        "date": "2026-07-31",
+        "percent": 0.48
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "192.44M",
+        "date": "2026-09-30",
+        "percent": 0.48
+      },
+      {
+        "name": "Fidelity Salem Street TRT-Fidelity SAI Emerging Markets Value Index Fd",
+        "shares": "94.39M",
+        "date": "2026-09-30",
+        "percent": 0.23
+      },
+      {
+        "name": "Dimensional Emerging Markets Value Fund",
+        "shares": "78.8M",
+        "date": "2026-07-31",
+        "percent": 0.19
+      },
+      {
+        "name": "MFS SERIES TRUST IV-MFS Blended Research International Equity Fund",
+        "shares": "77.8M",
+        "date": "2026-08-31",
+        "percent": 0.19
+      },
+      {
+        "name": "HSBC ETFS-HSBC MSCI Indonesia UCITS ETF",
+        "shares": "68.28M",
+        "date": "2026-10-31",
+        "percent": 0.17
+      }
+    ]
+  },
+  "BBNI": {
+    "source": "https://finance.yahoo.com/quote/BBNI.JK/holders/",
+    "holders": [
+      {
+        "name": "HARTFORD MUTUAL FUNDS INC/CT-The Hartford International Value Fund",
+        "shares": "278.26M",
+        "date": "2026-07-31",
+        "percent": 0.75
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "175.72M",
+        "date": "2026-07-31",
+        "percent": 0.48
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "171.3M",
+        "date": "2026-07-31",
+        "percent": 0.46
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "149.79M",
+        "date": "2026-09-30",
+        "percent": 0.41
+      },
+      {
+        "name": "NORTHWESTERN MUTUAL SERIES FUND INC-Emerging Markets Equity Portfolio",
+        "shares": "113.37M",
+        "date": "2026-09-30",
+        "percent": 0.31
+      },
+      {
+        "name": "iShares Trust-iShares MSCI Indonesia ETF",
+        "shares": "82.56M",
+        "date": "2026-09-30",
+        "percent": 0.22
+      },
+      {
+        "name": "abrdn Funds-abrdn Emerging Markets Fund",
+        "shares": "66.29M",
+        "date": "2026-07-31",
+        "percent": 0.18
+      },
+      {
+        "name": "HSBC ETFS-HSBC MSCI Indonesia UCITS ETF",
+        "shares": "55.04M",
+        "date": "2026-10-31",
+        "percent": 0.15
+      },
+      {
+        "name": "FlexShares Trust-FlexShares International Quality Dividend Index Fund",
+        "shares": "43.65M",
+        "date": "2026-10-31",
+        "percent": 0.12
+      },
+      {
+        "name": "Victory Portfolios II-Victory Market Neutral Income Fund",
+        "shares": "43.53M",
+        "date": "2026-09-30",
+        "percent": 0.12
+      }
+    ]
+  },
+  "ADRO": {
+    "source": "https://finance.yahoo.com/quote/ADRO.JK/holders/",
+    "holders": [
+      {
+        "name": "Pacer Advisors, Inc.",
+        "shares": "7.79M",
+        "date": "2023-06-30",
+        "percent": 0.02
+      },
+      {
+        "name": "LAZARD FUNDS INC-Lazard Emerging Markets Equity Portfolio",
+        "shares": "302.33M",
+        "date": "2026-09-30",
+        "percent": 1.05
+      },
+      {
+        "name": "iShares, Inc.-iShares Emerging Markets Dividend ETF",
+        "shares": "102.46M",
+        "date": "2026-09-30",
+        "percent": 0.36
+      },
+      {
+        "name": "VANGUARD STAR FUNDS-Vanguard Total International Stock Index Fund",
+        "shares": "93.18M",
+        "date": "2026-07-31",
+        "percent": 0.32
+      },
+      {
+        "name": "GLOBAL X FUNDS-Global X SuperDividend ETF",
+        "shares": "93.03M",
+        "date": "2026-09-30",
+        "percent": 0.32
+      },
+      {
+        "name": "iShares, Inc.-iShares Core MSCI Emerging Markets ETF",
+        "shares": "91.76M",
+        "date": "2026-09-30",
+        "percent": 0.32
+      },
+      {
+        "name": "VANGUARD Intl Eqy. INDEX Fd.S-Vanguard Emerging Markets Stock Index Fd",
+        "shares": "90.72M",
+        "date": "2026-07-31",
+        "percent": 0.31
+      },
+      {
+        "name": "SCHWAB STRATEGIC TRUST-Schwab Fundamental Emerging Markets Equity ETF",
+        "shares": "78.09M",
+        "date": "2026-08-31",
+        "percent": 0.27
+      },
+      {
+        "name": "PIMCO Equity Series-PIMCO RAE Emerging Markets Fund",
+        "shares": "76.28M",
+        "date": "2026-09-30",
+        "percent": 0.26
+      },
+      {
+        "name": "DFA INVESTMENT DIMENSIONS GROUP INC-Emerging Markets Core Eqy. 2 PORT.",
+        "shares": "67.94M",
+        "date": "2026-07-31",
+        "percent": 0.24
+      },
+      {
+        "name": "American Century ETF Trust-Avantis Emerging Markets Equity ETF",
+        "shares": "61.78M",
+        "date": "2026-09-30",
+        "percent": 0.21
+      }
+    ]
+  }
+}

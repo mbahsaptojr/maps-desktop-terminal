@@ -1,14 +1,14 @@
 'use strict';
 (() => {
  const marketTabs=['Orderbook','Running Trade'];
- const H=MAPSHub, tabs=['Chart','Trade Book','Broker Summary','Technical','Fundamental','Corporate Action','Analyst Recommendations','News','Historical Price','Profile'];
+ const H=MAPSHub, tabs=['Chart','Trade Book','Broker Summary','Technical','Fundamental','Comparison','Corporate Action','Analyst Recommendations','Insider','News','Historical Price','Profile'];
  const detailTabLabels={'Order Queue':'Stock Order Detail','Done Details':'Stock Trade History','Profile':'Company Profile','Corp Action':'Corporate Action','Financial':'Financial Statements','News':'Stock News','Insider':'Insider Activity'};
  const sections={
   'Trade Book':['Trade Book','Order Queue','Done Details'],
-  'Broker Summary':['Broker Summary','Broker Flow','Broker Distribution','Inventory Analysis','Insider'],
+  'Broker Summary':['Broker Summary','Broker Flow','Broker Distribution','Inventory Analysis'],
   Profile:['Company Profile','Shareholders']
  };
- const createDetailView=()=>({tab:'Chart',marketTab:'Orderbook',analysis:'Daily',period:'Latest',investor:'All Investor',market:'Regular',side:'All',corporateType:'All',corporateSample:false,sections:{},report:MAPSFinancialStatements.createView()});
+ const createDetailView=()=>({tab:'Chart',marketTab:'Orderbook',analysis:'Daily',period:'Latest',investor:'All Investor',market:'Regular',side:'All',corporateType:'All',corporateSample:false,sections:{},profile:MAPSStockProfile.view(),comparison:MAPSStockComparison.view(),report:MAPSFinancialStatements.createView()});
  const tabsLabel=(group,value)=>group==='Details'?value:(detailTabLabels[value]||value);
  const hsc=window.MAPSHSC;
  const hscCodes=new Set(hsc?.members.map(([code])=>code));
@@ -16,7 +16,7 @@
  const ui={...createDetailView(),code:stocks.some(s=>s.code===savedCode)?savedCode:'BBCA',hidden:false};
  let favoritePanelSlots=[];
  const by=code=>stocks.find(s=>s.code===MAPSInstruments.normalizeCode(code)),stockLink=code=>`<button class="sd-stock-link" data-detail-stock="${code}">${esc(code)}</button>`;
- function open(code=ui.code,replace=false){code=MAPSInstruments.normalizeCode(code);window.MAPSStockPicker?.close();if(!by(code)){toast('Stock is not in the sample universe.');return}if(ui.code!==code){ui.corporateSample=false;ui.corporateType='All'}ui.code=code;ui.frozenTape=null;try{localStorage.setItem('maps-detail-stock',code)}catch{}closeModal();window.MAPSFastTrade?.followStock(code);state.page='watchlist';const hash='#watchlist/'+encodeURIComponent(code);if(location.hash!==hash)history[replace?'replaceState':'pushState']({mapsPage:'watchlist',code},'',hash);H.rerender();document.getElementById('workspace').scrollTop=0}
+ function open(code=ui.code,replace=false){code=MAPSInstruments.normalizeCode(code);window.MAPSStockPicker?.close();if(!by(code)){toast('Stock is not in the sample universe.');return}if(ui.code!==code){ui.corporateSample=false;ui.corporateType='All';ui.profile=MAPSStockProfile.view()}ui.code=code;ui.frozenTape=null;try{localStorage.setItem('maps-detail-stock',code)}catch{}closeModal();window.MAPSFastTrade?.followStock(code);state.page='watchlist';const hash='#watchlist/'+encodeURIComponent(code);if(location.hash!==hash)history[replace?'replaceState':'pushState']({mapsPage:'watchlist',code},'',hash);H.rerender();document.getElementById('workspace').scrollTop=0;document.querySelector('.sd-detail-panel .sd-detail-content').scrollTop=0}
  let recent=[];try{recent=JSON.parse(localStorage.getItem('maps-detail-recent')||'[]');recent=Array.isArray(recent)?MAPSInstruments.normalizeCodes(recent):[]}catch{}
  function setRecent(codes){recent=codes;try{localStorage.setItem('maps-detail-recent',JSON.stringify(codes))}catch{}}
  function stockTrigger(){
@@ -39,7 +39,10 @@
  const brokerFilters=view=>`<div class="sd-filters"><label>Period<select data-sd-filter="period">${['Latest','Last 7D','This Month','Last 1M','Last 3M'].map(x=>`<option ${view.period===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Investor<select data-sd-filter="investor">${H.INVESTORS.map(x=>`<option ${view.investor===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Market<select data-sd-filter="market">${H.MARKETS.map(x=>`<option ${view.market===x?'selected':''}>${x}</option>`).join('')}</select></label></div>`;
  function broker(kind,view=ui){if(kind==='Inventory Analysis')return inventory(view);return brokerFilters(view)+MAPSBroker.detail(view.code,kind,{period:view.period,investor:view.investor,market:view.market})}
  function inventory(view){const days=H.periodRange(view.period==='Latest'?'Last 7D':view.period).days,filters={investor:view.investor,market:view.market};const series=['YP','AK','CC'].map((code,i)=>{let net=0;return {code,color:H.PALETTE[i],values:days.map(d=>{const q=H.cell(code,view.code,d,filters);net+=q.bLot-q.sLot;return net})}});return brokerFilters(view)+``+H.fitChart(series,{labels:days.map(d=>H.dateFmt(d,{day:'2-digit',month:'short'})),minH:200,zero:true,ariaLabel:'Broker net lot inventory',format:x=>H.compact(x)+' lot'})+table(['Broker','Net lot'],series.map(s=>[s.code,`<span class="${H.tone(s.values.at(-1))}">${H.compact(s.values.at(-1))}</span>`]))}
- function company(view){const s=by(view.code);return `<div class="sd-company-profile"><h2>${esc(s.name)}</h2>${MAPSFundamentals.detail(view.code,'Profile')}</div>`}
+ function refreshProfiles(){
+  if(document.querySelector('[data-stock-profile]'))H.rerender();
+ }
+ function company(view){return MAPSStockProfile.panel(by(view.code),view.profile,refreshProfiles)}
  const corporateTypes=['All','Dividend','Stock Split','Reverse Split','Right Issue','Warrant','Bonus','RUPS','Tender Offer'];
  const chips=(label,values,selected,attr)=>`<div class="sd-filter-chips mk-category-chips" role="group" aria-label="${label}" data-keep-scroll="sd-chips-${attr}">${values.map(v=>`<button class="chip ${String(v)===String(selected)?'active':''}" aria-pressed="${String(v)===String(selected)}" ${attr}="${v}">${typeof v==='number'?v+' Years':v}</button>`).join('')}</div>`;
  function centeredEmpty(title,text,kind='inbox',action=''){return `<div class="sd-empty-state">${H.empty(title,text,kind)}${action}</div>`}
@@ -83,15 +86,17 @@
     if(MAPSInstruments.get(view.code)?.underlying)return MAPSInstruments.derivativeChart(view.code);
     return `<div class="wm-tv-slot sd-chart" data-tv-chart="${key||'stock-detail'}" data-code="${view.code}"></div>`;
    case 'Trade Book':body=MAPSWidgets.tradeBook(view.code,tape(view));break;
-   case 'Broker Summary':case 'Broker Flow':case 'Broker Distribution':case 'Inventory Analysis':case 'Insider':body=broker(active,view);break;
+   case 'Broker Summary':case 'Broker Flow':case 'Broker Distribution':case 'Inventory Analysis':body=broker(active,view);break;
+   case 'Insider':body=MAPSStockInsider.panel(by(view.code),key);break;
    case 'Order Queue':body=queue(view);break;
    case 'Done Details':body=tapeTable(true,view);break;
    case 'News':body=news(view);break;
    case 'Company Profile':body=company(view);break;
-   case 'Shareholders':body=`<div data-sh-code="${esc(view.code)}">${MAPSShareholders.panel(view.code)}</div>`;break;
+   case 'Shareholders':body=`<div data-sh-code="${esc(view.code)}">${MAPSShareholders.panel(view.code,{showSource:false})}</div>`;break;
    case 'Corporate Action':body=corporate(view);break;
    case 'Technical':body=MAPSTechnical.technical(view.code,view.analysis,'stock-detail-analysis');break;
    case 'Fundamental':body=MAPSFundamentals.detail(view.code,'Financial',view.report);break;
+   case 'Comparison':body=MAPSStockComparison.panel(view.code,view.comparison,key);break;
    case 'Historical Price':body=historicalPrice(view);break;
   }
   return options+body;
@@ -265,6 +270,7 @@
     slot.detail.frozenTape=null;
     slot.detail.corporateType='All';
     slot.detail.corporateSample=false;
+    slot.detail.profile=MAPSStockProfile.view();
    }
    return `<section class="sd-favorite-grid" data-sd-favorite="${id}" data-sd-favorite-slot="${esc(slot.id)}" aria-labelledby="${key}-title">
     <div class="panel wl-panel sd-favorite-list">
@@ -300,7 +306,9 @@
   if(!setFavoriteStock(section,code))return;
   const titleId=section.getAttribute('aria-labelledby');
   H.rerender();
-  document.getElementById(titleId)?.closest('[data-sd-favorite]')?.querySelector('.wl-row.active')?.focus({preventScroll:true});
+  const updated=document.getElementById(titleId)?.closest('[data-sd-favorite]');
+  if(updated)updated.querySelector('.sd-detail-content').scrollTop=0;
+  updated?.querySelector('.wl-row.active')?.focus({preventScroll:true});
  }
  function switchFavoriteWatchlist(select){
   const section=select.closest('[data-sd-favorite]'),slot=favoriteSlot(section);
@@ -308,7 +316,9 @@
   slot.listId=select.value;
   slot.stockCode=undefined;
   H.rerender();
-  document.getElementById(section.getAttribute('aria-labelledby'))?.parentElement.querySelector('[data-sd-favorite-switch]')?.focus({preventScroll:true});
+  const updated=document.getElementById(section.getAttribute('aria-labelledby'))?.closest('[data-sd-favorite]');
+  if(updated)updated.querySelector('.sd-detail-content').scrollTop=0;
+  updated?.querySelector('[data-sd-favorite-switch]')?.focus({preventScroll:true});
  }
  function removeFavoriteSlot(section){
   const slot=favoriteSlot(section);
@@ -318,6 +328,10 @@
   favoritePanelSlots=favoritePanelSlots.filter(panel=>panel!==slot);
  }
  function page(){const s=by(ui.code)||stocks[0];return `<div class="sd-page" data-sd-page data-detail-code="${s.code}"><div class="sd-grid ${ui.hidden?'sd-list-hidden':''}"><aside id="sd-watchlist-panel" class="sd-watchlist" aria-label="Stock watchlist">${MAPSWatchlists.panel(ui.code)}${ui.hidden?'':watchlistToggle()}</aside><div class="sd-center">${ui.hidden?watchlistToggle():''}<section class="panel sd-detail-panel" aria-label="Issuer details">${issuerDetails(ui)}</section></div><aside class="sd-right" aria-label="Market cards" tabindex="0" data-keep-scroll="sd-market-cards">${marketWidget(ui,'sd-main')}</aside></div>${favoriteSections()}</div>`}
+ document.addEventListener('click',e=>{
+  const summary=e.target.closest('[data-sp-holder]');
+  if(summary)viewFor(summary).profile.expanded.set(summary.dataset.spHolder,!summary.parentElement.open);
+ });
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.detailStock){e.preventDefault();e.stopImmediatePropagation();open(d.detailStock);return}
   if(d.sdSectorClear!==undefined){
@@ -341,6 +355,23 @@
   if(d.sdNotation!==undefined){openNotation();return}
   if(d.sdStockTypes!==undefined){openStockTypes();return}
   if(d.sdSearch!==undefined){searchStock();return}
+  if(d.spControl){
+   const root=b.closest('.sd-detail-content'),key=root.dataset.keepScroll;
+   viewFor(b).profile[d.spControl]=d.spValue;
+   H.rerender();
+   document.querySelector(`[data-keep-scroll="${CSS.escape(key)}"] [data-sp-control="${d.spControl}"][data-sp-value="${CSS.escape(d.spValue)}"]`)?.focus({preventScroll:true});
+   return;
+  }
+  if(d.spOwnershipRetry!==undefined){MAPSStockProfile.retry(refreshProfiles);refreshProfiles();return}
+  if(d.spInvestorMap!==undefined){
+   const key=b.closest('.sd-detail-content').dataset.keepScroll;
+   viewFor(b).sections.Profile='Shareholders';
+   H.rerender();
+   const panel=document.querySelector(`[data-keep-scroll="${CSS.escape(key)}"]`);
+   panel.scrollTop=0;
+   panel.querySelector('[data-value="Shareholders"]')?.focus({preventScroll:true});
+   return;
+  }
   if(d.sdCorporateType){viewFor(b).corporateType=d.sdCorporateType;H.rerender();return}
   if(d.sdCorporateSample!==undefined){const view=viewFor(b);view.corporateSample=!view.corporateSample;view.corporateType='All';H.rerender();return}
   if(d.sdTab){
@@ -402,6 +433,7 @@
    el.textContent=H.signed(s.price-s.prev,0)+' ('+H.signedPct(pct(s))+')';
   });
   if(state.page!=='watchlist')return;
+  MAPSStockComparison.refresh();
   document.querySelectorAll('.sd-right').forEach(column=>{
    if(column.classList.contains('sd-favorite-market')){
     const bounds=column.getBoundingClientRect();

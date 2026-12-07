@@ -2,6 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:
 for(const file of ['proxy.js','server/prototype-auth.cjs','dist/login-host.js','dist/demo-login.js','dist/keyboard.js','dist/settings.js']){
  const check=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});if(check.status!==0)process.exit(check.status||1);
 }
+require('./build-stock-comparison.cjs');
 const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));
 if(config.proxy?.entrypoint!=='proxy.js')throw Error('Authentication gate must run before static files');
 const client=fs.readFileSync('dist/demo-login.js','utf8');

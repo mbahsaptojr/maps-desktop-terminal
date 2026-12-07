@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const cache=new Map(),pending=new Map(),errors=new Map();
+ const cache=new Map(),pending=new Map(),errors=new Map(),missing=new Set();
  let index=null,indexError=null,indexPending=null;
  const widgetReports=new Map(),createReportView=()=>({statement:'income',frequency:'annual',scale:'millions',metricQuery:'',visual:false});
  const financialWidgets=new Map();
@@ -26,7 +26,7 @@
   if(tablist)app.querySelector(`[data-keep-scroll="${CSS.escape(tablist)}"] [data-value="${CSS.escape(tab.dataset.value)}"]`)?.focus({preventScroll:true});
  }
  function ensureIndex(){if(index||indexPending||indexError)return;indexPending=fetch('data/fundamentals/index.json').then(r=>{if(!r.ok)throw Error('Daftar emiten tidak dapat dimuat.');return r.json()}).then(data=>{if(data.schema!==1||!Array.isArray(data.companies))throw Error('Format daftar emiten tidak valid.');index=data}).catch(e=>{indexError=e.message}).finally(()=>{indexPending=null;changed('index')})}
- function ensure(code){if(!valid(code)||cache.has(code)||errors.has(code))return;if(pending.has(code))return pending.get(code);const request=fetch('data/fundamentals/'+code+'.json').then(r=>{if(!r.ok)throw Error('Data '+code+' belum tersedia atau tidak dapat dimuat.');return r.json()}).then(data=>{if(data.code!==code||!data.reports)throw Error('Identitas data tidak sesuai saham yang dipilih.');cache.set(code,data)}).catch(e=>errors.set(code,e.message)).finally(()=>{pending.delete(code);changed(code)});pending.set(code,request);return request}
+ function ensure(code){if(!valid(code)||cache.has(code)||errors.has(code))return;if(pending.has(code))return pending.get(code);const request=fetch('data/fundamentals/'+code+'.json').then(r=>{if(r.status===404)missing.add(code);if(!r.ok)throw Error('Data '+code+' belum tersedia atau tidak dapat dimuat.');return r.json()}).then(data=>{if(data.code!==code||!data.reports)throw Error('Identitas data tidak sesuai saham yang dipilih.');cache.set(code,data)}).catch(e=>errors.set(code,e.message)).finally(()=>{pending.delete(code);changed(code)});pending.set(code,request);return request}
  function loading(code){ensure(code);return errors.has(code)?`<div class="empty" role="alert"><strong>${esc(errors.get(code))}</strong><button class="btn" data-fund-retry="${code}">Coba lagi</button></div>`:'<div class="empty" role="status">Memuat data fundamental…</div>'}
  function metrics(r){const v=r.fundamental?.values||{};return [['Kapitalisasi pasar',compact(v['Kapitalisasi Pasar (IDR)'])+' IDR','Kapitalisasi Pasar (IDR)'],['PER',ratio(v['PER (x)']),'PER (x)'],['PBV',ratio(v['PBV (x)']),'PBV (x)'],['ROE',percent(v['ROE (%)']),'ROE (%)'],['Dividend yield',percent(v['Dividend Yield (%)']),'Dividend Yield (%)'],['Debt / Equity',ratio(v['Debt / Equity (x)']),'Debt / Equity (x)'],['Pendapatan TTM',compact(v['Pendapatan TTM (IDR)'])+' IDR','Pendapatan TTM (IDR)'],['Laba bersih TTM',compact(v['Laba Bersih TTM (IDR)'])+' IDR','Laba Bersih TTM (IDR)'],['EPS TTM',number(v['EPS TTM (IDR)'],2)+' IDR/saham','EPS TTM (IDR)']]}
  function widget(code,id,view){
@@ -161,5 +161,5 @@
  }
 
  function detail(code,tab,reportView){if(tab==='Financial')return financialPanel(code,reportView);ensure(code);const r=cache.get(code);if(!r)return loading(code);if(tab==='Profile')return profile(r);return overview(r)}
- window.MAPSFundamentals={detail,analystPanel,widget,statementWidget,createReportView,openResearch,financialPanel,ensure,get:code=>cache.get(code),format:{number,percent,ratio,reportValue}};
+ window.MAPSFundamentals={detail,analystPanel,widget,statementWidget,createReportView,openResearch,financialPanel,ensure,get:code=>cache.get(code),status:code=>pending.has(code)?'loading':missing.has(code)?'missing':errors.has(code)?'error':null,format:{number,percent,ratio,reportValue}};
 })();

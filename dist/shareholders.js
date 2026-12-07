@@ -163,7 +163,7 @@
   }
 
   // ---------- panel ----------
-  function panel(code) {
+  function panel(code, { showSource = true } = {}) {
     if (view.code !== code) { view.code = code; view.sel = null; view.exp = []; view.zoom = 1; view.pan = [0, 0]; }
     if (!data) { ensure(); return error ? `<div class="empty" role="alert"><strong>${esc(error)}</strong><button class="btn" data-sh-retry>Coba lagi</button></div>` : '<div class="empty" role="status">Memuat data pemegang saham…</div>'; }
     const c = composition(code), subs = owns(code);
@@ -181,7 +181,7 @@
         <div class="sh-stats">${stat('Pemegang ≥1%', c.rows.length)}${stat('Total ≥1%', fmtPct(c.reported))}${stat('Publik / &lt;1%', fmtPct(c.rest))}${stat('Asing ≥1%', fmtPct(c.foreign))}</div>
         ${typeBar}${legend}<div class="sh-side" data-keep-scroll="sh-side-${selId}">${detail(selId)}</div></div></section>
       <section class="panel sh-table-panel"><div class="panel-header"><h2>Pemegang saham (≥1%)</h2><span class="tiny muted">${c.rows.length} pemegang · klik baris untuk menyorot di diagram</span></div><div class="table-wrap">${table}</div>
-        <p class="fund-source">${esc(data.sourceFile)} · per ${dateText()} · ${esc(data.notes[0])}</p></section></div>`;
+        ${showSource ? `<p class="fund-source">${esc(data.sourceFile)} · per ${dateText()} · ${esc(data.notes[0])}</p>` : ''}</section></div>`;
   }
 
   // ---------- interaction ----------
