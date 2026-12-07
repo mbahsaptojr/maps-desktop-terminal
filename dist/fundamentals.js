@@ -90,7 +90,7 @@
  function financialContent(code,financialView,options={}){
   const record=cache.get(code);
   if(!record)return loading(code);
-  const comparing=options.comparisonOnly||financialView.compare;
+  const comparing=!options.statementsOnly&&(options.comparisonOnly||financialView.compare);
   const peerCode=comparing&&financialView.peer!==code?financialView.peer:'';
   if(comparing)ensureIndex();
   return MAPSFinancialStatements.panel(record,{...financialView,peer:peerCode},cache.get(peerCode),index?.companies||[],
@@ -100,7 +100,7 @@
  }
 
  function financialPanel(code,financialView,widgetId){
-  const options={comparisonOnly:Boolean(widgetId)};
+  const options=widgetId?{comparisonOnly:true}:{statementsOnly:true};
   if(widgetId)financialWidgets.set(widgetId,{view:financialView,options});
   const widgetLabel=widgetId?`<h3 class="financial-comparison-title">${uiText('Compare Financial Statements')}</h3>`:'';
   return `<div class="financial-panel" data-fund-code="${esc(code)}" data-financial-code="${esc(code)}" ${widgetId?`data-financial-widget="${esc(widgetId)}"`:''}>${widgetLabel}${financialContent(code,financialView,options)}</div>`;
@@ -110,7 +110,7 @@
   const root=target.closest('[data-financial-code]');
   if(!root)return null;
   const widgetId=root.dataset.financialWidget;
-  return {root,widgetId,code:root.dataset.financialCode,...(widgetId?financialWidgets.get(widgetId):{view:window.MAPSStockDetail?.reportViewFor(root)})};
+  return {root,widgetId,code:root.dataset.financialCode,...(widgetId?financialWidgets.get(widgetId):{view:window.MAPSStockDetail?.reportViewFor(root),options:{statementsOnly:true}})};
  }
 
  function updateFinancial(context,control,action){

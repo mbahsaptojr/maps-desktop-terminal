@@ -414,10 +414,10 @@
   return `<div class="financial-keystats"><div class="financial-keystats-controls"><div class="financial-report-modes sd-filter-chips" role="group" aria-label="${uiText('Key Stats view')}">${modes}</div>${picker}</div><div data-financial-body>${body}</div></div>`;
  }
 
- function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,keyOnly=false,overview}={}){
+ function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,statementsOnly=false,keyOnly=false,overview}={}){
   if(keyOnly)return keyStatsSection(record,view,overview);
-  const hasComparison=comparisonOnly||view.compare;
-  const choices=Object.entries(names).filter(([key])=>key!=='key'||!hasComparison);
+  const hasComparison=!statementsOnly&&(comparisonOnly||view.compare);
+  const choices=Object.entries(names).filter(([key])=>key!=='key'||!(hasComparison||statementsOnly));
   view={...view,kind:choices.some(([key])=>key===view.kind)?view.kind:'income'};
   const modes=view.kind==='balance'?['quarterly']:['cumulative','quarterly',...(hasComparison?[]:['visual'])];
   const selected=modes.includes(view.mode)?view.mode:modes[0];
@@ -428,11 +428,12 @@
   const common=first.filter(a=>second.some(b=>a.date===b.date));
   const period=common.some(c=>c.date===view.period)?view.period:common[0]?.date;
   const selectedView=hasComparison?'compare':'statements';
-  const navigation=comparisonOnly?'':`<div class="tabs hub-tabs financial-report-nav" role="tablist" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
+  const navigation=comparisonOnly||statementsOnly?'':`<div class="tabs hub-tabs financial-report-nav" role="tablist" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
    const active=(key==='compare')===hasComparison;
    return `<button type="button" id="financial-view-${key}" class="tab ${active?'active':''}" role="tab" data-financial-compare="${key}" aria-selected="${active}" aria-controls="financial-view-panel" tabindex="${active?0:-1}">${uiText(name)}</button>`;
   }).join('')}</div>`;
-  const reportView=content=>comparisonOnly?content:`<div id="financial-view-panel" class="financial-report-view" role="tabpanel" aria-labelledby="financial-view-${selectedView}">${content}</div>`;
+  const reportView=content=>comparisonOnly?content:statementsOnly?`<div class="financial-report-view">${content}</div>`:
+   `<div id="financial-view-panel" class="financial-report-view" role="tabpanel" aria-labelledby="financial-view-${selectedView}">${content}</div>`;
   const kindSelector=selector('kind','Statement',choices.map(([key,name])=>option(key,name,view.kind)).join(''));
   if(view.kind==='key')return `<div class="financial-report">${navigation}${reportView(`<div class="financial-report-filters">${kindSelector}</div>${keyStatsSection(record,view,overview)}`)}</div>`;
   const fields=kindSelector+
