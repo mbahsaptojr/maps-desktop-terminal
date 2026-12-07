@@ -353,6 +353,7 @@ function render(){
  icons();bindChart();
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
  window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
+ window.MAPSResearch?.afterRender();
  const next=document.getElementById('workspace');
  const nextTabs=app.querySelector('.wm-tab-scroll');
  if(nextTabs)nextTabs.scrollLeft=tabScroll?.scrollLeft||0;

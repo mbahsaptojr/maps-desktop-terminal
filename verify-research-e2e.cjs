@@ -128,8 +128,10 @@ async function verify() {
   assert.equal(await page.locator('.rail-nav [data-page=research]').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('.topbar').getByText('Research',{exact:true}).count(),0);
   await visible('.rp-portal > .rp-main-tabs:first-child');
-  await text('.rp-picks-heading',/Weekly Research Picks[\s\S]*Selected by the Research team/);
-  await text('.rp-demo-label',/demo data/i);
+  for(const label of ['Weekly Research Picks','Selected by the Research team','Demo data']) {
+   assert.equal(await page.getByText(label,{exact:true}).count(),0);
+  }
+  assert.equal(await page.locator('.rp-feature').evaluate(card=>getComputedStyle(card).borderRadius),'4px');
   const picks=await reportIds('.rp-picks');
   const dailyPicks=await reportIds('.rp-daily');
   const latest=await reportIds('.rp-latest');
@@ -152,6 +154,11 @@ async function verify() {
 
   const featuredRead=page.locator('.rp-feature [data-rp-report=bbca]');
   const featuredSave=page.locator('.rp-feature [data-rp-save=bbca]');
+  assert.equal(await featuredRead.locator('svg').count(),0);
+  assert.deepEqual(await featuredRead.evaluate(button=>{
+   const style=getComputedStyle(button);
+   return [style.color,style.backgroundColor];
+  }),['rgb(255, 255, 255)','rgb(245, 130, 32)']);
   await featuredRead.focus();
   await page.keyboard.press('Tab');
   assert(await featuredSave.evaluate(element=>element===document.activeElement&&getComputedStyle(element).outlineStyle!=='none'));
@@ -162,12 +169,16 @@ async function verify() {
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   await text('.rp-reader h1',/Funding Strength/);
-  await click('[data-rp-back]');
+  const drawer=page.getByRole('dialog',{name:/Funding Strength/});
+  assert(await drawer.evaluate(panel=>panel.matches(':modal')&&getComputedStyle(panel).animationName==='rp-report-slide-in'));
+  assert.equal(await page.locator('.rp-overview').count(),1);
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'hidden'});
   await visible('.rp-feature');
   assert(await featuredRead.evaluate(element=>element===document.activeElement));
   await read('auction');
   await text('.rp-reader h1',/Strategi Lelang SUN/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('.rp-feature');
   const dailySave=page.locator('.rp-daily [data-rp-save=morning-1204]');
   await dailySave.click();
@@ -175,7 +186,7 @@ async function verify() {
   await dailySave.click();
   await read('morning-1204');
   await text('.rp-reader h1',/Embun Pagi/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('.rp-daily');
   for (const key of ['watchlist','portfolio']) {
    await click('.rp-overview [data-rp-personal="'+key+'"]');
@@ -232,7 +243,7 @@ async function verify() {
   await untagged.locator('[data-rp-save]').click();
   await read('bonds-1203');
   await text('.rp-reading',/The sample sovereign curve flattens/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('.rp-publication-archive');
   assert.equal(await page.locator('[data-rp-archive-date]').inputValue(),'2026-12-03');
   await tagged.getByRole('link',{name:'View stock ADRO'}).click();
@@ -247,7 +258,7 @@ async function verify() {
   assert.deepEqual(sectorReports,['banks','consumer','network']);
   await read('banks');
   await text('.rp-reader h1',/Indonesia Banks/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-tab-sector[aria-selected=true]');
   await page.locator('[data-rp-sector-filter]').selectOption('financial');
   assert.deepEqual(await reportIds('#rp-tab-content'),['banks']);
@@ -279,7 +290,7 @@ async function verify() {
   assert(originalScroll>0);
   await searchReport.click();
   await text('.rp-reader h1',/Funding Strength/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('[data-rp-active-scope]');
   assert.equal(await page.locator('#rp-query').inputValue(),'BBCA');
   assert.equal(await page.locator('[data-rp-scope]').inputValue(),'all');
@@ -297,7 +308,7 @@ async function verify() {
   const economyLink=page.locator('.rp-calendar [data-rp-report=policy]');
   await economyLink.click();
   await text('.rp-reader h1',/Policy Rates/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('.rp-calendar');
   await page.locator('#rp-query').fill('BBCA');
   await text('#rp-tab-content',/No reports match/);
@@ -321,7 +332,7 @@ async function verify() {
   await page.locator('[data-rp-fixed-topic]').selectOption('');
   await read('curve');
   await text('.rp-reader h1',/Indonesian Sovereign Curve/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-tab-fixed[aria-selected=true]');
   await tab('strategy');
   assert.equal(await page.locator('#rp-tab-content meter').count(),0);
@@ -332,7 +343,7 @@ async function verify() {
   assert.equal(await page.locator('.rp-visual .rp-card-body p').first().textContent(),data.reports.find(report=>report.id==='outlook').highlights[0]);
   await read('balance');
   await text('.rp-reader h1',/Portofolio Model/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-tab-strategy[aria-selected=true]');
   await tab('overview');
   await page.locator('#rp-tab-overview').press('ArrowRight');
@@ -394,7 +405,7 @@ async function verify() {
   assert.equal(await page.locator('#rp-tab-content .rp-category-badge').count(),bbcaResults.length);
   await read('bbca');
   await text('.rp-reader h1',/Funding Strength/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-query');
   assert.equal(await page.locator('#rp-query').inputValue(),'BBCA');
   assert.deepEqual(await reportIds('#rp-tab-content'),bbcaResults);
@@ -441,7 +452,7 @@ async function verify() {
   assert.equal(download.suggestedFilename(),'MAPS-Research-bbca.pdf');
   const bytes=await fs.readFile(await download.path());
   assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-query');
   assert.equal(await page.locator('#rp-query').inputValue(),'Bank Central Asia');
   assert.equal(await page.locator('[data-rp-filter=analyst]').inputValue(),'maya');
@@ -497,7 +508,7 @@ async function verify() {
   await click('[data-rp-inbox]');
   await visible('.rp-reader');
   assert((await store()).inbox[0].read);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('.rp-alert-list');
   await click('[data-rp-alert-remove="'+edited.id+'"]');
   assert.equal((await store()).alerts.length,4);
@@ -508,7 +519,7 @@ async function verify() {
   await personal('saved');
   await read('curve');
   await text('.rp-reader h1',/Indonesian Sovereign Curve/);
-  await click('[data-rp-back]');
+  await click('[data-rp-close]');
   await visible('#rp-subtab-saved[aria-selected=true]');
   await tab('equity');
   await page.locator('[data-rp-equity-ticker]').selectOption('');
@@ -605,8 +616,9 @@ async function verify() {
   await page.reload();
   await text('.rp-reader h1',/Funding Strength/);
   assert.equal(await page.locator('.rp-reader [data-rp-save=bbca]').getAttribute('aria-pressed'),'true');
-  await click('[data-page=watchlist]');
-  await visible('[data-sd-page]');
+  await click('[data-rp-close]');
+  await gone('.rp-report-view');
+  await visible('#rp-tab-recommendations[aria-selected=true]');
   await click('[data-page=markets]');
   await gone('.rp-portal');
   assert.equal(await page.evaluate(()=>state.page),'markets');
