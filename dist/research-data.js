@@ -126,6 +126,9 @@
    ['Measure cash generation across the cycle before comparing valuations.','An improvement in working capital can amplify operating gains.'],'investment theme free cash flow capex'],
  ];
  const reportDetails = {
+  bbca:{forecast:{years:['FY26E','FY27E'],metrics:[
+   ['P/BV','4.1x','3.7x'],['ROE','21.4%','22.1%'],['CASA Ratio','81.2%','81.8%'],['Net Interest Margin','5.7%','5.8%'],
+  ]}},
   curve:{topic:'rates',tenor:['5Y and 10Y','5 dan 10 tahun']},
   auction:{topic:'auctions',tenor:['Intermediate','Menengah']},
   credit:{topic:'credit'},

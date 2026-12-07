@@ -30,25 +30,32 @@ async function verify() {
   const visible=async selector=>page.locator(selector).first().waitFor({state:'visible'});
   const gone=async selector=>page.locator(selector).first().waitFor({state:'hidden'});
   const text=async (selector,regex)=>assert.match(await page.locator(selector).first().innerText(),regex);
-  const tab=key=>click('.rp-main-tabs [data-rp-tab="'+key+'"]');
+  const primaryTabs=new Set(['overview','recommendations','personal']);
+  const tab=key=>primaryTabs.has(key)?click('.rp-main-tabs [data-rp-tab="'+key+'"]'):page.locator('#rp-publication').selectOption(key);
+  const selectedTab=key=>primaryTabs.has(key)?visible('#rp-tab-'+key+'[aria-selected=true]'):visible('#rp-publication:has(option[value="'+key+'"]:checked)');
   const personal=key=>click('[data-rp-subtab="'+key+'"]');
   const stockTab=key=>click('.sd-tabs [data-sd-tab=Details][data-value="'+key+'"]');
-  const read=key=>click('button.rp-title-link[data-rp-report="'+key+'"]');
+  const read=async key=>{
+   const title=page.locator('button.rp-title-link[data-rp-report="'+key+'"]').first();
+   if(await title.isVisible())return title.click();
+   await click('.rp-feed-select[data-rp-preview="'+key+'"]');
+   await click('.rp-preview [data-rp-report="'+key+'"]');
+  };
   const result=()=>page.locator('#rp-tab-content .rp-row');
   const reportIds=selector=>page.locator(selector+' [data-rp-report]').evaluateAll(items=>items.map(item=>item.dataset.rpReport));
   const store=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('maps-research-v1')));
   const capture=name=>page.screenshot({path:screenshotDir+'/'+name+'.png'});
-  async function checkPublicationRow(scope,id,{tickers,preview,reason=false}) {
+  async function checkPublicationRow(scope,id,{tickers,preview}) {
    const row=page.locator(scope+' .rp-publication-rows .rp-row').filter({has:page.locator('[data-rp-report="'+id+'"]')});
    const details=await row.evaluate(row=>{
     const copy=row.querySelector('.rp-row-copy'), labels=copy.querySelector('.rp-row-labels');
     const side=row.querySelector('.rp-row-side'), preview=copy.querySelector('.rp-row-preview');
-    const tickers=[...labels.querySelectorAll('[data-detail-stock]')];
+    const tickers=labels?[...labels.querySelectorAll('[data-detail-stock]')]:[];
     const frame=node=>node.getBoundingClientRect();
     return {
      order:[...copy.children].map(node=>node.tagName==='H3'?'title':node.className),
-     badge:labels.firstElementChild.matches('.rp-category-badge'),
-     labelCount:labels.children.length,
+     badge:!!labels?.querySelector('.rp-category-badge'),
+     tickerLabels:tickers.map(chip=>chip.textContent.trim()),
      tickers:tickers.map(chip=>chip.dataset.detailStock),
      preview:preview?.textContent??null,
      lineClamp:preview?getComputedStyle(preview).webkitLineClamp:null,
@@ -59,97 +66,73 @@ async function verify() {
     };
    });
    const report=data.reports.find(report=>report.id===id);
-   assert.deepEqual(details.order,['title','rp-row-labels',...(preview?['rp-row-preview']:[]),...(reason?['rp-match-reason']:[])],id);
-   assert(details.badge&&details.fits,id+' label and action alignment');
+   const hasBadge=!['equity','daily','strategy'].includes(report.category);
+   assert.deepEqual(details.order,['title',...(hasBadge||tickers.length?['rp-row-labels']:[]),...(preview?['rp-row-preview']:[])],id);
+   assert.equal(details.badge,hasBadge,id);
+   assert(details.fits,id+' label and action alignment');
    assert.deepEqual(details.tickers,tickers,id);
-   assert.equal(details.labelCount,tickers.length?2:1,id);
+   assert.deepEqual(details.tickerLabels,tickers.map(ticker=>report.title.startsWith(ticker+':')?'':ticker),id);
    assert.equal(details.preview,preview,id);
    assert.equal(details.lineClamp,preview?'2':null,id);
    assert.equal(details.date,report.date,id);
-   assert.equal(details.language,report.language==='en'?'English':'Bahasa Indonesia',id);
+   assert.equal(details.language,undefined,id+' does not repeat the language label');
    assert.equal(details.bookmark,id);
   }
   async function checkOverviewLayout(theme,width) {
    await page.setViewportSize({width,height:1000});
-   const layout=await page.locator('.rp-overview').evaluate(async overview=>{
-    const frame=element=>element.getBoundingClientRect();
-    const primary=frame(overview.querySelector('.rp-overview-primary'));
-    const sidebar=frame(overview.querySelector('.rp-personal-previews'));
-    const hero=frame(overview.querySelector('.rp-feature'));
-    const briefings=frame(overview.querySelector('.rp-daily'));
+   const layout=await page.locator('.rp-overview').evaluate(overview=>{
+    const frame=selector=>overview.querySelector(selector).getBoundingClientRect();
+    const sidebar=frame('.rp-personal-previews'),feed=frame('.rp-feed'),preview=frame('.rp-preview');
     const workspace=document.getElementById('workspace');
-    const luminance=value=>value.match(/\d+(?:\.\d+)?/g).slice(0,3).map(channel=>{
-     const v=Number(channel)/255;
-     return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
-    }).reduce((total,channel,i)=>total+channel*[.2126,.7152,.0722][i],0);
-    const badges=[...overview.querySelectorAll('.rp-category-badge')].map(badge=>{
-     const {color,backgroundColor}=getComputedStyle(badge);
-     const [low,high]=[luminance(color),luminance(backgroundColor)].sort((a,b)=>a-b);
-     return {category:badge.dataset.category,fill:backgroundColor,contrast:(high+.05)/(low+.05),label:badge.textContent.trim()};
-    });
-    const singleLineTakeaways=[...overview.querySelectorAll('.rp-takeaway')].every(line=>
-     frame(line).height<=parseFloat(getComputedStyle(line).lineHeight)+1);
-    const artwork=await Promise.all([...overview.querySelectorAll('.rp-pick')].map(async card=>{
-     const image=card.querySelector('.rp-art');
-     await image.decode();
-     const art=frame(image), copy=frame(card.querySelector('.rp-pick-copy'));
-     return {src:image.getAttribute('src'),alt:image.alt,visible:art.width>0&&art.height>0,
-      above:art.bottom<=copy.top+1,right:art.left>=copy.right-1};
-    }));
-    return {sameRow:Math.abs(hero.top-briefings.top)<2,stacked:sidebar.top>=primary.bottom,
-     ratio:primary.width/sidebar.width,overflow:workspace.scrollWidth>workspace.clientWidth+1,badges,singleLineTakeaways,artwork};
+    return {sidebarX:sidebar.left,sidebarY:sidebar.top,feedX:feed.left,feedY:feed.top,feedBottom:feed.bottom,
+     previewX:preview.left,previewY:preview.top,previewBottom:preview.bottom,overflow:workspace.scrollWidth>workspace.clientWidth+1};
    });
    assert.equal(await page.locator('body').getAttribute('data-theme'),theme);
    assert(!layout.overflow,'Overview fits the available width');
-   assert(width===1440?layout.sameRow&&layout.ratio>1.9&&layout.ratio<2.1:layout.stacked);
-   if (width===1440) assert(layout.singleLineTakeaways,'Desktop takeaways each fit on one line');
-   assert(layout.badges.every(badge=>badge.label&&badge.contrast>=4.5));
-   assert.equal(new Set(layout.badges.map(badge=>badge.category)).size,6);
-   assert.equal(new Set(layout.badges.map(badge=>badge.fill)).size,6);
-   assert.deepEqual(layout.artwork.map(image=>image.src),['equity-bbca','sector-banking','fixed-auction'].map(name=>'/assets/research/artwork/'+name+'.png'));
-   assert(layout.artwork.every(image=>image.visible&&image.alt===''));
-   assert(width>640?layout.artwork[0].right:layout.artwork[0].above);
-   assert(layout.artwork.slice(1).every(image=>image.above));
-   await capture('overview-'+theme+(width===1440?'':width===1024?'-narrow':'-'+width));
-   await page.locator('.rp-feature [data-rp-report=bbca]').focus();
+   if(width>1050){
+    assert(layout.sidebarX<layout.feedX&&layout.feedX<layout.previewX);
+    assert.equal(layout.sidebarY,layout.feedY);
+    assert.equal(layout.feedY,layout.previewY);
+   }else if(width>700){
+    assert(layout.feedX<layout.previewX&&layout.sidebarY>=Math.max(layout.feedBottom,layout.previewBottom));
+   }else{
+    assert(layout.feedY>=layout.previewBottom&&layout.sidebarY>=layout.feedBottom);
+   }
+   await capture('overview-'+theme+(width===1440?'':'-'+width));
+   await page.locator('.rp-preview [data-rp-report]').focus();
    await page.keyboard.press('Tab');
-   assert(await page.locator('.rp-feature [data-rp-save=bbca]').evaluate(element=>{
-    const style=getComputedStyle(element);
-    return element===document.activeElement&&element.matches(':focus-visible')&&style.outlineStyle==='solid'&&style.outlineWidth==='2px';
-   }));
+   assert(await page.locator('.rp-preview [data-rp-save]').evaluate(element=>
+    element===document.activeElement&&element.matches(':focus-visible')&&getComputedStyle(element).outlineStyle==='solid'));
   }
   await click('[data-page=research]');
   await visible('.rp-feature');
-  assert.equal(await page.locator('.rp-main-tabs [role=tab]').count(),9);
+  assert.equal(await page.locator('.rp-main-tabs [role=tab]').count(),3);
+  assert.equal(await page.locator('#rp-publication option').count(),7);
   assert.equal(await page.locator('#rp-tab-technical').count(),0);
   assert.equal(await page.locator('[data-rp-directory]').count(),0);
   assert.equal(await page.locator('.rp-daily li').count(),3);
   assert.equal(await page.locator('.rp-personal-previews > section').count(),3);
   assert.equal(await page.locator('.rail-nav [data-page=research]').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('.topbar').getByText('Research',{exact:true}).count(),0);
-  await visible('.rp-portal > .rp-main-tabs:first-child');
-  for(const label of ['Weekly Research Picks','Selected by the Research team','Demo data']) {
-   assert.equal(await page.getByText(label,{exact:true}).count(),0);
-  }
+  await visible('.rp-portal > .rp-toolbar:first-child .rp-main-tabs');
   assert.equal(await page.locator('.rp-feature').evaluate(card=>getComputedStyle(card).borderRadius),'4px');
-  const picks=await reportIds('.rp-picks');
-  const dailyPicks=await reportIds('.rp-daily');
-  const latest=await reportIds('.rp-latest');
-  assert.deepEqual(picks,['bbca','banks','auction']);
-  assert.deepEqual(dailyPicks,['morning-1204','focus-1204','bonds-1204']);
-  assert.equal(await page.locator('.rp-picks .rp-takeaway, .rp-daily .rp-takeaway').count(),6);
-  assert.deepEqual(await page.locator('.rp-daily .rp-edition time').evaluateAll(items=>items.map(item=>item.dateTime)),['2026-12-04']);
-  const overviewIds=[...picks,...dailyPicks,...latest];
-  assert.equal(new Set(overviewIds).size,overviewIds.length);
-  const latestDates=await page.locator('.rp-latest time').evaluateAll(times=>times.map(time=>time.dateTime));
-  assert.equal(latestDates.length,9);
-  assert.deepEqual(latestDates,[...latestDates].sort().reverse());
-  assert.deepEqual(await page.locator('.rp-personal-previews h2').allTextContents(),['Daily Briefings','Watchlist Research','Portfolio Research']);
-  await text('.rp-personal-previews > section:nth-child(2) .rp-match-reason',/Matches BBCA on your watchlist/);
-  await text('.rp-personal-previews > section:nth-child(3) .rp-match-reason',/Matches BMRI in your portfolio/);
+  const feed=page.locator('.rp-feed-select');
+  assert.equal(await feed.count(),12);
+  assert.deepEqual((await feed.evaluateAll(items=>items.map(item=>item.dataset.rpPreview))).slice(0,4),['bbca','banks','auction','outlook']);
+  assert.equal(await page.locator('.rp-preview-table tbody tr').count(),4);
+  assert.deepEqual(await reportIds('.rp-daily'),['morning-1204','focus-1204','bonds-1204']);
+  assert.deepEqual(await page.locator('.rp-personal-previews h2').allTextContents(),['Daily Briefings','Watchlist Matches','Portfolio Matches']);
+  assert.doesNotMatch(await page.locator('.rp-overview').innerText(),/English|Bahasa Indonesia/);
+  const hiddenBadges='.rp-category-badge:is([data-category=equity],[data-category=daily],[data-category=strategy])';
+  assert.equal(await page.locator(hiddenBadges).count(),0);
+  await click('.rp-feed [data-rp-preview="banks"]');
+  await text('.rp-preview h2',/Indonesia Banks/);
+  assert.equal(await page.locator('.rp-feed [data-rp-preview="banks"]').getAttribute('aria-current'),'true');
+  await click('.rp-feed [data-rp-preview="bbca"]');
   await checkOverviewLayout('dark',1440);
   await checkOverviewLayout('dark',1024);
   await checkOverviewLayout('dark',596);
+  await checkOverviewLayout('dark',390);
   await page.setViewportSize({width:1440,height:1000});
 
   const featuredRead=page.locator('.rp-feature [data-rp-report=bbca]');
@@ -192,7 +175,7 @@ async function verify() {
    await click('.rp-overview [data-rp-personal="'+key+'"]');
    await visible('#rp-subtab-'+key+'[aria-selected=true]');
    const company=key==='watchlist'?'BBCA':'BMRI';
-   await text('#rp-subtab-content .rp-match-reason',new RegExp('Matches '+company));
+   await text('#rp-subtab-content h3',new RegExp('^'+company+':'));
    await tab('overview');
   }
   await tab('personal');
@@ -214,18 +197,19 @@ async function verify() {
   for (const [key,selector] of Object.entries(pages)) {
    await tab(key);
    await visible('#rp-tab-content '+selector);
-   assert.equal(await page.locator('#rp-tab-'+key).getAttribute('aria-selected'),'true');
+   await selectedTab(key);
   }
   await tab('daily');
+  assert.equal(await page.locator('#rp-tab-overview').getAttribute('tabindex'),'0');
   const archive=page.locator('.rp-publication-archive');
   assert.deepEqual(await archive.locator('[data-rp-archive-day]').evaluateAll(groups=>groups.map(group=>group.dataset.rpArchiveDay)),
    ['2026-12-03','2026-11-27','2026-11-26','2026-11-25']);
   assert.equal(await reportIds('.rp-latest-editions').then(ids=>ids.length),3);
-  assert.equal(await page.locator('.rp-latest-editions .rp-card-body > h3:first-child + div > .rp-category-badge').count(),3);
+  assert.equal(await page.locator('.rp-latest-editions .rp-category-badge').count(),0);
   const tagged=archive.locator('.rp-row').filter({has:page.locator('[data-rp-report=morning-1203]')});
   const untagged=archive.locator('.rp-row').filter({has:page.locator('[data-rp-report=bonds-1203]')});
-  assert.equal(await tagged.locator('.rp-row-labels > .rp-category-badge + .rp-tickers a').count(),2);
-  assert.equal(await untagged.locator('.rp-row-labels > *').count(),1);
+  assert.equal(await tagged.locator('.rp-row-labels > .rp-tickers a').count(),2);
+  assert.equal(await untagged.locator('.rp-row-labels').count(),0);
   assert.equal(await untagged.locator('.rp-tickers').count(),0);
   for (const [id,row] of [['morning-1203',tagged],['bonds-1203',untagged]]) {
    const report=data.reports.find(report=>report.id===id);
@@ -259,13 +243,13 @@ async function verify() {
   await read('banks');
   await text('.rp-reader h1',/Indonesia Banks/);
   await click('[data-rp-close]');
-  await visible('#rp-tab-sector[aria-selected=true]');
+  await selectedTab('sector');
   await page.locator('[data-rp-sector-filter]').selectOption('financial');
   assert.deepEqual(await reportIds('#rp-tab-content'),['banks']);
   const sectorStock=page.locator('.rp-sector-coverage').getByRole('link',{name:'View stock BBCA'});
   assert.equal(await sectorStock.getAttribute('href'),'#watchlist/BBCA');
   await click('[data-rp-company-research=BBCA]');
-  await visible('#rp-tab-equity[aria-selected=true]');
+  await selectedTab('equity');
   assert.equal(await page.locator('[data-rp-equity-ticker]').inputValue(),'BBCA');
   await text('.rp-coverage-date',/2 Dec 2026/);
   assert.deepEqual(await reportIds('#rp-tab-content'),['bbca']);
@@ -333,7 +317,7 @@ async function verify() {
   await read('curve');
   await text('.rp-reader h1',/Indonesian Sovereign Curve/);
   await click('[data-rp-close]');
-  await visible('#rp-tab-fixed[aria-selected=true]');
+  await selectedTab('fixed');
   await tab('strategy');
   assert.equal(await page.locator('#rp-tab-content meter').count(),0);
   const strategyReports=await page.locator('#rp-tab-content .rp-visual [data-rp-report]').evaluateAll(items=>items.map(item=>item.dataset.rpReport));
@@ -344,11 +328,13 @@ async function verify() {
   await read('balance');
   await text('.rp-reader h1',/Portofolio Model/);
   await click('[data-rp-close]');
-  await visible('#rp-tab-strategy[aria-selected=true]');
+  await selectedTab('strategy');
   await tab('overview');
   await page.locator('#rp-tab-overview').press('ArrowRight');
+  await visible('.rp-rec');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rp-tab-recommendations');
+  await tab('daily');
   await visible('.rp-archive');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'rp-tab-daily');
   await page.locator('[data-rp-archive]').selectOption('2');
   await page.locator('[data-rp-month]').selectOption('2026-11');
   assert.equal(await page.locator('.rp-row').count(),1);
@@ -402,7 +388,7 @@ async function verify() {
   await page.locator('#rp-query').fill('BBCA');
   const bbcaResults=await reportIds('#rp-tab-content');
   assert(bbcaResults.length>1&&bbcaResults.includes('bbca')&&bbcaResults.includes('morning-1204'));
-  assert.equal(await page.locator('#rp-tab-content .rp-category-badge').count(),bbcaResults.length);
+  assert.equal(await page.locator(hiddenBadges).count(),0);
   await read('bbca');
   await text('.rp-reader h1',/Funding Strength/);
   await click('[data-rp-close]');
@@ -576,7 +562,7 @@ async function verify() {
     await tab('personal');
     for (const [key,id] of [['watchlist','bbca'],['portfolio','bmri']]) {
      await personal(key);
-     await checkPublicationRow('#rp-subtab-content',id,{tickers:catalog(id).tickers,preview:catalog(id).summary,reason:true});
+     await checkPublicationRow('#rp-subtab-content',id,{tickers:catalog(id).tickers,preview:catalog(id).summary});
     }
     for (const key of ['saved','history']) {
      await personal(key);
@@ -640,7 +626,7 @@ async function verify() {
   for (const ticker of ['antm','bbca','tlkm']) {
    assert.equal((await context.request.get(base+'/assets/research/technical-'+ticker+'.pdf')).status(),404);
   }
-  console.log('Passed Overview artwork and layout at three widths, 9 tab illustrations, shared report rows, archive and search workflows, all 9 Research tabs in light and dark, 31 PDFs, and Stock Detail integration.');
+  console.log('Passed Research dashboards at four widths, category and ticker cleanup, archive and search workflows, 9 sections in light and dark, 31 PDFs, and Stock Detail integration.');
  } finally {
   await browser.close();
  }

@@ -196,3 +196,13 @@ Follow-up final result: passed
 - Local-only: no GitHub push or production deployment was performed for this update. Preview remains open for review.
 
 final result: passed
+
+## Research Overview
+
+- Compared the supplied 1282 × 944 dark Research reference with `test-results/research/overview-dark.png` at 1440 × 1000. Compared the content areas side by side at a common scale, excluding the MAPS application chrome.
+- The desktop grid places Daily Briefings and account matches beside the Research Feed and report preview. The preview stacks above the feed on narrow screens. Checked desktop, tablet, and narrow screenshots at 1440, 1024, 596, and 390 px. An in-app browser reload confirmed the Publications text fits after widening its control.
+- The Market panel spacing, Spoqa typeface, surface tokens, focus outlines, and existing icon set carry through to Research. The reference's numeric preview uses illustrative report data. The layout uses text and MAPS icons. Publication artwork remains in the archive.
+- Report cards and the reader omit English and Bahasa Indonesia labels and the Equity, Daily Reports, and Strategy badges. Stock links stay accessible when the title already includes the ticker. Search filters and the Publications menu continue to expose the underlying categories.
+- Local preview at `http://127.0.0.1:4173/#research`. The build, repository tests, and Research browser checks passed, including report selection, archive and search, light and dark themes, 31 PDFs, and Stock Detail links.
+
+final result: passed
