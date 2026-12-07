@@ -12,7 +12,6 @@
 .rp-main-tabs { margin-bottom: 15px; }
 .rp-subtabs { margin-bottom: 15px; }
 .rp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
-.rp-demo-label { margin-inline-start: auto; color: var(--secondary); font-size: 11px; font-weight: 500; text-transform: uppercase; }
 .rp-tools > .btn, .rp-inline > .btn, .rp-reader-actions > .btn { flex: 0 0 auto; }
 .rp-search-scope { color: var(--secondary); font-size: 12px; padding-inline: 4px; }
 .rp-tools .rp-field { display: flex; align-items: baseline; gap: 7px; }
@@ -142,7 +141,25 @@
 .rp-alert-list li > div:first-child { flex: 1 1 110px; display: grid; gap: 2px; }
 .rp-alert-list li span, .rp-checkbox { font-size: 11px; color: var(--secondary); }
 .rp-checkbox input { accent-color: var(--orange); }
-.rp-detail-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.rp-report-view {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(760px,100vw); height: 100dvh;
+  max-width: none; max-height: none; padding: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--surface); color: var(--text);
+}
+.rp-report-view[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.rp-report-view::backdrop { background: rgb(0 0 0 / .45); }
+.rp-report-body { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.rp-report-view .rp-reader { padding: 0; border: 0; background: transparent; overflow: visible; }
+.rp-detail-tools { gap: var(--panel-gap); }
+.rp-detail-tools > .icon-btn { flex: 0 0 auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .rp-report-enter { animation: rp-report-slide-in 240ms ease-out; }
+  @keyframes rp-report-slide-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}
 .rp-reader-head { display: flex; align-items: flex-start; gap: 11px; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
 .rp-reader-info { flex: 1 1 440px; display: grid; gap: 6px; }
 .rp-reader h1 { font-size: clamp(22px,2.7vw,36px); letter-spacing: -.55px; }
@@ -191,9 +208,9 @@
 .rp-issuer-rec .rp-rating-values > div:nth-child(2) dd { color: var(--accent-text); }
 
 .rp-category-badge {
-  display: inline-flex; justify-self: start; align-items: center; padding: 2px 8px;
+  display: inline-flex; justify-self: start; align-items: center; min-height: var(--stock-tag-min-height); padding: 2px 8px;
   border-radius: var(--badge-radius); background: var(--rp-badge-fill,#d6d8dd); color: #17222e;
-  font-size: 11px; font-weight: 700; line-height: 1.6; text-transform: uppercase; white-space: nowrap;
+  font: var(--type-stock-tag); text-transform: uppercase; white-space: nowrap;
 }
 .rp-category-badge[data-category=equity] { --rp-badge-fill: #8ccef4; }
 .rp-category-badge[data-category=sector] { --rp-badge-fill: #c6a8f4; }
@@ -206,15 +223,11 @@
   display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr);
   gap: var(--rp-overview-gap); align-items: start;
 }
-.rp-overview .panel { border-radius: var(--radius); }
 .rp-overview-primary, .rp-picks, .rp-picks-grid {
   display: grid; min-width: 0; gap: var(--rp-overview-gap);
 }
 .rp-personal-previews { gap: var(--rp-overview-gap); }
 .rp-overview-heading h2 { font-size: 20px; letter-spacing: -.25px; }
-.rp-picks-heading { grid-column: 1 / -1; }
-.rp-picks-heading h2 { font-size: clamp(22px,2.1vw,30px); }
-.rp-overview-heading p { margin: 4px 0 0; color: var(--secondary); font-size: 13px; }
 .rp-picks-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .rp-pick { display: grid; align-content: start; overflow: hidden; }
 .rp-pick-copy { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 13px 16px; }
@@ -230,10 +243,6 @@
 .rp-takeaway { margin: 0; color: var(--body); font-size: 12px; line-height: 1.5; }
 .rp-feature .rp-takeaway { font-size: 14px; }
 .rp-feature .rp-inline { margin-top: 3px; }
-.rp-feature .btn.primary {
-  border-color: var(--accent-interaction); background: transparent; color: var(--accent-interaction);
-}
-.rp-feature .btn.primary:is(:hover,:active):not(:disabled) { background: var(--selection); }
 .rp-pick .rp-title-link, .rp-latest-row .rp-title-link { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; }
 .rp-pick .rp-title-link svg, .rp-latest-row .rp-title-link svg, .rp-daily li > svg {
   flex: 0 0 14px; width: 14px; height: 14px; color: var(--secondary);

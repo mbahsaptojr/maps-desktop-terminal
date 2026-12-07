@@ -123,13 +123,13 @@
    <div class="rp-pick-copy">
     <div class="rp-pick-meta">${categoryBadge(report)}${featured?time(report.date):saveButton(report.id,true)}</div>
     ${headline}${takeaway(report)}
-    ${featured?`<div class="rp-inline">${button('report',tr('Read analysis','Baca analisis'),'arrow-right',report.id,'primary')}${saveButton(report.id,true)}</div>`:''}
+    ${featured?`<div class="rp-inline">${button('report',tr('Read analysis','Baca analisis'),'',report.id,'orange')}${saveButton(report.id,true)}</div>`:''}
    </div>
   </article>`;
  }
  function weeklyPicks([featured,...compact]) {
-  return `<section class="rp-picks" aria-labelledby="rp-picks-title">
-   ${pickCard(featured,true)}<div class="rp-picks-grid">${compact.map(report=>pickCard(report)).join('')}</div></section>`;
+  return `<div class="rp-picks">
+   ${pickCard(featured,true)}<div class="rp-picks-grid">${compact.map(report=>pickCard(report)).join('')}</div></div>`;
  }
  function miniDaily() {
   const editionDates = new Set(latestEditions.map(report=>report.date));
@@ -174,8 +174,6 @@
   const displayed = new Set([...picks,...latestEditions].map(report=>report.id));
   const latest = ordered.filter(report=>!displayed.has(report.id)).slice(0,9);
   return `<div class="rp-overview">
-   <header class="rp-overview-heading rp-picks-heading"><h2 id="rp-picks-title">${tr('Weekly Research Picks','Pilihan Riset Mingguan')}</h2>
-   <p>${tr('Selected by the Research team','Dipilih oleh tim Riset')}</p></header>
    <div class="rp-overview-primary">${weeklyPicks(picks)}${latestResearch(latest)}</div>
    <div class="rp-personal-previews">${miniDaily()}${personalPreview('watchlist')}${personalPreview('portfolio')}</div></div>`;
  }
@@ -420,7 +418,6 @@
    ${view.tab==='overview'?`<span class="rp-search-scope">${allScopeLabel()}</span>`:
    choiceField('scope',tr('Search scope','Cakupan pencarian'),[['tab',thisScopeLabel()],['all',allScopeLabel()]],view.scope)}
    <button type="button" class="btn" data-rp-filters aria-expanded="${view.filtersOpen}" aria-controls="rp-filters">${icon('sliders-horizontal')}${tr('Filters','Filter')}</button>
-   ${view.tab==='overview'?`<span class="rp-demo-label" title="${esc(notice())}">${tr('Demo data','Data demo')}</span>`:''}
    </div><div class="rp-filters panel" id="rp-filters" ${view.filtersOpen?'':'hidden'}>
    ${selectFilter('category',tr('Category','Kategori'),[any(),...reportCategories.map(key=>[key,category(key)])])}
    ${selectFilter('sector',tr('Sector','Sektor'),[any(),...Object.keys(D.sectors).map(key=>[key,sector(key)])])}
@@ -480,10 +477,18 @@
  function detail() {
   const report=reports.get(view.detail);
   const markup=report?reader(report):`<h1 id="rp-detail-title" tabindex="-1">${tr('Research item unavailable','Item riset tidak tersedia')}</h1>`;
-  return `<div class="rp-detail-tools">${button('back',tr('Back','Kembali'),'arrow-left','','rp-quiet')}<p>${esc(notice())}</p></div>${markup}`;
+  return `<dialog class="rp-report-view" aria-labelledby="rp-detail-title">
+   <div class="rp-detail-tools modal-header"><div class="rp-inline">${history.state?.rpParentReport?button('back',tr('Back','Kembali'),'arrow-left','','rp-quiet'):''}<p>${esc(notice())}</p></div>
+   <button type="button" class="icon-btn" data-rp-close aria-label="${tr('Close report','Tutup laporan')}">${icon('x')}</button></div>
+   <div class="rp-report-body modal-body">${markup}</div></dialog>`;
  }
+ const portalContent = () => listing()+(view.detail?detail():'');
  function page() {
-  return `${MAPSWidgets.guideTabs()}<div class="rp-portal content-page">${view.detail?detail():listing()}</div>`;
+  return `${MAPSWidgets.guideTabs()}<div class="rp-portal content-page">${portalContent()}</div>`;
+ }
+ function afterRender() {
+  const drawer=document.querySelector('.rp-report-view:not([open])');
+  if (drawer) drawer.showModal();
  }
 
  function stockResearch(ticker) {
@@ -510,10 +515,11 @@
   const portal=document.querySelector('.rp-portal');
   if (!portal) return;
   const current=workspace(), offset=scrollTop??current.scrollTop;
-  portal.innerHTML=view.detail?detail():listing();
+  portal.innerHTML=portalContent();
   icons();
   current.scrollTop=offset;
-  if (focus) portal.querySelector(focus)?.focus({preventScroll:true});
+  afterRender();
+  if (focus) (portal.querySelector('.rp-report-view')||portal).querySelector(focus)?.focus({preventScroll:true});
  }
  function refreshResults() {
   const results=document.getElementById('rp-tab-content');
@@ -552,6 +558,7 @@
    workspace().scrollTop=scroll;
    document.querySelector(focus)?.focus({preventScroll:true});
   }
+  if (view.detail) document.querySelector('.rp-report-view')?.classList.add('rp-report-enter');
  }
  function open() {
   if (location.hash!=='#research') history.pushState({mapsPage:'research'},'','#research');
@@ -563,9 +570,17 @@
   if (location.hash !== hash) {
    const listing = state.page==='research'&&!view.detail ? {...view,filter:{...view.filter}} : undefined;
    history.replaceState({...history.state,rpScroll:workspace().scrollTop,rpFocus:focus,rpReader:view.reader,rpListing:listing},'');
-   history.pushState({mapsPage:'research',rpBack:true},'',hash);
+   const rpParentReport=state.page==='research'&&!!view.detail;
+   const previousDepth=history.state?.rpDepth||0;
+   const rpDepth=rpParentReport?(previousDepth?previousDepth+1:0):1;
+   history.pushState({mapsPage:'research',rpParentReport,rpDepth,rpScroll:workspace().scrollTop},'',hash);
   }
   route();
+ }
+ function closeDetail() {
+  const depth=history.state?.rpDepth||0;
+  if (depth) history.go(-depth);
+  else {history.replaceState({mapsPage:'research',rpScroll:workspace().scrollTop},'','#research');route();}
  }
  function clearRoute() {
   if (state.page!=='research' && isResearchRoute(location.hash)) {
@@ -604,6 +619,7 @@
  }
 
  document.addEventListener('click',event=>{
+  if (event.target.matches('.rp-report-view')) return closeDetail();
   const trigger=event.target.closest('button');
   if (!trigger) return;
   const d=trigger.dataset;
@@ -617,11 +633,8 @@
    return updateSaveControls(d.rpSave);
   }
   if (!trigger.closest('.rp-portal')) return;
-  if (d.rpBack!==undefined) {
-   if (history.state?.rpBack) history.back();
-   else {history.replaceState({mapsPage:'research'},'','#research');route();}
-   return;
-  }
+  if (d.rpClose!==undefined) return closeDetail();
+  if (d.rpBack!==undefined) return history.back();
   if (d.rpTab) return selectTab(d.rpTab);
   if (d.rpCompanyResearch&&Object.hasOwn(D.companies,d.rpCompanyResearch)) {
    view.equityTicker=d.rpCompanyResearch;
@@ -661,6 +674,11 @@
    if (item) {item.read=true;savePreferences();openDetail(item.report,trigger);}
   }
  });
+ document.addEventListener('cancel',event=>{
+  if (!event.target.matches('.rp-report-view')) return;
+  event.preventDefault();
+  closeDetail();
+ },true);
  document.addEventListener('input',event=>{
   if (event.target.id!=='rp-query') return;
   view.query=event.target.value;
@@ -717,7 +735,7 @@
  });
  window.addEventListener('popstate',route);
  window.addEventListener('hashchange',route);
- window.MAPSResearch={page,open,stockResearch,clearRoute};
+ window.MAPSResearch={page,open,stockResearch,clearRoute,afterRender};
  if (isResearchRoute(location.hash)) route();
  else if (state.page==='research') open();
 })();

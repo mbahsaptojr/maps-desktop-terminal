@@ -1332,7 +1332,7 @@ body.mk-moving,body.mk-moving *{cursor:grabbing!important;user-select:none}
 .mk-stock-lists>.hub-tabs>.tab{flex:none}
 .mk-discover .hub-symbol .hub-stock-name,.mk-stock-lists .hub-symbol .hub-stock-name{flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
 .hub-symbol .hub-stock-name .mk-board-tag{flex-direction:row}
-.mk-board-tag{display:inline-flex;align-items:center;justify-content:center;gap:1px;flex:none;border:1px solid currentColor;border-radius:3px;font-size:9px;font-weight:500;line-height:1.2;padding:1px 3px;min-height:16px}
+.mk-board-tag{display:inline-flex;align-items:center;justify-content:center;gap:1px;flex:none;border:1px solid currentColor;border-radius:3px;font:var(--type-stock-tag);padding:1px 3px;min-height:var(--stock-tag-min-height)}
 .mk-board-tag.leverage{color:#9b8aff;background:#7961ff12}.mk-board-tag:is(.leverage,.limit) svg{height:11px;width:11px;fill:currentColor;stroke-width:1.5}
 .mk-board-tag.limit{color:#8ca62c;background:#8ca62c0d}.mk-board-tag.suspended{color:var(--up);background:var(--up-bg)}
 .mk-board-tag.resumed{color:var(--success);background:var(--success-bg)}.mk-board-tag.notation{color:var(--accent-text);background:var(--selection)}
