@@ -255,8 +255,8 @@
  function ratingBadge(rating) {
   return `<span class="rp-rating rp-rating-${rating.toLowerCase()}">${rating}</span>`;
  }
- function ratingValues(item) {
-  return `<dl class="rp-rating-values"><div><dt>${tr('Reference','Harga acuan')}</dt><dd>${price(item.price)}</dd></div><div><dt>${tr('Target','Target harga')}</dt><dd>${price(item.target)}</dd></div>
+ function ratingValues(item,targetLabel=tr('Target','Target harga')) {
+  return `<dl class="rp-rating-values"><div><dt>${tr('Reference','Harga acuan')}</dt><dd>${price(item.price)}</dd></div><div><dt>${targetLabel}</dt><dd>${price(item.target)}</dd></div>
    <div><dt>${item.upside<0?tr('Downside','Potensi turun'):tr('Upside','Potensi naik')}</dt><dd class="rp-return">${signed(item.upside)}</dd></div></dl>`;
  }
  function recommendationChanges(item) {
@@ -488,12 +488,22 @@
 
  function stockResearch(ticker) {
   const item = recommendations.get(ticker);
-  const relatedItems = ordered.filter(report=>report.tickers.includes(ticker)&&report.id!==item?.reportId).slice(0,5);
-  if (!item && !relatedItems.length) return '';
-  return `<section class="rp-stock" aria-label="${tr('Research Portal coverage','Cakupan Portal Riset')}">
-   ${sectionHead(tr('Research Portal coverage','Cakupan Portal Riset'))}<p class="rp-caption">${esc(notice())}</p>
-   ${item?recommendationCard(item):''}
-   ${relatedItems.length?`<h3>${tr('Related research','Riset terkait')}</h3>${rows(relatedItems,{tags:false})}`:''}</section>`;
+  if (!item) return '';
+  const coverage=tr('Research Portal coverage','Cakupan Portal Riset');
+  const issuer=MAPSHub.stockBy(ticker)||{code:ticker};
+  return `<section class="rp-stock" aria-label="${coverage}">
+   ${sectionHead(coverage)}
+   <article class="panel rp-issuer-rec" data-rp-recommendation="${ticker}">
+    <header class="rp-issuer-rec-head">
+     <div class="rp-issuer-identity">${MAPSHub.logo(issuer)}<div>
+      <strong class="rp-issuer-ticker">${esc(ticker)}</strong>
+      <h3>${esc(D.companies[ticker][0])}</h3>
+     </div></div>
+     ${ratingBadge(item.rating)}
+    </header>
+    ${ratingValues(item,tr('Target Price','Target harga'))}
+   </article>
+  </section>`;
  }
 
  function refresh(focus,scrollTop) {
@@ -598,7 +608,7 @@
   if (!trigger) return;
   const d=trigger.dataset;
   if (d.rpReport&&reports.has(d.rpReport)) return openDetail(d.rpReport,trigger);
-  if (d.rpSave&&reports.has(d.rpSave)&&trigger.closest('.rp-portal,.rp-stock')) {
+  if (d.rpSave&&reports.has(d.rpSave)&&trigger.closest('.rp-portal')) {
    toggle('saved',d.rpSave);
    if (state.page==='research'&&!view.detail&&view.tab==='personal'&&view.personal==='saved') {
     if (!hasSearch()) return refresh('#rp-subtab-saved');

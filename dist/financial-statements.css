@@ -316,38 +316,43 @@
 
 
 .financial-income-sankey {
-  --income-blue: #648ed3;
-  --income-lilac: #a785cb;
-  --income-teal: #4fb5bf;
-  --income-green: #51ac90;
-  --income-rose: #c7799a;
-  --income-amber: #d59661;
-  width: min(100%, 940px);
+  --income-blue: #3d79cf;
+  --income-lilac: #8265c3;
+  --income-teal: #3398a5;
+  --income-green: #379867;
+  --income-rose: #c36183;
+  --income-amber: #cf8842;
+  width: min(100%, 1080px);
   margin: 0 auto;
 }
 .financial-income-scroll { overflow-x: auto; }
-.financial-income-plot { position: relative; min-width: 590px; height: var(--income-height); }
+.financial-income-plot { position: relative; min-width: 660px; height: var(--income-height); }
 .financial-income-plot > svg { display: block; width: 100%; height: 100%; }
-.financial-income-ribbons { opacity: .32; }
-[data-theme="dark"] .financial-income-ribbons { opacity: .44; }
+.financial-income-ribbons path {
+  fill-opacity: .84;
+  stroke: var(--surface);
+  stroke-width: .8;
+  vector-effect: non-scaling-stroke;
+}
+[data-theme="dark"] .financial-income-ribbons path { fill-opacity: .9; stroke: var(--border); }
 .financial-income-labels { margin: 0; }
 .financial-income-label {
   position: absolute;
   inset-inline-start: var(--income-x);
   top: var(--income-y);
-  max-width: 17%;
-  min-width: 0;
+  max-width: 18%;
   font-variant-numeric: tabular-nums;
 }
 .financial-income-label.is-primary { transform: translateY(-100%); }
-.financial-income-label.is-revenue { transform: translateY(-50%); padding-inline-end: 8px; }
-.financial-income-label dt { color: var(--secondary); font-size: 11px; line-height: 1.15; }
+.financial-income-label.is-revenue { transform: translate(-100%, -50%); text-align: end; }
+.financial-income-label dt { color: var(--secondary); font-size: 11px; line-height: 1.2; }
 .financial-income-label dd {
   margin: 3px 0 0;
-  font-size: clamp(11px, 1.2vw, 15px);
-  line-height: 1.12;
-  font-weight: 650;
+  color: var(--text);
+  font-size: clamp(12px, 1.3vw, 16px);
+  line-height: 1.15;
+  font-weight: 700;
   white-space: nowrap;
 }
-.financial-income-label.is-primary dd { color: var(--text); }
-.financial-income-label.is-expense { border-inline-start: 2px solid var(--income-label-color); padding-inline-start: 6px; }
+.financial-income-label.is-expense { border-inline-start: 2px solid var(--income-label-color); padding-inline-start: 7px; }
+[data-financial-sankey="income"] .financial-sankey-ribbon { opacity: .72; }

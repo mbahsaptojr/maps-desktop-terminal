@@ -349,13 +349,18 @@ async function verify() {
   await tab('recommendations');
   assert.equal(await page.locator('.rp-rec').count(),10);
   const expectedCards=await page.locator('[data-rp-recommendation]').evaluateAll(cards=>cards.map(card=>({
-   ticker:card.dataset.rpRecommendation,content:card.innerHTML,
+   ticker:card.dataset.rpRecommendation,
+   rating:card.querySelector('.rp-rating').textContent,
+   values:[...card.querySelectorAll('.rp-rating-values dd')].map(value=>value.textContent),
   })));
-  for (const {ticker,content} of expectedCards) {
+  for (const {ticker,rating,values} of expectedCards) {
    await page.evaluate(code=>MAPSStockDetail.openSection(code,'Analyst Recommendations'),ticker);
-   const stockCard=page.locator('.rp-stock [data-rp-recommendation="'+ticker+'"]');
+   const stockCard=page.locator('.sd-detail-panel .rp-stock [data-rp-recommendation="'+ticker+'"]');
    await stockCard.waitFor({state:'visible'});
-   assert.equal(await stockCard.innerHTML(),content,ticker+' recommendation matches Research');
+   assert.equal(await stockCard.locator('.rp-rating').textContent(),rating);
+   assert.deepEqual(await stockCard.locator('.rp-rating-values dd').allTextContents(),values);
+   assert.equal(await stockCard.getByText('Target Price',{exact:true}).count(),1);
+   assert.equal(await stockCard.locator('.rp-rec-changes, details, [data-rp-report]').count(),0);
   }
   await click('[data-page=research]');
   await tab('recommendations');
@@ -589,13 +594,14 @@ async function verify() {
   await stockTab('Analyst Recommendations');
   await visible('.rp-stock .rp-rating');
   await text('.rp-stock .rp-rating-values',/Rp9\.900/);
-  const stockBookmark=page.locator('.rp-stock [data-rp-save]').first();
-  const stockBookmarkId=await stockBookmark.getAttribute('data-rp-save');
-  const previouslySaved=(await store()).saved.includes(stockBookmarkId);
-  await stockBookmark.click();
-  assert.equal((await store()).saved.includes(stockBookmarkId),!previouslySaved);
-  await click('.rp-stock .rp-rec [data-rp-report=bbca]');
+  assert.equal(await page.locator('.rp-stock [data-rp-save], .rp-stock [data-rp-report]').count(),0);
+  await click('[data-page=research]');
+  await tab('recommendations');
+  await page.locator('[data-rp-rec-rating]').selectOption('');
+  await click('.rp-rec [data-rp-report=bbca]');
   await visible('.rp-reader');
+  const reportBookmark=page.locator('.rp-reader [data-rp-save=bbca]');
+  if(await reportBookmark.getAttribute('aria-pressed')==='false')await reportBookmark.click();
   await page.reload();
   await text('.rp-reader h1',/Funding Strength/);
   assert.equal(await page.locator('.rp-reader [data-rp-save=bbca]').getAttribute('aria-pressed'),'true');

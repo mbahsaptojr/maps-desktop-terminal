@@ -227,13 +227,13 @@
 
  function incomeBridge(stages,currency){
   const id='income-ribbon-'+(++incomeChartId);
-  const width=860,height=316,bar=5,palette=['blue','lilac','teal','green'];
-  const scale=135/stages[0].value;
-  const nodes=stages.map((stage,i)=>({...stage,x:139+i*565/(stages.length-1),
-   y:[110,56,83,105][i],h:stage.value*scale,tone:palette[i]}));
+  const width=940,height=356,bar=10,palette=['blue','lilac','teal'];
+  const expenseBottom=height-60,scale=176/stages[0].value;
+  const nodes=stages.map((stage,i)=>({...stage,x:144+i*610/(stages.length-1),
+   y:i===0?94:66+i*10,h:stage.value*scale,tone:i===stages.length-1?'green':palette[i]}));
   const gradient=(name,from,to)=>`<linearGradient id="${name}"><stop stop-color="var(--income-${from})"/><stop offset="1" stop-color="var(--income-${to})"/></linearGradient>`;
   const ribbon=(from,to,thickness,paint)=>{
-   const dx=(to.x-from.x)*.53;
+   const dx=(to.x-from.x)*.52;
    return `<path d="M${from.x} ${from.y} C${from.x+dx} ${from.y} ${to.x-dx} ${to.y} ${to.x} ${to.y} L${to.x} ${to.y+thickness} C${to.x-dx} ${to.y+thickness} ${from.x+dx} ${from.y+thickness} ${from.x} ${from.y+thickness} Z" fill="url(#${paint})"/>`;
   };
   const pos=(x,y)=>`--income-x:${x/width*100}%;--income-y:${y/height*100}%`;
@@ -241,17 +241,17 @@
   const node=(x,y,h,tone)=>`<rect x="${x}" y="${y}" width="${bar}" height="${Math.max(1,h)}" rx="1" fill="var(--income-${tone})"/>`;
   const legs=nodes.slice(1).map((next,i)=>{
    const prev=nodes[i],amount=prev.value-next.value,thickness=amount*scale;
-   const costTone=i===1?'amber':'rose',costY=height-67-thickness;
+   const costTone=i===0?'amber':'rose',costY=expenseBottom-thickness;
    const main=id+'-main-'+i,cost=id+'-cost-'+i;
    return {
     defs:gradient(main,prev.tone,next.tone)+gradient(cost,prev.tone,costTone),
     path:ribbon({x:prev.x+bar,y:prev.y},next,next.h,main)+(amount>0?
      ribbon({x:prev.x+bar,y:prev.y+next.h},{x:next.x,y:costY},thickness,cost):''),
     node:amount>0?node(next.x,costY,thickness,costTone):'',
-    label:amount>0?label(next.expense,amount,next.x+bar,256,costTone,'expense'):''
+    label:amount>0?label(next.expense,amount,next.x,expenseBottom+9,costTone,'expense'):''
    };
   });
-  const primary=nodes.map((n,i)=>label(n.name,n.value,i===0?0:n.x+bar+5,i===0?n.y+n.h/2:n.y-8,n.tone,i===0?'revenue':'primary')).join('');
+  const primary=nodes.map((n,i)=>label(n.name,n.value,i===0?n.x-10:n.x,i===0?n.y+n.h/2:n.y-7,n.tone,i===0?'revenue':'primary')).join('');
   return `<figure class="financial-sankey financial-income-sankey" data-financial-sankey="income"><div class="financial-income-scroll" tabindex="0" role="region" aria-label="${uiText('Income Statement Flow')}"><div class="financial-income-plot" style="--income-height:${height}px">
    <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><defs>${legs.map(leg=>leg.defs).join('')}</defs><g class="financial-income-ribbons">${legs.map(leg=>leg.path).join('')}</g>${nodes.map(n=>node(n.x,n.y,n.h,n.tone)).join('')}${legs.map(leg=>leg.node).join('')}</svg>
    <dl class="financial-income-labels">${primary}${legs.map(leg=>leg.label).join('')}</dl>
