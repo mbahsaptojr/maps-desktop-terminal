@@ -1,9 +1,10 @@
 const authenticate=require('./tools/auth-test-session.cjs');
+const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{const browser=await chromium.launch({headless:true,channel:'chrome'});try{
  const context=await browser.newContext({viewport:{width:1600,height:1050},reducedMotion:'reduce'});await context.addInitScript(()=>sessionStorage.setItem('maps-demo-login-v1','1'));
  const mock=route=>route.fulfill({contentType:'application/javascript',body:`{const f=document.createElement('iframe');f.srcdoc='<html><body>TradingView fixture</body></html>';document.currentScript.parentElement.querySelector('.tradingview-widget-container__widget').appendChild(f)}`});await context.route('https://s3.tradingview.com/**',mock);
- const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await authenticate(context);await page.goto('http://127.0.0.1:4173');await page.locator('[data-page=trading]').click();
+ const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));await authenticate(context);await page.goto(base);await page.locator('[data-page=trading]').click();
  const classicScroll=await page.evaluate(()=>{
   const workspace=document.querySelector('#workspace');
   workspace.scrollTop=260;
@@ -66,9 +67,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const workspace=()=>page.evaluate(()=>({layouts:localStorage.getItem('maps-workspaces-v2'),stock:state.stock,price:state.price,lot:state.lot,dirty:state.ticketDirty}));const baseline=await workspace();
  const account=()=>page.evaluate(()=>JSON.stringify({cash:state.cash,orders:state.orders,executions:state.executions,holdings:state.holdings})),beforeAccount=await account();
  await page.locator('[data-page="markets"]').click();const target=await page.locator('.mk-discover [data-hub-stock]').first().getAttribute('data-hub-stock');await page.locator(`.mk-discover [data-hub-stock="${target}"]`).first().click();assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),target);assert.deepEqual(await workspace(),baseline);
- await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);const chart=page.locator('.sd-detail-content .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
+ await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);const chart=page.locator('.sd-detail-panel .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
  const details=page.getByRole('tablist',{name:'Details',exact:true});
- const detailBody=page.locator('.sd-detail-content');
+ const detailBody=page.locator('.sd-detail-panel .sd-detail-content');
  assert.equal(await page.locator('.topbar-stock [data-fund-analyst]').count(),0);
  for(const label of ['Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Fundamental']){
   await details.getByRole('tab',{name:label,exact:true}).click();
@@ -385,6 +386,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(fit,{allControlsFit:true,ladderScrolls:true,formStaysFixed:true});
   await dock.getByRole('button',{name:'Close trading panel'}).click();
  }
- const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto('http://127.0.0.1:4173/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
+ const fresh=await browser.newContext();await fresh.route('https://s3.tradingview.com/**',mock);const deep=await fresh.newPage();deep.on('pageerror',e=>errors.push(e.message));await deep.goto(base+'/#watchlist/TLKM');await deep.getByRole('button',{name:'Login with User ID',exact:true}).click();await deep.locator('#login-user-id').fill('DEMO');await deep.locator('#login-password').fill(process.env.MAPS_LOGIN_PASSWORD);await deep.locator('#demo-user-login [type=submit]').click();await deep.locator('[data-sd-page]').waitFor();assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'TLKM');assert.deepEqual(errors,[]);
  console.log('Passed detail routing, detail, market and account tabs, fixed desktop layout, standalone running trade, report filters, chart retention/interval, review/back without order, exact workspace/draft preservation, news/widget symbol links, refresh/deep-link login, narrow layout and zero app runtime errors. Hosted chart is mocked.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

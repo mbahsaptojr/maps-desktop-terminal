@@ -17,7 +17,14 @@
  const link=(url,title)=>safeUrl(url)?`<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`:esc(title);
  const empty=(title,text)=>`<div class="empty"><strong>${title}</strong><p>${text}</p></div>`;
  const source=(r,kind='fundamental')=>{const f=r.fundamental,p=r.profile;return kind==='fundamental'&&f?`${esc(f.sourceFile)} · ${esc(f.sheet)} baris ${f.row} · ${sourceDate(f.values['Diambil pada (WIB)'])}`:p?`STOCK-PROFILE.zip · ${sourceDate(p.RetrievedUTC)}`:'Sumber belum tersedia'};
- const changed=code=>{if([...app.querySelectorAll('[data-fund-code]')].some(el=>el.dataset.fundCode===code))render()};
+ function changed(code){
+  if(![...app.querySelectorAll('[data-fund-code]')].some(el=>el.dataset.fundCode===code))return;
+  if(state.page!=='watchlist'){render();return}
+  const tab=document.activeElement.closest('.sd-tabs > [data-sd-tab]');
+  const tablist=tab?.parentElement.dataset.keepScroll;
+  MAPSHub.rerender();
+  if(tablist)app.querySelector(`[data-keep-scroll="${CSS.escape(tablist)}"] [data-value="${CSS.escape(tab.dataset.value)}"]`)?.focus({preventScroll:true});
+ }
  function ensureIndex(){if(index||indexPending||indexError)return;indexPending=fetch('data/fundamentals/index.json').then(r=>{if(!r.ok)throw Error('Daftar emiten tidak dapat dimuat.');return r.json()}).then(data=>{if(data.schema!==1||!Array.isArray(data.companies))throw Error('Format daftar emiten tidak valid.');index=data}).catch(e=>{indexError=e.message}).finally(()=>{indexPending=null;changed('index')})}
  function ensure(code){if(!valid(code)||cache.has(code)||errors.has(code))return;if(pending.has(code))return pending.get(code);const request=fetch('data/fundamentals/'+code+'.json').then(r=>{if(!r.ok)throw Error('Data '+code+' belum tersedia atau tidak dapat dimuat.');return r.json()}).then(data=>{if(data.code!==code||!data.reports)throw Error('Identitas data tidak sesuai saham yang dipilih.');cache.set(code,data)}).catch(e=>errors.set(code,e.message)).finally(()=>{pending.delete(code);changed(code)});pending.set(code,request);return request}
  function loading(code){ensure(code);return errors.has(code)?`<div class="empty" role="alert"><strong>${esc(errors.get(code))}</strong><button class="btn" data-fund-retry="${code}">Coba lagi</button></div>`:'<div class="empty" role="status">Memuat data fundamental…</div>'}
@@ -103,7 +110,7 @@
   const root=target.closest('[data-financial-code]');
   if(!root)return null;
   const widgetId=root.dataset.financialWidget;
-  return {root,widgetId,code:root.dataset.financialCode,...(widgetId?financialWidgets.get(widgetId):{view:window.MAPSStockDetail?.reportView})};
+  return {root,widgetId,code:root.dataset.financialCode,...(widgetId?financialWidgets.get(widgetId):{view:window.MAPSStockDetail?.reportViewFor(root)})};
  }
 
  function updateFinancial(context,control,action){
@@ -135,11 +142,13 @@
    if(financialView.compare&&financialView.kind==='key')financialView.kind='income';
   }
   else return;
+  const detailKey=context.root.closest('.sd-detail-content')?.dataset.keepScroll;
   if(context.widgetId)window.MAPSWidgets?.reportChanged(true);
+  else if(detailKey)MAPSHub.rerender();
   else render();
   const attr=financialRow?'row':financialMode?'mode':financialCompare?'compare':'field';
   const value=financialRow||financialMode||financialCompare||financialField;
-  const root=app.querySelector(context.widgetId?`[data-financial-widget="${CSS.escape(context.widgetId)}"]`:'.sd-detail-content [data-financial-code]');
+  const root=app.querySelector(context.widgetId?`[data-financial-widget="${CSS.escape(context.widgetId)}"]`:`[data-keep-scroll="${CSS.escape(detailKey||'')}"] [data-financial-code]`);
   root?.querySelector(`[data-financial-${attr}="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
  }
 
