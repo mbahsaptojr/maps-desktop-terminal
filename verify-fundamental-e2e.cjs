@@ -49,6 +49,17 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     const button = name => financial.getByRole('button', { name, exact: true });
 
     await field('year').waitFor();
+    const financialTabs=financial.getByRole('tablist',{name:'Financial view'});
+    const statementsTab=financialTabs.getByRole('tab',{name:'Financial Statements',exact:true});
+    assert.equal(await statementsTab.getAttribute('aria-selected'),'true');
+    assert((await statementsTab.getAttribute('class')).includes('tab active'));
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>{state.theme=theme;render()},theme);
+      const chip=button('Quarterly');
+      assert.equal(await chip.getAttribute('aria-pressed'),'true');
+      assert.equal(await chip.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+      assert(await chip.evaluate(el=>el.classList.contains('chip')&&el.parentElement.classList.contains('sd-filter-chips')));
+    }
     const source = JSON.parse(fs.readFileSync('dist/data/fundamentals/BBCA.json', 'utf8')).reports['income-quarterly'];
     const revenue = source.rows.find(row => row.key === 'TotalRevenue');
     await field('unit').selectOption('original');
@@ -106,13 +117,27 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     await field('kind').selectOption('income');
     await field('year').selectOption('2026');
     await button('Quarterly').click();
-    await button('Compare Financial Statements').click();
+    await statementsTab.press('ArrowRight');
+    const compareTab=financialTabs.getByRole('tab',{name:'Compare Financial Statements',exact:true});
+    assert.equal(await compareTab.getAttribute('aria-selected'),'true');
+    assert(await compareTab.evaluate(el=>el===document.activeElement));
+    assert(await financial.getByRole('tabpanel',{name:'Compare Financial Statements',exact:true}).isVisible());
     await field('peer').locator('option[value="BMRI"]').waitFor({ state: 'attached' });
     await field('peer').selectOption('BMRI');
     await financial.getByRole('columnheader', { name: 'BMRI · IDR' }).waitFor();
     assert(await financial.getByRole('columnheader', { name: 'BBCA · IDR' }).isVisible());
     assert(await field('period').isVisible());
 
+    await details.getByRole('tab',{name:'Technical',exact:true}).click();
+    const technicalQuote=page.locator('.sd-detail-content .technical-price');
+    for(const width of [1600,390]){
+      await page.setViewportSize({width,height:950});
+      assert(await technicalQuote.evaluate(el=>{
+        const [price,change]=[...el.children].map(child=>child.getBoundingClientRect());
+        return price.right<=change.left&&price.top<change.bottom&&change.top<price.bottom;
+      }), 'Technical price and change share one row at '+width);
+    }
+    await page.setViewportSize({width:1600,height:1050});
     await page.locator('[data-page="research"]').click();
     assert.equal(await page.locator('.rail-nav [data-page="research"]').getAttribute('aria-current'), 'page');
     await page.locator('.rp-main-tabs').waitFor({ state: 'visible' });

@@ -263,8 +263,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await issuer.locator('.mk-board-tag.suspended').textContent(),'SUSPENDED');
  assert.deepEqual(await page.evaluate(()=>stocks.filter(s=>MAPSMarkets.isSuspended(s.code)).map(s=>s.code)),['MKNT']);
  await page.evaluate(()=>MAPSStockDetail.open('MTFN'));
- assert.deepEqual(await issuer.locator('[data-sd-notation]').allTextContents(),['E • L • Y • X']);
- await issuer.getByRole('button',{name:'Notasi Khusus E, L, Y, X'}).click();
+ assert.deepEqual(await issuer.locator('[data-sd-notation]').allTextContents(),['E','L','Y','X']);
+ await issuer.getByRole('button',{name:'Notasi Khusus E',exact:true}).click();
  const notation=page.getByRole('dialog',{name:'Notasi Khusus · MTFN'});
  assert.match(await notation.textContent(),/Papan Pemantauan Khusus/);
  assert.deepEqual(await notation.locator('li > strong').allTextContents(),['E','L','Y','X']);
@@ -305,7 +305,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   return [...template.content.querySelectorAll('.holding-symbol .tag,.holding-symbol .mk-board-tag')].map(tag=>tag.textContent);
  });
  assert.deepEqual(holdingBadges,['N'],'Stock holdings show notation only');
- const actionFilter=page.locator('[data-sd-filter="side"]');
+ await marketTab('Running Trade').click();
+ const actionFilter=mainMarket.locator('[data-sd-filter="side"]');
  await actionFilter.focus();
  assert.equal(await actionFilter.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
 

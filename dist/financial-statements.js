@@ -401,8 +401,8 @@
   return `<div class="financial-widget-diagram"><h4>${uiText(names[kind])}</h4>${statementVisual(record,kind,period,frequency==='annual'?'cumulative':'quarterly')}</div>`;
  }
 
- function modeButton(kind,name,selected){
-  return `<button type="button" class="btn small ${selected===kind?'active':''}" data-financial-mode="${kind}" aria-pressed="${kind===selected}">${uiText(name)}</button>`;
+ function modeButton(kind,name,selected,disabled=false){
+  return `<button type="button" class="chip" data-financial-mode="${kind}" aria-pressed="${kind===selected}" ${disabled?'disabled':''}>${uiText(name)}</button>`;
  }
 
  function keyStatsSection(record,view,overview){
@@ -411,7 +411,7 @@
   const metric=valuationMetrics.some(item=>item.key===view.valuation)?view.valuation:'pe';
   const picker=selected==='visual'?selector('valuation','Valuation metric',valuationMetrics.map(item=>option(item.key,item.label,metric)).join('')):'';
   const body=selected==='visual'?valuationBand(record,metric):overview(record)+`<div class="financial-ratio-table">${statsTable(record)}</div>`;
-  return `<div class="financial-keystats"><div class="financial-keystats-controls"><div class="financial-report-modes" role="group" aria-label="${uiText('Key Stats view')}">${modes}</div>${picker}</div><div data-financial-body>${body}</div></div>`;
+  return `<div class="financial-keystats"><div class="financial-keystats-controls"><div class="financial-report-modes sd-filter-chips" role="group" aria-label="${uiText('Key Stats view')}">${modes}</div>${picker}</div><div data-financial-body>${body}</div></div>`;
  }
 
  function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,keyOnly=false,overview}={}){
@@ -427,17 +427,19 @@
   const first=columns(record,view.kind,year,mode),second=columns(peer,view.kind,year,mode);
   const common=first.filter(a=>second.some(b=>a.date===b.date));
   const period=common.some(c=>c.date===view.period)?view.period:common[0]?.date;
-  const navigation=comparisonOnly?'':`<div class="financial-report-nav" role="group" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
+  const selectedView=hasComparison?'compare':'statements';
+  const navigation=comparisonOnly?'':`<div class="tabs hub-tabs financial-report-nav" role="tablist" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
    const active=(key==='compare')===hasComparison;
-   return `<button type="button" class="btn small ${active?'active':''}" data-financial-compare="${key}" aria-pressed="${active}">${uiText(name)}</button>`;
+   return `<button type="button" id="financial-view-${key}" class="tab ${active?'active':''}" role="tab" data-financial-compare="${key}" aria-selected="${active}" aria-controls="financial-view-panel" tabindex="${active?0:-1}">${uiText(name)}</button>`;
   }).join('')}</div>`;
+  const reportView=content=>comparisonOnly?content:`<div id="financial-view-panel" class="financial-report-view" role="tabpanel" aria-labelledby="financial-view-${selectedView}">${content}</div>`;
   const kindSelector=selector('kind','Statement',choices.map(([key,name])=>option(key,name,view.kind)).join(''));
-  if(view.kind==='key')return `<div class="financial-report">${navigation}<div class="financial-report-filters">${kindSelector}</div>${keyStatsSection(record,view,overview)}</div>`;
+  if(view.kind==='key')return `<div class="financial-report">${navigation}${reportView(`<div class="financial-report-filters">${kindSelector}</div>${keyStatsSection(record,view,overview)}`)}</div>`;
   const fields=kindSelector+
    selector('year','Year',years.length?years.map(y=>option(y,y,year)).join(''):option('','—',''))+
    (hasComparison?selector('peer','Compare with',option('','Select an issuer',view.peer)+peers.filter(r=>r.code!==record.code&&r.hasReports).map(r=>option(r.code,r.code+' · '+r.name,view.peer)).join('')):'')+
    (hasComparison&&common.length?selector('period','Period',common.map(c=>option(c.date,c.label+' · '+c.date,period)).join('')):'');
-  const views=['cumulative','quarterly','visual'].map(kind=>`<button type="button" class="btn small ${selected===kind?'active':''}" data-financial-mode="${kind}" aria-pressed="${kind===selected}" ${modes.includes(kind)?'':'disabled'}>${uiText(kind[0].toUpperCase()+kind.slice(1))}</button>`).join('');
+  const views=['cumulative','quarterly','visual'].map(kind=>modeButton(kind,kind[0].toUpperCase()+kind.slice(1),selected,!modes.includes(kind))).join('');
   let body;
   if(hasComparison&&!view.peer)body=loadingIndex||empty('Select an issuer','Choose a second issuer to compare the statements.');
   else if(hasComparison&&!peer)body=loadingPeer;
@@ -448,7 +450,7 @@
   const showUnits=currency&&selected!=='visual';
   const units=hasComparison?'Billions · reporting currency':currency+' Billion';
   const tools=selected!=='visual'&&(hasComparison?period:first.length)?`<div class="financial-report-tools"><label>${uiText('Find a metric')}<input type="search" data-financial-field="query" value="${esc(view.query)}" placeholder="${uiText('Search metrics')}"></label>${showUnits?selector('unit','Monetary display',option('billions',units,view.unit)+option('original','Original units',view.unit)):''}</div>`:'';
-  return `<div class="financial-report">${navigation}<div class="financial-report-filters">${fields}</div><div class="financial-report-modes" role="group" aria-label="Reporting view">${views}</div><div class="financial-report-title"><h3>${uiText(names[view.kind])}</h3></div>${tools}<div data-financial-body>${body}</div></div>`;
+  return `<div class="financial-report">${navigation}${reportView(`<div class="financial-report-filters">${fields}</div><div class="financial-report-modes sd-filter-chips" role="group" aria-label="Reporting view">${views}</div><div class="financial-report-title"><h3>${uiText(names[view.kind])}</h3></div>${tools}<div data-financial-body>${body}</div>`)}</div>`;
  }
 
  window.MAPSFinancialStatements={createView,panel,latestStatementVisual};

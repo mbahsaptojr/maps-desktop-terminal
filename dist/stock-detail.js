@@ -424,7 +424,12 @@
  function afterRenderTabs(){document.querySelectorAll('.sd-page .sd-table-wrap,.sd-page .table-wrap').forEach(el=>{const host=el.closest('.sd-detail-content,.sd-market-content,.sd-activity-content');if(!host||el.closest('.sd-action-card')||el.closest('.sd-orderbook-rows'))return;const available=host.clientHeight-el.offsetTop-12;el.style.maxHeight=Math.max(110,available)+'px'});document.querySelectorAll('.sd-detail-content,.sd-market-content,.sd-activity-content').forEach(el=>el.classList.toggle('sd-has-empty',!!el.querySelector('.hub-empty,.empty')&&!el.querySelector('table,.fund-widget-metrics')));document.querySelectorAll('.sd-tabs').forEach(el=>{const sync=()=>{const left=el.previousElementSibling,right=el.nextElementSibling,fits=el.scrollWidth<=el.parentElement.clientWidth-24;left.hidden=fits||el.scrollLeft<2;right.hidden=fits||el.scrollLeft+el.clientWidth>=el.scrollWidth-2;left.disabled=left.hidden;right.disabled=right.hidden};el.onscroll=sync;sync()})}
  document.addEventListener('keydown',e=>{const tab=e.target.closest('.sd-tabs>[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const items=[...tab.parentElement.children],i=items.indexOf(tab),j=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length,key=tab.parentElement.dataset.keepScroll,value=items[j].dataset.value;items[j].click();document.querySelector(`.sd-tabs[data-keep-scroll="${CSS.escape(key)}"] [data-value="${value}"]`)?.focus()});
  window.MAPSStockDetail={get activeCode(){return ui.code},open,openSection,page,topbar,searchStock,hscDirectory,get reportView(){return ui.report},reportViewFor:element=>viewFor(element).report,afterRender,afterRenderTabs,refreshMarketData,removeFavoriteSlot,setFavoriteStock,code:()=>ui.code};
- if(MAPSDemoLogin.isLoggedIn()){if(!location.hash||location.hash==='#login')openHomePage();else route()}
+ if(MAPSDemoLogin.isLoggedIn()){
+  const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+  const dashboardRoute=/^#(?:watchlist|research)(?:\/|$)/.test(location.hash);
+  if(!location.hash||location.hash==='#login'||(reload&&dashboardRoute&&state.reloadToSideMenuHome))openHomePage();
+  else route();
+ }
  function refreshMarketData(){
   document.querySelectorAll('[data-sd-change]').forEach(el=>{
    const s=by(el.dataset.sdChange);

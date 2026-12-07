@@ -72,6 +72,7 @@
   }
  }
  function updateMenuOrder(order,focus){
+  if(order[0]!==state.sideMenuOrder[0])state.reloadToSideMenuHome=true;
   state.sideMenuOrder=order;
   const menu=app.querySelector('#main-navigation'),scrollTop=menu.scrollTop;
   menu.append(...order.map(id=>menu.querySelector(`[data-page="${id}"]`)));

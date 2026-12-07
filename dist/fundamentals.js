@@ -159,6 +159,15 @@
    if(context)updateFinancial(context,target,event);
   });
  }
+ document.addEventListener('keydown',e=>{
+  const tab=e.target.closest('[role="tab"][data-financial-compare]');
+  if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const tabs=[...tab.parentElement.querySelectorAll('[role="tab"]')];
+  const index=tabs.indexOf(tab);
+  const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  e.preventDefault();
+  tabs[next].click();
+ });
 
  function detail(code,tab,reportView){if(tab==='Financial')return financialPanel(code,reportView);ensure(code);const r=cache.get(code);if(!r)return loading(code);if(tab==='Profile')return profile(r);return overview(r)}
  window.MAPSFundamentals={detail,analystPanel,widget,statementWidget,createReportView,openResearch,financialPanel,ensure,get:code=>cache.get(code),status:code=>pending.has(code)?'loading':missing.has(code)?'missing':errors.has(code)?'error':null,format:{number,percent,ratio,reportValue}};

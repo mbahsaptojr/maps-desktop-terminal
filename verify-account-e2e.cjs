@@ -1,6 +1,42 @@
 const authenticate=require('./tools/auth-test-session.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{spawn}=require('node:child_process');
 let server,browser,page;const base='http://127.0.0.1:4173',key='maps-demo-login-v1';
+async function verifySideMenu(browser){
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ try {
+  await context.route('https://s3.tradingview.com/**',route=>route.abort());
+  await authenticate(context,base);
+  const page=await context.newPage();
+  await page.goto(base);
+  const sideMenu=async()=>{await page.locator('.rail-bottom [data-page="settings"]').click();await page.locator('[data-settings-section="side-menu"]').click()};
+  const firstMenu=()=>page.locator('#main-navigation [data-page]').first().getAttribute('data-page');
+  await sideMenu();
+  const sourceGrip=await page.locator('[data-settings-menu-grip="markets"]').boundingBox();
+  const targetRow=await page.locator('[data-settings-menu-row="watchlist"]').boundingBox();
+  await page.mouse.move(sourceGrip.x+sourceGrip.width/2,sourceGrip.y+sourceGrip.height/2);
+  await page.mouse.down();
+  await page.mouse.move(sourceGrip.x+sourceGrip.width/2,targetRow.y+targetRow.height/4,{steps:8});
+  await page.mouse.up();
+  assert.equal(await firstMenu(),'markets');
+  assert.equal(await page.locator('[data-settings-menu-row="markets"] .settings-menu-home').textContent(),'Home page');
+  assert.match(new URL(page.url()).hash,/^#watchlist\//);
+  await page.reload();
+  await page.locator('#main-navigation [data-page="markets"][aria-current="page"]').waitFor();
+  await page.goto(base+'/?side-menu-test=1#watchlist/BBRI');
+  await page.locator('[data-sd-page][data-detail-code="BBRI"]').waitFor();
+  await page.reload();
+  await page.locator('#main-navigation [data-page="markets"][aria-current="page"]').waitFor();
+  await page.locator('[data-page="research"]').click();
+  await sideMenu();
+  await page.locator('[data-settings-reset-menu]').click();
+  assert.equal(await firstMenu(),'watchlist');
+  assert.match(new URL(page.url()).hash,/^#research/);
+  await page.reload();
+  await page.locator('#main-navigation [data-page="watchlist"][aria-current="page"]').waitFor();
+ } finally {
+  await context.close();
+ }
+}
 (async()=>{
  try{await fetch(base,{signal:AbortSignal.timeout(1000)})}catch{server=spawn(process.execPath,['tools/serve.cjs'],{stdio:'ignore'});for(let i=0;i<40;i++){try{await fetch(base,{signal:AbortSignal.timeout(500)});break}catch{await new Promise(r=>setTimeout(r,100))}}}
  browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext({viewport:{width:1440,height:1000}});await context.route('https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js',route=>route.fulfill({contentType:'application/javascript',body:`{const frame=document.createElement('iframe');frame.srcdoc='<html><body>TradingView chart fixture</body></html>';document.currentScript.parentElement.querySelector('.tradingview-widget-container__widget').appendChild(frame);}`}));page=await context.newPage();page.setDefaultTimeout(10000);const errors=[],posts=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.method()==='POST')posts.push(r.url())});
@@ -75,5 +111,6 @@ let server,browser,page;const base='http://127.0.0.1:4173',key='maps-demo-login-
  await directChangelog.locator('.changelog-updated[datetime]').waitFor();
  assert.equal(new URL(directChangelog.url()).pathname,'/changelog.html');
  await guest.close();
- assert.deepEqual(errors,[]);assert(posts.every(url=>url.startsWith(base+'/api/auth/')));console.log('Passed account menu, version and changelog navigation, protected changelog deep link, accordions, portfolio, Settings, logout, retained data, responsive light/dark menu and stale-render cleanup.');
+ await verifySideMenu(browser);
+ assert.deepEqual(errors,[]);assert(posts.every(url=>url.startsWith(base+'/api/auth/')));console.log('Passed account menu, version and changelog navigation, protected changelog deep link, accordions, portfolio, Settings, logout, retained data, responsive light/dark menu, Side Menu home after reload and stale-render cleanup.');
 })().catch(async e=>{console.error(e);process.exitCode=1;if(page){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/account-failure.png',fullPage:true}).catch(()=>{})}}).finally(async()=>{await browser?.close();server?.kill()});

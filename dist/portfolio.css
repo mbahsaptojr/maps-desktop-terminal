@@ -84,6 +84,8 @@
 .po-stock-name small{display:block;color:var(--secondary);font-size:12px;line-height:18px;margin-top:4px;overflow-wrap:anywhere}
 .po-stock-name [data-po-stock-slot]{display:inline-flex;max-width:100%;min-width:0}
 .po-stock-name .wm-symbol-trigger{font-size:16px;min-height:32px;gap:8px;padding:0}
+#ft-dock .po-stock-name .wm-symbol-trigger{padding-inline:4px}
+#ft-dock .po-stock-name .wm-symbol-trigger:focus-visible{outline-offset:-2px}
 .po-stock-name .wm-panel-search-field{width:100%;min-width:0}
 .po-stock-price{text-align:right;flex-shrink:0}
 .po-stock-price strong{display:block;font-size:17px;line-height:28px;font-variant-numeric:tabular-nums}
