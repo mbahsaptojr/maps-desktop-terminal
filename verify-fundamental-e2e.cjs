@@ -42,13 +42,16 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
 
     await page.goto(base + '/#watchlist/BBCA');
     const details = page.getByRole('tablist', { name: 'Details', exact: true });
-    await details.getByRole('tab', { name: 'Fundamental', exact: true }).click();
+    await details.getByRole('tab', { name: 'Financial', exact: true }).click();
     const financial = page.locator('[data-financial-code="BBCA"]');
     await financial.getByRole('button', { name: 'Coba lagi', exact: true }).click();
     const field = name => financial.locator('[data-financial-field="' + name + '"]');
     const button = name => financial.getByRole('button', { name, exact: true });
 
     await field('year').waitFor();
+    assert.equal(await field('kind').inputValue(), 'income');
+    assert.deepEqual(await field('kind').locator('option').evaluateAll(options=>options.map(o=>o.value)),['income','balance','cashflow']);
+    assert.equal(await financial.locator('.financial-report-nav').count(),0);
     const source = JSON.parse(fs.readFileSync('dist/data/fundamentals/BBCA.json', 'utf8')).reports['income-quarterly'];
     const revenue = source.rows.find(row => row.key === 'TotalRevenue');
     await field('unit').selectOption('original');
@@ -88,37 +91,20 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     assert.match(await cashFlow.textContent(),/Operating Cash Flow/);
     assert.match(await cashFlow.textContent(),/Ending Cash Balance/);
 
-    assert.deepEqual(await field('kind').locator('option').evaluateAll(options=>options.map(o=>o.value)),['income','balance','cashflow','key']);
-    await field('kind').selectOption('key');
-    await button('Ratios').click();
-    assert(await financial.getByRole('heading',{name:'Quarterly Ratios'}).isVisible());
-    await button('Visual').click();
-    const band=financial.locator('[data-valuation-band]');
-    const metric=field('valuation');
-    assert.deepEqual(await metric.locator('option').allTextContents(),['PER TTM','PBV']);
-    for(const [key,label] of [['pe','PER TTM'],['pb','PBV']]){
-      await metric.selectOption(key);
-      assert.equal(await band.count(),1);
-      assert.equal(await band.getAttribute('data-valuation-band'),key);
-      assert.equal(await band.locator('svg rect').count(),5);
-      assert(await band.getByRole('img',{name:new RegExp('Illustrative '+label+' over time')}).isVisible());
-    }
-    await field('kind').selectOption('income');
-    await field('year').selectOption('2026');
-    await button('Quarterly').click();
-    await button('Compare Financial Statements').click();
-    await field('peer').locator('option[value="BMRI"]').waitFor({ state: 'attached' });
-    await field('peer').selectOption('BMRI');
-    await financial.getByRole('columnheader', { name: 'BMRI · IDR' }).waitFor();
-    assert(await financial.getByRole('columnheader', { name: 'BBCA · IDR' }).isVisible());
-    assert(await field('period').isVisible());
+    await field('kind').selectOption('balance');
+    assert(await financial.getByRole('heading',{name:'Balance Sheet',exact:true}).isVisible());
+    assert.equal(await field('peer').count(),0);
+    await details.getByRole('tab',{name:'Key Stats',exact:true}).click();
+    await page.locator('[data-keystats-code="BBCA"]').waitFor();
+    await details.getByRole('tab',{name:'Comparison',exact:true}).click();
+    await page.locator('.sd-detail-panel .sc-table').waitFor();
 
     await page.locator('[data-page="research"]').click();
     assert.equal(await page.locator('.rail-nav [data-page="research"]').getAttribute('aria-current'), 'page');
     await page.locator('.rp-main-tabs').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#workspace [data-fund-code], #workspace table').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('Passed financial data retry, exact source values, nested rows, periods, ratios, issuer comparison and navigation to Research.');
+    console.log('Passed financial data retry, exact source values, nested rows, periods, the three statements and separate issuer tabs.');
   } finally {
     await browser?.close();
     server?.kill();

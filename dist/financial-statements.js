@@ -414,10 +414,10 @@
   return `<div class="financial-keystats"><div class="financial-keystats-controls"><div class="financial-report-modes" role="group" aria-label="${uiText('Key Stats view')}">${modes}</div>${picker}</div><div data-financial-body>${body}</div></div>`;
  }
 
- function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,keyOnly=false,overview}={}){
+ function panel(record,view,peer,peers,loadingPeer,loadingIndex,{comparisonOnly=false,statementsOnly=false,keyOnly=false,overview}={}){
   if(keyOnly)return keyStatsSection(record,view,overview);
-  const hasComparison=comparisonOnly||view.compare;
-  const choices=Object.entries(names).filter(([key])=>key!=='key'||!hasComparison);
+  const hasComparison=!statementsOnly&&(comparisonOnly||view.compare);
+  const choices=Object.entries(names).filter(([key])=>key!=='key'||!(hasComparison||statementsOnly));
   view={...view,kind:choices.some(([key])=>key===view.kind)?view.kind:'income'};
   const modes=view.kind==='balance'?['quarterly']:['cumulative','quarterly',...(hasComparison?[]:['visual'])];
   const selected=modes.includes(view.mode)?view.mode:modes[0];
@@ -427,7 +427,7 @@
   const first=columns(record,view.kind,year,mode),second=columns(peer,view.kind,year,mode);
   const common=first.filter(a=>second.some(b=>a.date===b.date));
   const period=common.some(c=>c.date===view.period)?view.period:common[0]?.date;
-  const navigation=comparisonOnly?'':`<div class="financial-report-nav" role="group" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
+  const navigation=comparisonOnly||statementsOnly?'':`<div class="financial-report-nav" role="group" aria-label="${uiText('Financial view')}">${[['statements','Financial Statements'],['compare','Compare Financial Statements']].map(([key,name])=>{
    const active=(key==='compare')===hasComparison;
    return `<button type="button" class="btn small ${active?'active':''}" data-financial-compare="${key}" aria-pressed="${active}">${uiText(name)}</button>`;
   }).join('')}</div>`;

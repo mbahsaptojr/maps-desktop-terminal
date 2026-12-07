@@ -29,19 +29,21 @@
   }apply();
  }
  function geometry(hidden=view.root.classList.contains('sd-list-hidden')){
-  const {root,layout}=view,gap=parseFloat(getComputedStyle(root).columnGap),space=root.clientWidth-(hidden?1:2)*gap;
+  const {root,layout}=view,gap=parseFloat(getComputedStyle(root).columnGap);
+  const marketHidden=root.classList.contains('sk-market-hidden');
+  const space=root.clientWidth-(2-Number(hidden)-Number(marketHidden))*gap;
   const rightRatio=layout.right??defaults(root).right;
-  const left=hidden?0:clamp(space*layout.left,MIN.left,space-MIN.right-MIN.center);
-  const right=clamp(space*(hidden?rightRatio/(1-layout.left):rightRatio),MIN.right,space-left-MIN.center);
-  return {hidden,gap,space,left,right,center:space-left-right};
+  const left=hidden?0:clamp(space*layout.left,MIN.left,space-(marketHidden?0:MIN.right)-MIN.center);
+  const right=marketHidden?0:clamp(space*(hidden?rightRatio/(1-layout.left):rightRatio),MIN.right,space-left-MIN.center);
+  return {hidden,marketHidden,gap,space,left,right,center:space-left-right};
  }
  function apply(){if(!view?.root.isConnected)return;const {root,buttons}=view,desktop=innerWidth>980;root.classList.toggle('sd-resizable',desktop);for(const b of Object.values(buttons))b.hidden=!desktop;
   if(!desktop){root.style.removeProperty('grid-template-columns');return}
-  const g=geometry();root.style.gridTemplateColumns=g.hidden?`${g.center}px ${g.right}px`:`${g.left}px ${g.center}px ${g.right}px`;
+  const g=geometry();root.style.gridTemplateColumns=[...(g.hidden?[]:[g.left]),g.center,...(g.marketHidden?[]:[g.right])].map(width=>width+'px').join(' ');
   const columns=g.hidden?geometry(false):g;
   root.parentElement.style.setProperty('--sd-list-width',columns.left+'px');
-  root.parentElement.style.setProperty('--sd-market-width',columns.right+'px');
-  buttons.left.hidden=g.hidden;buttons.left.style.left=(g.left+g.gap/2)+'px';buttons.right.style.left=(g.hidden?g.center+g.gap/2:g.left+g.center+1.5*g.gap)+'px';
+  if(!g.marketHidden)root.parentElement.style.setProperty('--sd-market-width',columns.right+'px');
+  buttons.left.hidden=g.hidden;buttons.left.style.left=(g.left+g.gap/2)+'px';buttons.right.hidden=g.marketHidden;buttons.right.style.left=(g.hidden?g.center+g.gap/2:g.left+g.center+1.5*g.gap)+'px';
   for(const [id,value,min,max,basis]of [['left',g.left,MIN.left,g.space-g.right-MIN.center,g.space],['right',g.right,MIN.right,g.space-g.left-MIN.center,g.space]]){const b=buttons[id];b.setAttribute('aria-valuemin',String(Math.round(min/basis*100)));b.setAttribute('aria-valuemax',String(Math.round(max/basis*100)));b.setAttribute('aria-valuenow',String(Math.round(value/basis*100)));b.setAttribute('aria-valuetext',Math.round(value)+' pixels')}
   window.MAPSStockDetail?.afterRenderTabs?.();
  }
