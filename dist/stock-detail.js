@@ -228,7 +228,7 @@
  }
  function topbar(){
   const s=by(ui.code)||stocks[0],watched=MAPSWatchlists.codesFor('all').includes(s.code);
-  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}${uiText('Watchlist')}</button></div></div><div class="sd-heading-quote">${quote(s)}</div><div class="sd-heading-actions"><button class="btn small" data-fund-analyst="${s.code}">Analyst Recommendations</button></div></div>`;
+  return `<div class="sd-heading"><div class="sd-stock-title"><div class="sd-identity-row"><h1 class="sd-symbol-slot" data-sd-symbol-slot>${stockTrigger()}</h1><div class="sd-issuer-tags">${detailTags(s)}</div><button class="btn ${watched?'is-watched':''}" data-sd-watch aria-pressed="${watched}" title="${watched?'In your watchlist · manage watchlists':'Add to watchlist'}">${icon('star')}${uiText('Watchlist')}</button></div></div><div class="sd-heading-quote">${quote(s)}</div></div>`;
  }
  const favoriteLists=()=>MAPSWatchlists.lists().filter(list=>list.favorite&&!list.virtual);
  function favoriteSections(){

@@ -69,6 +69,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator('.sd-watchlist [data-stock="BBCA"]').click();assert.match(page.url(),/#watchlist\/BBCA$/);const chart=page.locator('.sd-detail-content .sd-chart iframe');await chart.waitFor();const frame=await chart.elementHandle();
  const details=page.getByRole('tablist',{name:'Details',exact:true});
  const detailBody=page.locator('.sd-detail-content');
+ assert.equal(await page.locator('.topbar-stock [data-fund-analyst]').count(),0);
  for(const label of ['Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Fundamental']){
   await details.getByRole('tab',{name:label,exact:true}).click();
   assert((await detailBody.innerText()).trim().length>0,label);
@@ -354,7 +355,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await sectorDrawer.locator('[data-detail-stock=BMRI]').click();
  assert.equal(await sectorDrawer.count(),0);
  assert.equal(await page.locator('[data-sd-page]').getAttribute('data-detail-code'),'BMRI');
- await page.locator('.global-search').click();
+ await page.locator('[data-page="markets"]').click();
+ await page.locator('.topbar').getByRole('button',{name:'Search Stocks',exact:true}).click();
  const globalQuery=page.getByRole('combobox',{name:'Search Stocks'});
  const clearGlobal=page.getByRole('button',{name:'Clear stock search'});
  assert.equal(await clearGlobal.isVisible(),false);
@@ -365,6 +367,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await clearGlobal.isVisible(),false);
  assert.equal(await page.getByText('Recent Search',{exact:true}).isVisible(),true);
  await globalQuery.press('Escape');
+ await page.locator('[data-page="watchlist"]').click();
  for(const viewport of [{width:1440,height:860},{width:390,height:550}]){
   await page.setViewportSize(viewport);
   await page.evaluate(()=>MAPSFastTrade.open('MKNT'));

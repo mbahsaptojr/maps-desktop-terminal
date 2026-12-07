@@ -94,7 +94,7 @@
   // expected event advances. The picker reports a completed selection directly.
   function expected(e) {
     if(!active||paused||preparing||(pendingAction&&e.type!=='input')||e.target.closest('#learning-tour'))return;
-    const s=step(),a=s.expected;if(!a||a.event!==e.type||(!e.isTrusted&&e.type!=='maps-global-stock-selected'))return;
+    const s=step(),a=s.expected;if(!a||a.event!==e.type||(!e.isTrusted&&!['maps-global-stock-opened','maps-global-stock-selected'].includes(e.type)))return;
     const el=e.target.closest(a.selector);if(!el||el.disabled)return;
     if(e.type==='input'&&!el.value.trim()){clearTimeout(actionTimer);pendingAction=false;return;}
     if(state.page!==(s.page||tutorial().page))return;
@@ -106,7 +106,7 @@
       if(progress(active).step<tutorial().steps.length-1)move(1);else draw();
     },e.type==='input'?650:120);
   }
-  for(const type of ['click','input','change','maps-global-stock-selected'])window.addEventListener(type,expected,true);
+  for(const type of ['click','input','change','maps-global-stock-opened','maps-global-stock-selected'])window.addEventListener(type,expected,true);
   portal.addEventListener('click',e=>{
     const action=e.target.closest('[data-tour]')?.dataset.tour;if(!action)return;
     if(action==='exit')stop();else if(action==='resume')withLogin(()=>{paused=false;showStep();},{id:active,step:progress(active).step});

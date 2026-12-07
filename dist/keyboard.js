@@ -73,11 +73,11 @@
   else if(id==='maximize')window.MAPSWidgets?.maximizeActive();
   else if(id==='buy'||id==='sell')buySell(id==='buy'?'Buy':'Sell');
   else if(id==='orders')openOrders();
-  else if(id==='save')document.querySelector('[data-wm-action="save"]')?.click();
+  else if(id==='save')window.MAPSWidgets?.saveActive();
  }
  function commands(){
   const code=stockCode(),panel=window.MAPSWidgets?.keyboardContext();
-  const items=bindings.filter(b=>b.id!=='commands').map(b=>({id:b.id,name:b.name+(code&&['buy','sell'].includes(b.id)?' '+code:''),detail:b.description,keys:isEnabled(b.id)?keys(b):'',disabled:['buy','sell'].includes(b.id)?!code:b.id==='maximize'?!panel:b.id==='save'?!document.querySelector('[data-wm-action="save"]'):false,run:()=>run(b.id)}));
+  const items=bindings.filter(b=>b.id!=='commands').map(b=>({id:b.id,name:b.name+(code&&['buy','sell'].includes(b.id)?' '+code:''),detail:b.description,keys:isEnabled(b.id)?keys(b):'',disabled:['buy','sell'].includes(b.id)?!code:b.id==='maximize'?!panel:b.id==='save'?!window.MAPSWidgets?.canSaveActive():false,run:()=>run(b.id)}));
   for(const button of document.querySelectorAll('.rail [data-page]'))items.push({id:'page-'+button.dataset.page,name:'Open '+(button.getAttribute('aria-label')||button.textContent.trim()),detail:'Navigation',run:()=>button.click()});
   const add=document.querySelector('[data-wm-action="catalog"]');
   if(add)items.push({id:'add-widget',name:'Add widget',detail:'Workspace',disabled:add.disabled,run:()=>add.click()});
@@ -139,9 +139,6 @@
  window.MAPSWidgets.afterRender=function(){
   baseAfterRender();
   if(validCode(context()?.code))lastStockCode=context().code;
-  const search=document.querySelector('.global-search .key');if(search){search.textContent=keys(bindings[0]);search.hidden=!isEnabled('stock')}
-  const searchButton=document.querySelector('.global-search');
-  if(isEnabled('stock'))searchButton?.setAttribute('aria-keyshortcuts',isMac?'Meta+K':'Control+K');else searchButton?.removeAttribute('aria-keyshortcuts');
   for(const button of document.querySelectorAll('[data-wm-max]'))button.title=button.getAttribute('aria-label')+(isEnabled('maximize')?' ('+keys(bindings.find(b=>b.id==='maximize'))+')':'');
  };
  window.MAPSWidgets.afterRender();

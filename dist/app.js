@@ -249,8 +249,8 @@ function trendingStrip(){
 }
 const globalSearchLabel='Search Stocks';
 const globalSearchRecentKey='maps-global-stock-recent-v1';
-function globalSearchTrigger(){
- return `<button type="button" class="global-search" data-action="search" aria-haspopup="listbox" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K">${icon('search')}<span class="grow">${uiText(globalSearchLabel)}</span><span class="key" aria-hidden="true">⌘ K</span></button>`;
+function headerSearchTrigger(){
+ return `<button type="button" class="header-stock-search" data-action="search" aria-label="${esc(uiText(globalSearchLabel))}" aria-haspopup="listbox" aria-expanded="false">${icon('search')}<span>${uiText('Search')}</span></button>`;
 }
 function openGlobalSearch(){
  const slot=app.querySelector('[data-global-search-slot]');
@@ -259,68 +259,102 @@ function openGlobalSearch(){
  if(input){input.focus();return;}
  if(overlay.innerHTML)closeModal();
  MAPSStockPicker.open({
-  slot,inputId:'symbol-search',label:uiText(globalSearchLabel),placeholder:uiText(globalSearchLabel),
+  slot,inputId:'symbol-search',label:uiText(globalSearchLabel),placeholder:uiText('Search'),
   caption:'Global search',emptyRecent:'No recent stock searches.',getCode:()=>'',
   getRecent:()=>{
    try{const recent=JSON.parse(localStorage.getItem(globalSearchRecentKey));return Array.isArray(recent)?MAPSInstruments.normalizeCodes(recent):[]}
    catch{return []}
   },
   setRecent:codes=>{try{localStorage.setItem(globalSearchRecentKey,JSON.stringify(codes))}catch{}},
-  restore:globalSearchTrigger,
+  restore:headerSearchTrigger,
   onSelect:(code,remember)=>{
    remember();
    slot.dispatchEvent(new Event('maps-global-stock-selected',{bubbles:true}));
    if(window.MAPSStockDetail)MAPSStockDetail.open(code);else selectStock(code);
   }
  });
+ slot.dispatchEvent(new Event('maps-global-stock-opened',{bubbles:true}));
 }
 function topbarContent(){
  if(state.page==='watchlist'&&window.MAPSStockDetail)return MAPSStockDetail.topbar();
- return `<div class="topbar-search"><div class="global-search-slot" data-global-search-slot>${globalSearchTrigger()}</div>${state.page==='markets'?window.MAPSMarkets?.topbarActions()||'':''}</div>`;
+ return `<div class="header-search"><div data-global-search-slot>${headerSearchTrigger()}</div></div>${state.page==='markets'?window.MAPSMarkets?.topbarActions()||'':''}`;
 }
 function headerOrderCode(){return state.page==='watchlist'?window.MAPSStockDetail?.activeCode:state.page==='trading'?window.MAPSWidgets?.activeBookCode?.()||state.stock:state.stock}
-function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar${state.page==='watchlist'?' topbar-stock':''}">${topbarContent()}<div class="top-actions"><div class="prototype-watermark">Prototype prepared by MASI PMO Teams</div><div class="header-orders" role="group" aria-label="Order shortcuts"><button class="btn small buy" data-action="portfolio-buy" data-code="${esc(headerOrderCode()||'')}">Buy</button><button class="btn small sell" data-action="portfolio-sell" data-code="${esc(headerOrderCode()||'')}">Sell</button><button class="btn small" data-action="fast-trade" data-code="${esc(headerOrderCode()||'')}">Fast Order</button></div><button class="account-trigger" id="account-trigger" data-action="account" aria-label="${uiText('Account management')}" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${uiText(demoAccount.name)}</strong>${uiText(demoAccount.type)}</span>${icon('chevron-down')}</button></div></header><main id="workspace" aria-label="${uiText(sideMenuPages.get(state.page)?.[1]||'MAPS')}" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="${uiText('Running stocks')}">${trendingStrip()}</footer></div></div>`}
+function shell(){return `<div class="app-shell ${state.sidebarCollapsed?'sidebar-collapsed':''}">${nav()}<div class="main-shell"><header class="topbar${state.page==='watchlist'?' topbar-stock':' topbar-workspace'}">${topbarContent()}<div class="top-actions"><div class="header-orders" role="group" aria-label="Order shortcuts"><button class="btn small buy" data-action="portfolio-buy" data-code="${esc(headerOrderCode()||'')}">Buy</button><button class="btn small sell" data-action="portfolio-sell" data-code="${esc(headerOrderCode()||'')}">Sell</button><button class="btn small" data-action="fast-trade" aria-label="Fast Order" title="Fast Order" data-code="${esc(headerOrderCode()||'')}"><span class="header-fast-icon">${icon('zap')}</span><span class="header-fast-label">Fast Order</span></button></div><button class="account-trigger" id="account-trigger" data-action="account" aria-label="${uiText('Account management')}" aria-expanded="false" aria-controls="account-dropdown"><span class="avatar">D</span><span class="account-text"><strong>${uiText(demoAccount.name)}</strong>${uiText(demoAccount.type)}</span>${icon('chevron-down')}</button></div></header><main id="workspace" aria-label="${uiText(sideMenuPages.get(state.page)?.[1]||'MAPS')}" tabindex="-1">${page()}</main><footer class="market-footer" aria-label="${uiText('Running stocks')}">${trendingStrip()}</footer></div></div>`}
 let workspaceTabsObserver;
-function bindWorkspaceTabArrows(scroller){
+function bindWorkspaceTabOverflow(scroller){
  workspaceTabsObserver?.disconnect();
- const nav=scroller?.parentElement;
- if(!nav)return;
- const [left,right]=nav.querySelectorAll('.wm-tab-arrow');
- const [list,newTab]=scroller.children;
+ if(!scroller)return;
+ const nav=scroller.parentElement,list=scroller.firstElementChild;
+ const overflow=nav.querySelector('.wm-tab-overflow'),newTab=nav.querySelector('.wm-new-tab');
+ const popover=nav.querySelector('.wm-tab-popover');
+ const gap=parseFloat(getComputedStyle(nav).columnGap)||0;
+ const clippedTabs=()=>{
+  const bounds=scroller.getBoundingClientRect();
+  return [...list.children].filter(tab=>{
+   const item=tab.getBoundingClientRect();
+   return item.left<bounds.left-1||item.right>bounds.right+1;
+  });
+ };
  function sync(){
-  const overflow=list.offsetWidth+newTab.offsetWidth+12>nav.clientWidth+1;
-  left.hidden=right.hidden=!overflow;
-  left.disabled=scroller.scrollLeft<1;
-  right.disabled=scroller.scrollLeft+scroller.clientWidth>=scroller.scrollWidth-1;
+  overflow.hidden=list.offsetWidth+newTab.offsetWidth+gap<=nav.clientWidth+1;
+  if(overflow.hidden){if(popover.matches(':popover-open'))popover.hidePopover();return}
+  const count=clippedTabs().length;
+  overflow.firstElementChild.textContent='+'+count;
+  overflow.setAttribute('aria-label',`More workspace tabs (${count})`);
  }
+ function keepActiveInView(){
+  sync();
+  const active=list.querySelector('.workspace-tab.active');
+  if(!active)return;
+  const item=active.getBoundingClientRect(),bounds=scroller.getBoundingClientRect();
+  if(item.left<bounds.left||item.width>bounds.width)scroller.scrollLeft+=item.left-bounds.left;
+  else if(item.right>bounds.right)scroller.scrollLeft+=item.right-bounds.right;
+ }
+ overflow.addEventListener('click',()=>{
+  if(popover.matches(':popover-open')){popover.hidePopover();return}
+  popover.replaceChildren(...clippedTabs().map(tab=>{
+   const source=tab.querySelector('[data-wm-open]');
+   const option=document.createElement('button');
+   option.type='button';
+   option.dataset.wmOpen=source.dataset.wmOpen;
+   option.textContent=source.getAttribute('aria-label');
+   return option;
+  }));
+  popover.showPopover();
+  const item=overflow.getBoundingClientRect();
+  popover.style.top=item.bottom+4+'px';
+  popover.style.left=Math.max(8,Math.min(item.left,innerWidth-popover.offsetWidth-8))+'px';
+  popover.querySelector('button')?.focus({preventScroll:true});
+ });
+ popover.addEventListener('toggle',()=>overflow.setAttribute('aria-expanded',String(popover.matches(':popover-open'))));
  scroller.addEventListener('scroll',sync,{passive:true});
- workspaceTabsObserver=new ResizeObserver(sync);
+ workspaceTabsObserver=new ResizeObserver(keepActiveInView);
  workspaceTabsObserver.observe(nav);
  workspaceTabsObserver.observe(list);
- sync();
+ keepActiveInView();
 }
 function render(){
  window.MAPSResearch?.clearRoute();
  const previous=document.getElementById('workspace'),canvas=previous?.querySelector('[data-workspace-id]');
- const tabScroll=previous?.querySelector('.wm-tab-scroll');
- const selectedTab=tabScroll?.querySelector('[aria-selected="true"]')?.dataset.wmOpen;
+ const tabScroll=app.querySelector('.wm-tab-scroll');
  const panelScrollBody=panel=>panel.querySelector('.orderbook .book-rows')||panel.querySelector('.wm-widget-body');
  const scroll=canvas?{id:canvas.dataset.workspaceId,top:previous.scrollTop,left:previous.scrollLeft,panels:[...canvas.querySelectorAll('[data-widget-id]')].map(el=>[el.dataset.widgetId,panelScrollBody(el)?.scrollTop||0])}:null;
  window.MAPSTradingView?.beforeRender();
- document.documentElement.lang=state.language;document.body.dataset.theme=state.theme;app.innerHTML=shell();icons();bindChart();
+ document.documentElement.lang=state.language;document.body.dataset.theme=state.theme;app.innerHTML=shell();
+ const header=app.querySelector('.topbar-workspace');
+ if(header&&window.MAPSWidgets){
+  const search=header.querySelector('.header-search');
+  const strip=app.querySelector('#workspace .workspace-tabs');
+  if(strip)search.after(strip);else search.insertAdjacentHTML('afterend',MAPSWidgets.guideTabs());
+ }
+ icons();bindChart();
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
  window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
  const next=document.getElementById('workspace');
- const nextTabs=next?.querySelector('.wm-tab-scroll'),activeTab=nextTabs?.querySelector('[aria-selected="true"]');
- bindWorkspaceTabArrows(nextTabs);
- if(nextTabs){
-  nextTabs.scrollLeft=tabScroll?.scrollLeft||0;
-  if(activeTab&&activeTab.dataset.wmOpen!==selectedTab){
-   const item=activeTab.closest('.workspace-tab').getBoundingClientRect(),bounds=nextTabs.getBoundingClientRect();
-   if(item.left<bounds.left)nextTabs.scrollLeft+=item.left-bounds.left;
-   else if(item.right>bounds.right)nextTabs.scrollLeft+=item.right-bounds.right;
-  }
- }
+ const nextTabs=app.querySelector('.wm-tab-scroll');
+ if(nextTabs)nextTabs.scrollLeft=tabScroll?.scrollLeft||0;
+ bindWorkspaceTabOverflow(nextTabs);
  if(scroll&&next.querySelector('[data-workspace-id]')?.dataset.workspaceId===scroll.id){
   next.scrollTo({top:scroll.top,left:scroll.left,behavior:'instant'});
   for(const [id,top] of scroll.panels){const panel=next.querySelector(`[data-widget-id="${id}"]`);const body=panel&&panelScrollBody(panel);if(body)body.scrollTop=top}

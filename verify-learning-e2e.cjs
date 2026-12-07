@@ -42,7 +42,7 @@ let server,browser,page;const base='http://127.0.0.1:4173',key='maps-learning-pr
  assert.equal(await heading(),'Your navigation');assert(await page.locator('.learning-spotlight').isVisible());
  assert.equal(await page.locator('.learning-dimmer').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
  await page.locator('[data-action="theme"]').click();assert.equal((await pstate('orientation')).step,0,'Unrelated actions do not advance');
- await page.locator('[data-tour="next"]').click();assert.equal(await heading(),'Find a stock');await page.locator('[data-action="search"]').click();await page.waitForFunction(()=>MAPSLearningTour.progress('orientation').step===2);
+ await page.locator('[data-tour="next"]').click();assert.equal(await heading(),'Find a stock');await page.keyboard.press('ControlOrMeta+k');await page.waitForFunction(()=>MAPSLearningTour.progress('orientation').step===2);
  assert.equal(await heading(),'Search results');await page.locator('#symbol-search').fill('BBCA');assert.equal((await pstate('orientation')).step,2,'Typing does not interrupt stock selection');await page.locator('#symbol-search').press('Enter');await page.waitForFunction(()=>MAPSLearningTour.progress('orientation').step===3);
  await page.locator('[data-tour="previous"]').click();assert.equal((await pstate('orientation')).step,2);await page.locator('[data-tour="skip"]').click();assert.equal((await pstate('orientation')).step,3);
  await page.locator('[data-tour="learn"]').click();assert.equal(await page.locator('.guide-document h3').textContent(),'Data and calculation assumptions');assert(await page.locator('.learning-resume').isVisible());

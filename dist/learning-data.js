@@ -20,7 +20,7 @@
   const tutorials = [
     t('orientation', 'getting-started', 'Navigate MAPS Desktop', 'Navigation, stock search, demo data and keyboard access.', 'trading', 'keys', [
       s('Your navigation', 'Use the main sidebar to move between features. Workspace tabs keep their own panels and unsent ticket drafts.', '.rail-nav'),
-      s('Find a stock', 'Open the global stock search, or use Ctrl / Command K. Search by ticker or company name.', '[data-action="search"]', click('[data-action="search"]')),
+      s('Find a stock', 'Use Search to find a stock by ticker or company name. You can also press Command + K on macOS or Ctrl + K on Windows.', '[data-global-search-slot]', { event:'maps-global-stock-opened', selector:'[data-global-search-slot]' }),
       s('Search results', 'Type a ticker or company name. Click a result, or use the arrow keys and Enter to select it. Press Escape to close the search.', '#symbol-search', { event:'maps-global-stock-selected', selector:'[data-global-search-slot]' }, { prepare:[{ action:'search' }], keepTargetFocus:true }),
       s('Simulated live display', 'The live control animates demo quotes; it is not an exchange feed. You can pause it without placing an order.', '[data-live-toggle]', click('[data-live-toggle]'), { closeDialog:true, reference:ref.boundary }),
       s('Keep learning', 'Use Learning Center above Settings whenever you need a walkthrough or the original Reference & Help documentation.', '[data-action="docs"]')
@@ -34,14 +34,14 @@
     ]),
     t('workspaces', 'workspace', 'Manage workspaces and widgets', 'Templates, linked and comparison stock setups, editing, saving and layout controls.', 'trading', 'workspace', [
       s('Open workspaces', 'Switch between open tabs without merging their panel stocks or ticket drafts. Drag tabs to reorder them; closing a tab keeps its workspace in the library.', '.workspace-tabs'),
-      s('Browse templates', 'Browse workspaces opens saved layouts and templates. Opening a template is immediate; a new workspace is named when you Save.', '[data-wm-action="library"]', click('[data-wm-action="library"]')),
+      s('Browse templates', 'The Workspaces icon opens saved layouts and templates. You can name a new workspace when you save it.', '[data-wm-action="library"]', click('[data-wm-action="library"]')),
       s('Choose a starting point', 'Open a saved workspace, choose a template, or use Create workspace for an empty canvas. This is your real local workspace, so choose only if you want to change it.', '[data-wm-template], [data-wm-open], [data-wm-action="create-canvas"]', click('[data-wm-template], [data-wm-open], [data-wm-action="create-canvas"]')),
       s('Widget catalogue', 'Add widget opens a searchable catalogue with categories and grid/list views. Adding a widget changes your current draft; the tutorial never adds one for you.', '[data-wm-action="catalog"]', click('[data-wm-action="catalog"]')),
       s('Browse available widgets', 'Search or filter the catalogue, then add a panel if useful. Unique widgets cannot be added twice.', '.widget-catalog-cards', click('[data-wm-add]')),
       s('Panel stock setups', 'Click a panel ticker to search. Recent Search and Clear All apply to that panel; a stock change updates linked setup panels, while comparison groups stay independent. Unsent ticket drafts require confirmation.', '[data-wm-search]', click('[data-wm-search]'), { closeDialog:true }),
       s('Move, resize and maximize', 'Drag a non-interactive header area to move a widget. Move and resize handles support arrow keys; occupied boundaries stop resizing, and a blocked drop moves only the active widget to free space.', '[data-wm-header], [data-wm-resize]', null),
       s('Layout controls', 'Use maximize to focus a panel, duplicate eligible panels, or remove a widget. Lock prevents editing; Undo reverses workspace changes.', '[data-wm-max]', click('[data-wm-max]')),
-      s('Save and options', 'Save stores the workspace locally; unsaved drafts also survive refresh. Workspace options provide rename, duplicate, restore and delete; cloud sync and sharing are not connected.', '[data-wm-action="save"], [data-wm-menu]', click('[data-wm-action="save"]'))
+      s('Save and options', 'Close a draft tab to save it locally. Right-click a workspace tab to rename, duplicate, restore or delete the workspace.', '.workspace-tab.active .tab-close', click('.workspace-tab.active .tab-close'))
     ]),
     t('charts', 'workspace', 'Charts and technical analysis', 'Stock selection, periods, chart type, indicators and technical summaries.', 'trading', 'coverage', [
       s('Select the chart stock', 'Use the Price chart stock selector to choose its stock. In Classic, every chart, orderbook, Buy / Sell, Technical and Fundamental panel keeps its own stock. Running Trade shows all stocks. Use each panel’s stock picker independently; other panels and order drafts stay unchanged. Other single-stock desks keep linked panels.', '[data-widget-type="chart"] [data-wm-search]', click('[data-widget-type="chart"] [data-wm-search]')),
