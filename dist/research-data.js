@@ -125,9 +125,24 @@
    'A higher cost of capital rewards businesses with controlled capital expenditure and more predictable cash generation.',
    ['Measure cash generation across the cycle before comparing valuations.','An improvement in working capital can amplify operating gains.'],'investment theme free cash flow capex'],
  ];
+ const reportDetails = {
+  curve:{topic:'rates',tenor:['5Y and 10Y','5 dan 10 tahun']},
+  auction:{topic:'auctions',tenor:['Intermediate','Menengah']},
+  credit:{topic:'credit'},
+  outlook:{topic:'outlook',horizon:'2027'},
+  balance:{topic:'model'},
+  cashflow:{topic:'theme'},
+ };
+ const publicationArtwork = ['daily-morning','daily-focus','daily-fixed'];
+ const reportArtwork = {
+  bbca:'equity-bbca',auction:'fixed-auction',
+  banks:'sector-banking',consumer:'sector-consumer',network:'sector-telecom',
+  outlook:'strategy-outlook',balance:'strategy-portfolio',cashflow:'strategy-cashflow',
+ };
  const reports = entries.map(([id,category,analyst,date,language,sector,tickers,title,summary,highlights,keywords,series,chart]) => ({
   id,category,analyst,date,language,sector,tickers:tickers ? tickers.split(' ') : [],title,summary,highlights,keywords,series,chart,
-  pdf:'/assets/research/'+id+'.pdf',
+  artwork:publicationArtwork[series]??reportArtwork[id],
+  pdf:'/assets/research/'+id+'.pdf',...reportDetails[id],
  }));
  const byReport = new Map(reports.map(report => [report.id,report]));
  const recommendations = [
@@ -152,10 +167,10 @@
  };
  const calendar = [
   ['2026-12-07',['Foreign exchange reserves','Cadangan devisa'],'BI'],
-  ['2026-12-10',['Consumer confidence','Keyakinan konsumen'],'BI'],
+  ['2026-12-10',['Consumer confidence','Keyakinan konsumen'],'BI','gdp'],
   ['2026-12-15',['Trade balance','Neraca perdagangan'],'BPS'],
-  ['2026-12-17',['Policy rate decision','Keputusan suku bunga'],'BI'],
- ];
+  ['2026-12-17',['Policy rate decision','Keputusan suku bunga'],'BI','policy'],
+ ].map(([date,title,source,reportId,time])=>({date,title,source,reportId,time}));
  const watchlist = ['BBCA','TLKM','ANTM','ADRO'];
  const portfolio = ['BMRI','ASII','ICBP','UNTR'];
  const alerts = [

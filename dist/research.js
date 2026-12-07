@@ -7,9 +7,19 @@
  const recommendations = new Map(D.recommendations.map(item => [item.ticker,item]));
  const newest = (a,b) => b.date.localeCompare(a.date);
  const ordered = [...D.reports].sort(newest);
+ const latestEditions = D.publications.map((_,i) => ordered.find(report => report.series === i));
  const storageKey = 'maps-research-v1';
- const defaults = {category:'',sector:'',analyst:'',from:'',to:'',language:'',rating:'',sort:'newest'};
- const view = {tab:'overview',personal:'watchlist',query:'',filter:{...defaults},filtersOpen:false,archive:'',month:'',rating:'',detail:null,reader:'summary',alertEdit:null};
+ const defaults = {category:'',sector:'',analyst:'',from:'',to:'',language:'',rating:'',sort:'relevance'};
+ const view = {
+  tab:'overview',personal:'watchlist',query:'',scope:'tab',filter:{...defaults},filtersOpen:false,
+  archive:'',month:'',archiveDate:'',equityTicker:'',sectorFilter:'',fixedTopic:'',rating:'',changesOnly:false,
+  detail:null,reader:'summary',alertEdit:null,
+ };
+ const tabControls = {
+  archive:'[data-rp-archive]',month:'[data-rp-month]',archiveDate:'[data-rp-archive-date]',
+  equityTicker:'[data-rp-equity-ticker]',sectorFilter:'[data-rp-sector-filter]',fixedTopic:'[data-rp-fixed-topic]',
+  rating:'[data-rp-rec-rating]',changesOnly:'[data-rp-changes-only]',
+ };
  const personalTabs = {
   watchlist:['Watchlist Research','Riset Watchlist'], portfolio:['Portfolio Research','Riset Portofolio'],
   saved:['Saved Reports','Laporan Tersimpan'], history:['Reading History','Riwayat Baca'],
@@ -21,6 +31,8 @@
  };
  const languageNames = {en:'English',id:'Bahasa Indonesia'};
  const ratings = ['Buy','Hold','Sell'];
+ const fixedTopics = {rates:['Rates','Suku bunga'],auctions:['Auctions','Lelang'],credit:['Credit','Kredit']};
+ const strategyTopics = {outlook:['Outlook','Prospek'],theme:['Investment Theme','Tema Investasi'],model:['Model Portfolio','Portofolio Model']};
  const tr = (en,id) => state.language === 'id' ? id : en;
  const label = pair => tr(...pair);
  const category = key => label(D.categories[key]);
@@ -55,16 +67,23 @@
   savePreferences();
  }
  const option = (value,title,selected) => `<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(title)}</option>`;
+ const choiceField = (name,text,choices,selected) => `<label class="rp-field">${esc(text)}<select data-rp-${name}>${choices.map(([key,title])=>option(key,title,selected)).join('')}</select></label>`;
  const button = (name,text,iconName='',value='',style='') => `<button type="button" class="btn ${style}" data-rp-${name}="${esc(value)}">${iconName?icon(iconName):''}${esc(text)}</button>`;
- const stock = ticker => `<a class="rp-ticker" href="#watchlist/${ticker}" data-detail-stock="${ticker}" title="${esc(D.companies[ticker]?.[0]||ticker)}">${ticker}</a>`;
- const tickers = items => items.length ? `<div class="rp-tickers">${items.map(stock).join('')}</div>` : '';
+ const stock = (ticker,explicit=false) => {
+  const action=tr('View stock','Lihat saham');
+  return `<a class="${explicit?'btn rp-view-stock':'rp-ticker'}" href="#watchlist/${ticker}" data-detail-stock="${ticker}" aria-label="${action} ${ticker}" title="${action} ${ticker}">${explicit?action:ticker}</a>`;
+ };
+ const tickers = items => items.length ? `<div class="rp-tickers">${items.map(ticker=>stock(ticker)).join('')}</div>` : '';
  const time = value => `<time datetime="${value}">${date(value)}</time>`;
  const empty = (text,action='') => `<div class="rp-empty"><p>${esc(text)}</p>${action}</div>`;
  const title = (tag,text) => `<${tag}>${esc(text)}</${tag}>`;
  const sectionHead = (text,action='') => `<header class="rp-section-head">${title('h2',text)}${action}</header>`;
- const artwork = report => `<img class="rp-art" src="/assets/news/${D.images[report.category]}.svg" alt="" width="420" height="240">`;
- const reportTitle = (report,tag='h3') => `<${tag}><button type="button" class="rp-title-link" lang="${report.language}" data-rp-report="${report.id}">${esc(report.title)}</button></${tag}>`;
- const eyebrow = report => `<span class="rp-kicker">${esc(category(report.category))}</span>`;
+ const artwork = report => {
+  const src = report.artwork ? `/assets/research/artwork/${report.artwork}.png` : `/assets/news/${D.images[report.category]}.svg`;
+  return `<img class="rp-art" src="${src}" alt="" width="420" height="240">`;
+ };
+ const reportTitle = (report,tag='h3',trailingIcon='') => `<${tag}><button type="button" class="rp-title-link" lang="${report.language}" data-rp-report="${report.id}">${esc(report.title)}${trailingIcon?icon(trailingIcon):''}</button></${tag}>`;
+ const categoryBadge = report => `<span class="rp-category-badge" data-category="${report.category}">${esc(category(report.category))}</span>`;
  const metadata = report => `<div class="rp-meta">${time(report.date)}<span>${languageNames[report.language]}</span></div>`;
  const author = id => `<span>${esc(analysts.get(id).name)}</span>`;
  const saveButton = (id,compact=false) => {
@@ -74,74 +93,164 @@
  };
  const linkedRating = report => D.recommendations.find(item => item.reportId === report.id);
 
- function rows(items,{summary=false,tags=true}={}) {
+ function rows(items,{summary=false,tags=true,titleFirst=false,extra}={}) {
   if (!items.length) return empty(tr('No research to show here yet.','Belum ada riset untuk ditampilkan.'));
-  return `<ul class="rp-rows">${items.map(report => `<li class="rp-row"><div>
-   ${eyebrow(report)}${reportTitle(report)}
-   ${summary?`<p lang="${report.language}">${esc(report.summary)}</p>`:''}
-   ${tags?tickers(report.tickers):''}</div><div class="rp-row-side">${metadata(report)}${saveButton(report.id,true)}</div></li>`).join('')}</ul>`;
+  return `<ul class="rp-rows${titleFirst?' rp-publication-rows':''}">${items.map(report => {
+   const headline=reportTitle(report);
+   const category=categoryBadge(report);
+   const chips=tags?tickers(report.tickers):'';
+   const labels=titleFirst?`<div class="rp-row-labels">${category}${chips}</div>`:category;
+   const preview=report.summary?.trim()||(titleFirst?report.highlights?.find(text=>text?.trim()):'');
+   return `<li class="rp-row"><div class="rp-row-copy">
+   ${titleFirst?headline+labels:labels+headline}
+   ${(summary||titleFirst)&&preview?`<p class="rp-row-preview" lang="${report.language}">${esc(preview)}</p>`:''}
+   ${titleFirst?'':chips}${extra?extra(report):''}</div><div class="rp-row-side">${metadata(report)}${saveButton(report.id,true)}</div></li>`;
+  }).join('')}</ul>`;
  }
- function visualCard(report) {
+ function visualCard(report,{preview=report.summary,after='',labelText='',titleFirst=false}={}) {
+  const headline=reportTitle(report);
+  const labels=`<div class="rp-inline">${categoryBadge(report)}${labelText?`<span class="rp-card-label">${esc(labelText)}</span>`:''}</div>`;
   return `<article class="rp-visual panel">${artwork(report)}<div class="rp-card-body">
-   ${eyebrow(report)}${reportTitle(report)}<p lang="${report.language}">${esc(report.summary)}</p><div class="rp-card-foot">${metadata(report)}${saveButton(report.id,true)}</div>
+   ${titleFirst?headline+labels:labels+headline}<p lang="${report.language}">${esc(preview)}</p>${after}
+   <div class="rp-card-foot">${metadata(report)}${saveButton(report.id,true)}</div>
   </div></article>`;
  }
- function feature(report) {
-  return `<article class="rp-feature panel"><div class="rp-feature-copy">
-   <div class="rp-feature-label"><span>${tr('Featured research','Riset pilihan')}</span>${eyebrow(report)}</div>
-   ${reportTitle(report,'h2')}<p lang="${report.language}">${esc(report.summary)}</p>
-   ${metadata(report)}<div class="rp-inline">${button('report',tr('Read report','Baca laporan'),'arrow-right',report.id,'primary')}${saveButton(report.id,true)}</div>
-   </div>${artwork(report)}</article>`;
+ const takeaway = (report,text=report.highlights[0]) => `<p class="rp-takeaway" lang="${report.language}">${esc(text)}</p>`;
+ function pickCard(report,featured=false) {
+  const headline = featured ? `<h3 lang="${report.language}">${esc(report.title)}</h3>` : reportTitle(report,'h3','chevron-right');
+  return `<article class="rp-pick panel${featured?' rp-feature':''}">
+   <div class="rp-pick-art">${artwork(report)}</div>
+   <div class="rp-pick-copy">
+    <div class="rp-pick-meta">${categoryBadge(report)}${featured?time(report.date):saveButton(report.id,true)}</div>
+    ${headline}${takeaway(report)}
+    ${featured?`<div class="rp-inline">${button('report',tr('Read analysis','Baca analisis'),'arrow-right',report.id,'primary')}${saveButton(report.id,true)}</div>`:''}
+   </div>
+  </article>`;
+ }
+ function weeklyPicks([featured,...compact]) {
+  return `<section class="rp-picks" aria-labelledby="rp-picks-title">
+   ${pickCard(featured,true)}<div class="rp-picks-grid">${compact.map(report=>pickCard(report)).join('')}</div></section>`;
  }
  function miniDaily() {
-  return `<section class="rp-daily panel">${sectionHead(tr('Daily briefings','Laporan harian'),button('tab',tr('All reports','Semua laporan'),'arrow-right','daily','rp-quiet'))}
-   <ul>${D.publications.map((name,i) => {
-    const current = ordered.find(report => report.series === i);
-    return `<li><div>${reportTitle({...current,title:name})}${metadata(current)}</div>${saveButton(current.id,true)}</li>`;
+  const editionDates = new Set(latestEditions.map(report=>report.date));
+  const sharedEdition = editionDates.size===1 ? latestEditions[0].date : null;
+  const edition = day => `<span class="rp-edition">${tr('Edition','Edisi')} · ${time(day)}</span>`;
+  return `<section class="rp-daily panel" aria-labelledby="rp-briefings-title"><header class="rp-section-head">
+   <div><div class="rp-inline"><h2 id="rp-briefings-title">${tr('Daily Briefings','Ringkasan Harian')}</h2>${categoryBadge(latestEditions[0])}</div>
+   ${sharedEdition?edition(sharedEdition):''}</div>
+   ${button('tab',tr('All reports','Semua laporan'),'arrow-right','daily','rp-quiet')}</header>
+   <ul>${latestEditions.map(report => {
+    const publication = {...report,title:D.publications[report.series]};
+    const brief = report.highlights.reduce((shortest,text)=>text.length<shortest.length?text:shortest);
+    return `<li>${icon('file-text')}<div>${reportTitle(publication)}${sharedEdition?'':edition(report.date)}</div>${saveButton(report.id,true)}${takeaway(report,brief)}</li>`;
    }).join('')}</ul></section>`;
  }
- const matchedTickers = list => ordered.filter(report => report.tickers.some(code => list.includes(code)));
+ function latestResearch(items) {
+  return `<section class="rp-latest" aria-labelledby="rp-latest-title"><header class="rp-overview-heading">
+   <h2 id="rp-latest-title">${tr('Latest Research','Riset Terbaru')}</h2></header>
+   <ul class="rp-rows rp-latest-list panel">${items.map(report=>`<li class="rp-latest-row">${time(report.date)}${categoryBadge(report)}
+    ${reportTitle(report,'h3','chevron-right')}${saveButton(report.id,true)}</li>`).join('')}</ul></section>`;
+ }
+ function coverageRank(report,tickers) {
+  if (report.category==='equity'&&report.tickers.length===1&&tickers.includes(report.tickers[0])) return 2;
+  return report.tickers.some(ticker=>tickers.includes(ticker)) ? 1 : 0;
+ }
+ function matchingReports(key) {
+  const tickers=D[key];
+  return ordered.filter(report=>coverageRank(report,tickers))
+   .sort((a,b)=>coverageRank(b,tickers)-coverageRank(a,tickers)||newest(a,b));
+ }
+ function matchReason(key,report) {
+  const matches=D[key].filter(ticker=>report.tickers.includes(ticker)).join(', ');
+  return `<p class="rp-match-reason">${esc(key==='watchlist'?tr('Matches '+matches+' on your watchlist.','Cocok dengan '+matches+' di watchlist Anda.'):
+   tr('Matches '+matches+' in your portfolio.','Cocok dengan '+matches+' di portofolio Anda.'))}</p>`;
+ }
  function personalPreview(key) {
   return `<section class="rp-panel panel">${sectionHead(label(personalTabs[key]),button('personal',tr('View all','Lihat semua'),'arrow-right',key,'rp-quiet'))}
-   ${tickers(D[key])}${rows(matchedTickers(D[key]).slice(0,2),{tags:false})}</section>`;
+   ${tickers(D[key])}${rows(matchingReports(key).slice(0,2),{tags:false,extra:report=>matchReason(key,report)})}</section>`;
  }
  function overview() {
-  const featured = reports.get('outlook');
-  return `<div class="rp-overview-head">${feature(featured)}${miniDaily()}</div>
-   <div class="rp-overview-grid"><section class="rp-panel panel">${sectionHead(tr('Latest research','Riset terbaru'))}${rows(ordered.slice(0,9),{summary:true})}</section>
-   <div class="rp-personal-previews">${personalPreview('watchlist')}${personalPreview('portfolio')}</div></div>`;
+  const picks = ['bbca','banks','auction'].map(id=>reports.get(id));
+  const displayed = new Set([...picks,...latestEditions].map(report=>report.id));
+  const latest = ordered.filter(report=>!displayed.has(report.id)).slice(0,9);
+  return `<div class="rp-overview">
+   <header class="rp-overview-heading rp-picks-heading"><h2 id="rp-picks-title">${tr('Weekly Research Picks','Pilihan Riset Mingguan')}</h2>
+   <p>${tr('Selected by the Research team','Dipilih oleh tim Riset')}</p></header>
+   <div class="rp-overview-primary">${weeklyPicks(picks)}${latestResearch(latest)}</div>
+   <div class="rp-personal-previews">${miniDaily()}${personalPreview('watchlist')}${personalPreview('portfolio')}</div></div>`;
  }
  function daily() {
-  const latest = D.publications.map((name,i) => ordered.find(report => report.series === i));
   const months = [...new Set(ordered.filter(r => r.category==='daily').map(r => r.date.slice(0,7)))];
-  const archive = ordered.filter(r => r.category === 'daily' && !latest.includes(r)
-   && (view.archive === '' || String(r.series) === view.archive) && (!view.month || r.date.startsWith(view.month)));
-  return `<section>${sectionHead(tr('Latest editions','Edisi terbaru'))}<div class="rp-cards">${latest.map(visualCard).join('')}</div></section>
-   <section class="rp-panel panel">${sectionHead(tr('Publication archive','Arsip publikasi'))}
-   <div class="rp-inline rp-archive"><label>${tr('Publication','Publikasi')}<select data-rp-archive>${option('',tr('All publications','Semua publikasi'),view.archive)}${D.publications.map((name,i)=>option(String(i),name,view.archive)).join('')}</select></label>
-   <label>${tr('Month','Bulan')}<select data-rp-month>${option('',tr('All months','Semua bulan'),view.month)}${months.map(month=>option(month,new Intl.DateTimeFormat(tr('en-GB','id-ID'),{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01')),view.month)).join('')}</select></label></div>
-   ${archive.length?rows(archive):empty(tr('No archived editions match these filters.','Tidak ada edisi arsip yang cocok.'))}</section>`;
+  const archive = ordered.filter(report => report.category==='daily' && !latestEditions.includes(report)
+   && (!view.archive||String(report.series)===view.archive) && (!view.month||report.date.startsWith(view.month))
+   && (!view.archiveDate||report.date===view.archiveDate));
+  const editionsByDay = new Map();
+  for (const report of archive) {
+   if (!editionsByDay.has(report.date)) editionsByDay.set(report.date,[]);
+   editionsByDay.get(report.date).push(report);
+  }
+  const monthLabel = month => new Intl.DateTimeFormat(tr('en-GB','id-ID'),{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01'));
+  const publicationChoices = [['',tr('All publications','Semua publikasi')],...D.publications.map((name,i)=>[String(i),name])];
+  const monthChoices = [['',tr('All months','Semua bulan')],...months.map(month=>[month,monthLabel(month)])];
+  return `<section class="rp-latest-editions">${sectionHead(tr('Latest editions','Edisi terbaru'))}<div class="rp-cards">${latestEditions.map(report=>visualCard(report,{titleFirst:true})).join('')}</div></section>
+   <section class="rp-panel panel rp-publication-archive">${sectionHead(tr('Publication archive','Arsip publikasi'))}
+   <div class="rp-inline rp-archive">${choiceField('archive',tr('Publication','Publikasi'),publicationChoices,view.archive)}
+   ${choiceField('month',tr('Month','Bulan'),monthChoices,view.month)}
+   <label class="rp-field">${tr('Publication date','Tanggal publikasi')}<input type="date" data-rp-archive-date value="${esc(view.archiveDate)}"></label>
+   ${view.archive||view.month||view.archiveDate?button('archive-reset',tr('Clear archive filters','Reset filter arsip'),'rotate-ccw','','rp-quiet'):''}</div>
+   ${archive.length?[...editionsByDay].map(([day,items])=>`<section class="rp-archive-day" data-rp-archive-day="${day}">
+   <h3>${time(day)}</h3>${rows(items,{titleFirst:true})}</section>`).join(''):
+   empty(tr('No archived editions match these filters.','Tidak ada edisi arsip yang cocok.'))}</section>`;
  }
  const reportsFor = key => ordered.filter(report => report.category === key);
  function equity() {
-  return `<div class="rp-overview-grid"><section class="rp-panel panel">${sectionHead(tr('Company analysis','Analisis perusahaan'))}${rows(reportsFor('equity'),{summary:true})}</section>
-   <section class="rp-panel panel">${sectionHead(tr('Stock coverage','Cakupan saham'))}<ul class="rp-coverage">${Object.entries(D.companies).map(([ticker,[company]])=>
-    `<li>${stock(ticker)}<span>${esc(company)}</span>${button('report',tr('Analysis','Analisis'),'arrow-up-right',recommendations.get(ticker).reportId,'rp-quiet')}</li>`).join('')}</ul></section></div>`;
+  const ticker = view.equityTicker;
+  const items = reportsFor('equity').filter(report=>!ticker||report.tickers.includes(ticker));
+  const choices = [['',tr('All covered stocks','Semua saham dalam cakupan')],...Object.entries(D.companies).map(([code,[company]])=>[code,code+' · '+company])];
+  return `<section class="rp-panel panel rp-coverage">${sectionHead(tr('Stock coverage','Cakupan saham'))}
+   <div class="rp-inline rp-tab-controls">${choiceField('equity-ticker',tr('Find research by ticker','Cari riset berdasarkan kode saham'),choices,ticker)}
+   ${ticker?stock(ticker,true):''}</div>
+   ${ticker&&items.length?`<p class="rp-caption rp-coverage-date">${tr('Latest research','Riset terbaru')} · ${time(items[0].date)}</p>`:''}</section>
+   <section class="rp-panel panel">${sectionHead(tr('Company analysis','Analisis perusahaan'))}${rows(items,{titleFirst:true})}</section>`;
  }
  function sectorPage() {
-  return `<section>${sectionHead(tr('Sector outlooks','Prospek sektor'))}<div class="rp-cards">${reportsFor('sector').map(visualCard).join('')}</div></section>`;
+  const outlooks=reportsFor('sector');
+  const sectors=[...new Set(outlooks.map(report=>report.sector))];
+  const choices=[['',tr('All sectors','Semua sektor')],...sectors.map(key=>[key,sector(key)])];
+  const coverage = report => `<div class="rp-sector-coverage">
+   <span class="rp-caption">${tr('Covered tickers','Saham dalam cakupan')}</span>
+   <ul>${report.tickers.map(ticker=>`<li>${button('company-research',tr('Find '+ticker+' research','Cari riset '+ticker),'search',ticker)}
+   ${stock(ticker,true)}</li>`).join('')}</ul></div>`;
+  const cards=outlooks.filter(report=>!view.sectorFilter||report.sector===view.sectorFilter);
+  return `<section>${sectionHead(tr('Sector outlooks','Prospek sektor'),choiceField('sector-filter',tr('Sector','Sektor'),choices,view.sectorFilter))}
+   <div class="rp-cards">${cards.map(report=>visualCard(report,{labelText:sector(report.sector),after:coverage(report)})).join('')}</div></section>`;
  }
  function economy() {
-  return `<div class="rp-overview-grid"><section class="rp-panel panel">${sectionHead(tr('Macro research','Riset makroekonomi'))}${rows(reportsFor('economy'),{summary:true})}</section>
-   <section class="rp-panel panel">${sectionHead(tr('Economic calendar','Kalender ekonomi'))}<p class="rp-caption">${tr('Illustrative December schedule','Jadwal Desember ilustratif')}</p>
-   <ul class="rp-calendar">${D.calendar.map(([day,event,source])=>`<li>${time(day)}<strong>${esc(label(event))}</strong><span>${source}</span></li>`).join('')}</ul></section></div>`;
+  const sampleDate=ordered[0].date;
+  const nextEvent=D.calendar.find(event=>event.date>=sampleDate);
+  return `<div class="rp-overview-grid rp-economy"><section class="rp-panel panel">${sectionHead(tr('Macro research','Riset makroekonomi'))}${rows(reportsFor('economy'),{summary:true})}</section>
+   <section class="rp-panel panel">${sectionHead(tr('Economic calendar','Kalender ekonomi'))}
+   <p class="rp-caption">${tr('Illustrative schedule as of','Jadwal ilustratif per')} ${time(sampleDate)}</p>
+   <ul class="rp-calendar">${D.calendar.map(event=>`<li ${event===nextEvent?'class="is-next"':''}>
+    <div class="rp-calendar-date">${time(event.date)}${event.time?`<time datetime="${event.date}T${event.time}+07:00">${esc(event.time)} WIB</time>`:''}</div>
+    <div><strong>${esc(label(event.title))}</strong>${event===nextEvent?`<span class="rp-calendar-next">${tr('Next event','Acara berikutnya')}</span>`:''}
+    ${event.reportId?button('report',tr('Related research','Riset terkait'),'arrow-right',event.reportId,'rp-quiet'):''}</div><span>${esc(event.source)}</span></li>`).join('')}</ul></section></div>`;
  }
  function fixed() {
-  return `<section class="rp-panel panel">${sectionHead(tr('Rates & credit research','Riset suku bunga & kredit'))}${rows(reportsFor('fixed'),{summary:true})}</section>`;
+  const choices=[['',tr('All topics','Semua topik')],...Object.entries(fixedTopics).map(([key,name])=>[key,label(name)])];
+  const items=reportsFor('fixed').filter(report=>!view.fixedTopic||report.topic===view.fixedTopic);
+  const details = report => `<div class="rp-inline rp-report-details"><span>${esc(label(fixedTopics[report.topic]))}</span>
+   ${report.tenor?`<span>${tr('Tenor','Tenor')} · ${esc(label(report.tenor))}</span>`:''}
+   ${report.auctionDate?`<span>${tr('Auction date','Tanggal lelang')} · ${time(report.auctionDate)}</span>`:''}</div>`;
+  return `<section class="rp-panel panel">${sectionHead(tr('Fixed Income research','Riset pendapatan tetap'),
+   choiceField('fixed-topic',tr('Topic','Topik'),choices,view.fixedTopic))}${rows(items,{summary:true,extra:details})}</section>`;
  }
  function strategy() {
   return `<section>${sectionHead(tr('Market outlook & themes','Prospek pasar & tema'))}
-   <div class="rp-cards">${reportsFor('strategy').map(visualCard).join('')}</div></section>`;
+   <div class="rp-cards">${reportsFor('strategy').map(report=>visualCard(report,{
+    labelText:label(strategyTopics[report.topic]),preview:report.highlights[0],
+    after:report.horizon?`<div class="rp-report-details">${tr('Horizon','Horizon')} · ${esc(report.horizon)}</div>`:'',
+   })).join('')}</div></section>`;
  }
  function ratingBadge(rating) {
   return `<span class="rp-rating rp-rating-${rating.toLowerCase()}">${rating}</span>`;
@@ -150,18 +259,33 @@
   return `<dl class="rp-rating-values"><div><dt>${tr('Reference','Harga acuan')}</dt><dd>${price(item.price)}</dd></div><div><dt>${tr('Target','Target harga')}</dt><dd>${price(item.target)}</dd></div>
    <div><dt>${item.upside<0?tr('Downside','Potensi turun'):tr('Upside','Potensi naik')}</dt><dd class="rp-return">${signed(item.upside)}</dd></div></dl>`;
  }
+ function recommendationChanges(item) {
+  const previous = item.history.filter(entry=>entry.date<item.date).sort(newest)[0];
+  if (!previous) return [];
+  const changes=[];
+  if (ratings.includes(previous.rating)&&previous.rating!==item.rating) changes.push([tr('Rating','Rekomendasi'),previous.rating,item.rating]);
+  if (Number.isFinite(previous.target)&&previous.target!==item.target) changes.push([tr('Target price','Target harga'),price(previous.target),price(item.target)]);
+  return changes;
+ }
  function recommendationCard(item) {
-  const report = reports.get(item.reportId);
-  return `<article class="rp-rec panel" data-rp-recommendation="${item.ticker}"><div class="rp-rec-top"><div>${stock(item.ticker)} <h3>${esc(D.companies[item.ticker][0])}</h3></div>${ratingBadge(item.rating)}</div>
-   ${ratingValues(item)}<p lang="${report.language}">${esc(report.summary)}</p>
+  const report = reports.get(item.reportId), changes=recommendationChanges(item);
+  return `<article class="rp-rec panel" data-rp-recommendation="${item.ticker}"><div class="rp-rec-top"><div>${stock(item.ticker)} <h3>${esc(D.companies[item.ticker][0])}</h3></div>
+   <div class="rp-rec-rating"><span class="rp-caption">${tr('Demo rating','Rekomendasi demo')}</span>${ratingBadge(item.rating)}</div></div>
+   ${ratingValues(item)}${changes.length?`<ul class="rp-rec-changes">${changes.map(([name,from,to])=>`<li>${esc(name)} <strong>${esc(from)} → ${esc(to)}</strong></li>`).join('')}</ul>`:''}
+   <p lang="${report.language}">${esc(report.summary)}</p>
    <div class="rp-meta">${author(item.analyst)}${time(item.date)}</div>
    <details><summary>${tr('Rating and target history','Riwayat rekomendasi dan target')}</summary><ul>${item.history.map(previous=>`<li>${time(previous.date)} · ${previous.rating} · ${price(previous.target)}</li>`).join('')}</ul></details>
    ${button('report',tr('Read research','Baca riset'),'arrow-right',item.reportId,'rp-quiet')}</article>`;
  }
  function recommendationPage() {
-  const items = [...D.recommendations].sort(newest).filter(item=>!view.rating||item.rating===view.rating);
-  return `<section>${sectionHead(tr('Analyst recommendations','Rekomendasi analis'),`<label class="rp-inline">${tr('Rating','Rekomendasi')}<select data-rp-rec-rating>${option('',tr('All ratings','Semua rekomendasi'),view.rating)}${ratings.map(r=>option(r,r,view.rating)).join('')}</select></label>`)}
-   <div class="rp-cards">${items.map(recommendationCard).join('')}</div></section>`;
+  const items = [...D.recommendations].sort(newest).filter(item=>(!view.rating||item.rating===view.rating)
+   && (!view.changesOnly||recommendationChanges(item).length));
+  const choices=[['',tr('All ratings','Semua rekomendasi')],...ratings.map(rating=>[rating,rating])];
+  return `<section>${sectionHead(tr('Analyst recommendations','Rekomendasi analis'),`<div class="rp-inline">
+   ${choiceField('rec-rating',tr('Rating','Rekomendasi'),choices,view.rating)}
+   <label class="rp-inline rp-checkbox"><input type="checkbox" data-rp-changes-only ${view.changesOnly?'checked':''}>${tr('Changes only','Hanya perubahan')}</label></div>`)}
+   ${items.length?`<div class="rp-cards">${items.map(recommendationCard).join('')}</div>`:
+   empty(tr('No recommendations match these filters.','Tidak ada rekomendasi yang cocok.'))}</section>`;
  }
 
  const alertOptions = {
@@ -214,12 +338,12 @@
  }
  function alertsPage() {
   return `<div class="rp-overview-grid"><section class="rp-panel panel">${sectionHead(tr('Alert rules','Aturan notifikasi'),button('alert-edit',tr('New alert','Notifikasi baru'),'plus','new','primary'))}
-   <p class="rp-caption">${tr('Simulate matches against the sample catalog. Alerts stay in this browser.','Simulasikan kecocokan dengan katalog contoh. Notifikasi tersimpan di browser ini.')}</p>
+   <p class="rp-caption">${tr('Test rules against the sample catalog. Alerts stay in this browser.','Uji aturan dengan katalog contoh. Notifikasi tersimpan di browser ini.')}</p>
    ${alertForm()}${prefs.alerts.length?`<ul class="rp-alert-list">${prefs.alerts.map(rule=>`<li>
     <div><strong>${esc(alertValue(rule.type,rule.value))}</strong><span>${esc(label(alertTypes[rule.type]))}</span></div>
     <label class="rp-inline rp-checkbox"><input type="checkbox" data-rp-alert-enabled="${esc(rule.id)}" aria-label="${esc(tr('Enable','Aktifkan')+' '+alertValue(rule.type,rule.value))}" ${rule.enabled?'checked':''}>${tr('Enabled','Aktif')}</label>
     <div class="rp-inline">${button('alert-edit',tr('Edit','Edit'),'',rule.id,'rp-quiet')}${button('alert-remove',tr('Delete','Hapus'),'',rule.id,'rp-quiet')}</div></li>`).join('')}</ul>`:empty(tr('No alert rules yet.','Belum ada aturan notifikasi.'))}
-   ${button('simulate',tr('Simulate alerts','Simulasikan notifikasi'),'bell-ring')}</section>
+   ${button('simulate',tr('Test alert rules','Uji aturan notifikasi'),'bell-ring')}</section>
    <section class="rp-panel panel">${sectionHead(tr('Alert inbox','Kotak masuk'))}
    ${prefs.inbox.length?`<ul class="rp-rows">${prefs.inbox.map(item=>{
     const report=reports.get(item.report), name=alertTypes[item.ruleType]||D.categories[report.category];
@@ -233,15 +357,37 @@
   if (key==='alerts') body=alertsPage();
   else if (key==='saved'||key==='history') {
    body = `<section class="rp-panel panel">${sectionHead(label(personalTabs[key]))}
-   ${prefs[key].length?rows(prefs[key].map(id=>reports.get(id)),{summary:true})
-    :empty(key==='saved'?tr('Save a report to find it here.','Simpan laporan agar muncul di sini.'):tr('Reports you open will appear here.','Laporan yang Anda buka akan muncul di sini.'))}</section>`;
+   ${prefs[key].length?rows(prefs[key].map(id=>reports.get(id)),{titleFirst:true})
+    :key==='saved'?empty(tr('Save a report to find it here.','Simpan laporan agar muncul di sini.'),button('tab',tr('Browse reports','Jelajahi laporan'),'arrow-right','overview')):
+    empty(tr('Reports you open will appear here.','Laporan yang Anda buka akan muncul di sini.'))}</section>`;
   } else {
-   body=`<section class="rp-panel panel">${sectionHead(label(personalTabs[key]))}${tickers(D[key])}${rows(matchedTickers(D[key]),{summary:true})}</section>`;
+   body=`<section class="rp-panel panel">${sectionHead(label(personalTabs[key]))}${tickers(D[key])}
+   ${rows(matchingReports(key),{titleFirst:true,extra:report=>matchReason(key,report)})}</section>`;
   }
   return `${tablist(personalTabs,key,'subtab',tr('My Research sections','Bagian Riset Saya'),'rp-subtabs')}<div id="rp-subtab-content" role="tabpanel" aria-labelledby="rp-subtab-${key}">${body}</div>`;
  }
 
  const clean = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+ const words = value => clean(value).match(/[\p{L}\p{N}]+/gu)||[];
+ const allScopeLabel = () => tr('All Research','Semua riset');
+ const thisScopeLabel = () => tr('This tab','Tab ini');
+ const scopedSearch = () => view.tab!=='overview'&&view.scope==='tab';
+ const scopeDescription = () => scopedSearch() ? thisScopeLabel()+' · '+(view.tab==='personal'?label(personalTabs[view.personal]):category(view.tab)) : allScopeLabel();
+ const companyQueries=Object.entries(D.companies).map(([ticker,[company]])=>[ticker,words(company).join(' ')]);
+ function queryTickers(query) {
+  const phrase=' '+query.join(' ')+' ';
+  return companyQueries.filter(([ticker,company])=>query.includes(ticker.toLowerCase())||phrase.includes(' '+company+' ')).map(([ticker])=>ticker);
+ }
+ function inSearchScope(report) {
+  if (!scopedSearch()) return true;
+  if (view.tab==='recommendations') return Boolean(linkedRating(report));
+  if (view.tab==='personal') {
+   const key=view.personal;
+   if (key==='alerts') return prefs.inbox.some(item=>item.report===report.id);
+   return key==='saved'||key==='history' ? prefs[key].includes(report.id) : Boolean(coverageRank(report,D[key]));
+  }
+  return report.category===view.tab;
+ }
  const searchable = new Map(D.reports.map(report => [report.id,clean([
   report.title,report.summary,report.keywords,analysts.get(report.analyst).name,
   ...D.categories[report.category],...(D.sectors[report.sector]||[]),
@@ -249,13 +395,20 @@
   ...report.highlights,...(report.series!=null?[D.publications[report.series]]:[]),
  ].join(' '))]));
  function filteredReports() {
-  const q = clean(view.query.trim()).split(/\s+/).filter(Boolean), f=view.filter;
-  const items = ordered.filter(report=>q.every(word=>searchable.get(report.id).includes(word))
+  const query=words(view.query), f=view.filter;
+  if (view.query.trim()&&!query.length) return [];
+  const items = ordered.filter(report=>inSearchScope(report)&&query.every(word=>searchable.get(report.id).includes(word))
    && (!f.category||report.category===f.category) && (!f.sector||report.sector===f.sector)
    && (!f.analyst||report.analyst===f.analyst) && (!f.language||report.language===f.language)
    && (!f.from||report.date>=f.from) && (!f.to||report.date<=f.to) && (!f.rating||linkedRating(report)?.rating===f.rating));
   if (f.sort==='oldest') items.sort((a,b)=>newest(b,a));
   if (f.sort==='title') items.sort((a,b)=>a.title.localeCompare(b.title));
+  if (f.sort==='relevance'&&query.length) {
+   const tickers=queryTickers(query);
+   const score=report=>coverageRank(report,tickers)*(query.length+1)
+    +query.filter(word=>clean(report.title).includes(word)).length;
+   items.sort((a,b)=>score(b)-score(a)||newest(a,b));
+  }
   return items;
  }
  const hasSearch = () => view.query.trim() || Object.entries(view.filter).some(([key,value])=>value!==defaults[key]);
@@ -264,7 +417,10 @@
  function toolbar() {
   return `<div class="rp-tools">
    <form class="rp-search" role="search">${icon('search')}<input id="rp-query" type="search" placeholder="${tr('Search titles, tickers, analysts…','Cari judul, kode saham, analis…')}" aria-label="${tr('Search Research','Cari Riset')}" value="${esc(view.query)}"></form>
+   ${view.tab==='overview'?`<span class="rp-search-scope">${allScopeLabel()}</span>`:
+   choiceField('scope',tr('Search scope','Cakupan pencarian'),[['tab',thisScopeLabel()],['all',allScopeLabel()]],view.scope)}
    <button type="button" class="btn" data-rp-filters aria-expanded="${view.filtersOpen}" aria-controls="rp-filters">${icon('sliders-horizontal')}${tr('Filters','Filter')}</button>
+   ${view.tab==='overview'?`<span class="rp-demo-label" title="${esc(notice())}">${tr('Demo data','Data demo')}</span>`:''}
    </div><div class="rp-filters panel" id="rp-filters" ${view.filtersOpen?'':'hidden'}>
    ${selectFilter('category',tr('Category','Kategori'),[any(),...reportCategories.map(key=>[key,category(key)])])}
    ${selectFilter('sector',tr('Sector','Sektor'),[any(),...Object.keys(D.sectors).map(key=>[key,sector(key)])])}
@@ -273,15 +429,20 @@
    ${selectFilter('rating',tr('Recommendation','Rekomendasi'),[any(),...ratings.map(r=>[r,r])])}
    <label>${tr('Published from','Terbit mulai')}<input type="date" data-rp-filter="from" value="${esc(view.filter.from)}"></label>
    <label>${tr('Published through','Terbit hingga')}<input type="date" data-rp-filter="to" value="${esc(view.filter.to)}"></label>
-   ${selectFilter('sort',tr('Sort by','Urutkan'),[['newest',tr('Newest first','Terbaru')],['oldest',tr('Oldest first','Terlama')],['title',tr('Title A–Z','Judul A–Z')]])}
+   ${selectFilter('sort',tr('Sort by','Urutkan'),[['relevance',tr('Relevance','Relevansi')],['newest',tr('Newest first','Terbaru')],['oldest',tr('Oldest first','Terlama')],['title',tr('Title A–Z','Judul A–Z')]])}
    ${button('reset',tr('Reset filters','Reset filter'),'rotate-ccw','', 'rp-quiet')}</div>`;
  }
  function results() {
   const items=filteredReports(), heading=tr('Research results','Hasil riset');
   const inverted = view.filter.from && view.filter.to && view.filter.from > view.filter.to;
-  return `<section class="rp-panel panel" aria-label="${heading}">${sectionHead(heading,button('reset',tr('Reset search','Reset pencarian'),'x','','rp-quiet'))}
-   <p class="rp-caption" role="status">${items.length} ${tr(items.length===1?'report':'reports','laporan')}</p>
-   ${items.length?rows(items,{summary:true}):empty(inverted ? tr('The start date must be on or before the end date.','Tanggal mulai harus sebelum atau sama dengan tanggal akhir.') : tr('No reports match your search and filters.','Tidak ada laporan yang cocok dengan pencarian dan filter Anda.'))}</section>`;
+  const exactTicker=view.query.trim().toUpperCase();
+  const actions=`<div class="rp-inline">${Object.hasOwn(D.companies,exactTicker)?stock(exactTicker,true):''}
+   ${button('reset',tr('Reset search','Reset pencarian'),'x','','rp-quiet')}</div>`;
+  return `<section class="rp-panel panel" aria-label="${heading}">${sectionHead(heading,actions)}
+   <p class="rp-caption" role="status">${items.length} ${tr(items.length===1?'report':'reports','laporan')} · <span data-rp-active-scope>${esc(scopeDescription())}</span></p>
+   ${items.length?rows(items,{summary:true}):empty(inverted ? tr('The start date must be on or before the end date.','Tanggal mulai harus sebelum atau sama dengan tanggal akhir.') :
+   tr('No reports match your search and filters.','Tidak ada laporan yang cocok dengan pencarian dan filter Anda.'),
+   scopedSearch()&&!inverted?button('expand-search',tr('Search All Research','Cari di semua riset'),'search'):'')}</section>`;
  }
  function tablist(items,current,kind,name,style) {
   return `<div class="rp-tabs ${style}" role="tablist" aria-label="${esc(name)}">${Object.entries(items).map(([key,text])=>
@@ -310,7 +471,7 @@
    <a class="rp-link" href="${report.pdf}" target="_blank" rel="noopener">${tr('Open PDF in a new tab','Buka PDF di tab baru')}</a></div>` :
    view.reader==='related' ? rows(related(report),{summary:true}) : summary();
   return `<article class="rp-reader panel"><header class="rp-reader-head"><div class="rp-reader-info">
-   ${eyebrow(report)}<h1 id="rp-detail-title" tabindex="-1" lang="${report.language}">${esc(report.title)}</h1>
+   ${categoryBadge(report)}<h1 id="rp-detail-title" tabindex="-1" lang="${report.language}">${esc(report.title)}</h1>
    <div class="rp-meta">${author(report.analyst)}${time(report.date)}<span>${languageNames[report.language]}</span></div>${tickers(report.tickers)}</div>
    <div class="rp-inline rp-reader-actions">${saveButton(report.id)}${download(report)}</div></header>
    ${tablist(readerTabs,view.reader,'reader',tr('Report sections','Bagian laporan'),'rp-subtabs')}
@@ -368,6 +529,7 @@
   }
   if (activeRoute===hash && state.page==='research') return;
   activeRoute=hash;
+  if (hash==='#research'&&history.state?.rpListing) Object.assign(view,history.state.rpListing);
   view.detail=match?.[1]??null;
   view.reader=Object.hasOwn(readerTabs,history.state?.rpReader)?history.state.rpReader:'summary';
   if (reports.has(view.detail)) rememberReport(view.detail);
@@ -389,7 +551,8 @@
   const focus=trigger.dataset.rpReport ? `[data-rp-report="${id}"]` : null;
   const hash='#research/report/'+id;
   if (location.hash !== hash) {
-   history.replaceState({...history.state,rpScroll:workspace().scrollTop,rpFocus:focus,rpReader:view.reader},'');
+   const listing = state.page==='research'&&!view.detail ? {...view,filter:{...view.filter}} : undefined;
+   history.replaceState({...history.state,rpScroll:workspace().scrollTop,rpFocus:focus,rpReader:view.reader,rpListing:listing},'');
    history.pushState({mapsPage:'research',rpBack:true},'',hash);
   }
   route();
@@ -400,12 +563,13 @@
    history.pushState({mapsPage:state.page},'',location.pathname+location.search);
   }
  }
- function selectTab(tab) {
+ function selectTab(tab,focus='#rp-tab-'+tab) {
   view.tab=tab;
   view.query='';
+  view.scope='tab';
   view.filter={...defaults};
   view.filtersOpen=false;
-  refresh('#rp-tab-'+tab,0);
+  refresh(focus,0);
  }
  function selectPersonal(key) {
   view.personal=key;
@@ -436,9 +600,11 @@
   if (d.rpReport&&reports.has(d.rpReport)) return openDetail(d.rpReport,trigger);
   if (d.rpSave&&reports.has(d.rpSave)&&trigger.closest('.rp-portal,.rp-stock')) {
    toggle('saved',d.rpSave);
-   if (state.page==='research'&&!view.detail&&view.tab==='personal'&&view.personal==='saved'&&!hasSearch()) refresh('#rp-subtab-saved');
-   else updateSaveControls(d.rpSave);
-   return;
+   if (state.page==='research'&&!view.detail&&view.tab==='personal'&&view.personal==='saved') {
+    if (!hasSearch()) return refresh('#rp-subtab-saved');
+    if (scopedSearch()) return refresh('#rp-query');
+   }
+   return updateSaveControls(d.rpSave);
   }
   if (!trigger.closest('.rp-portal')) return;
   if (d.rpBack!==undefined) {
@@ -447,6 +613,10 @@
    return;
   }
   if (d.rpTab) return selectTab(d.rpTab);
+  if (d.rpCompanyResearch&&Object.hasOwn(D.companies,d.rpCompanyResearch)) {
+   view.equityTicker=d.rpCompanyResearch;
+   return selectTab('equity',tabControls.equityTicker);
+  }
   if (d.rpSubtab||d.rpPersonal) return selectPersonal(d.rpSubtab||d.rpPersonal);
   if (d.rpReader) {view.reader=d.rpReader;return refresh('#rp-reader-'+d.rpReader);}
   if (d.rpFilters!==undefined) {
@@ -457,6 +627,12 @@
   }
   if (d.rpReset!==undefined) {
    view.query='';view.filter={...defaults};return refresh('#rp-query');
+  }
+  if (d.rpExpandSearch!==undefined) {
+   view.scope='all';return refresh('#rp-query');
+  }
+  if (d.rpArchiveReset!==undefined) {
+   Object.assign(view,{archive:'',month:'',archiveDate:''});return refresh(tabControls.archive);
   }
   if (d.rpAlertEdit) {
    view.alertEdit=d.rpAlertEdit;return refresh('[data-rp-alert-type]');
@@ -485,9 +661,15 @@
   if (Object.hasOwn(defaults,d.rpFilter)) {
    view.filter[d.rpFilter]=target.value;return refreshResults();
   }
-  if (Object.hasOwn(d,'rpArchive')) {view.archive=target.value;return refresh('[data-rp-archive]');}
-  if (Object.hasOwn(d,'rpMonth')) {view.month=target.value;return refresh('[data-rp-month]');}
-  if (Object.hasOwn(d,'rpRecRating')) {view.rating=target.value;return refresh('[data-rp-rec-rating]');}
+  if (Object.hasOwn(d,'rpScope')) {
+   view.scope=target.value;return refreshResults();
+  }
+  const control=Object.entries(tabControls).find(([,selector])=>target.matches(selector));
+  if (control) {
+   const [key,selector]=control;
+   view[key]=target.type==='checkbox'?target.checked:target.value;
+   return refresh(selector);
+  }
   if (Object.hasOwn(d,'rpAlertType')) {
    document.querySelector('[data-rp-alert-value]').innerHTML=alertTargetOptions(target.value,'');
   }
