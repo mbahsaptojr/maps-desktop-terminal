@@ -48,6 +48,60 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   const detailPanel=panel=>panel.locator('.sd-favorite-chart > [role="tabpanel"]');
   const selected=panel=>tabsIn(panel).locator('[aria-selected="true"]').getAttribute('data-value');
   const tabs=['Chart','Key Stats','Trade Book','Broker Summary','Technical','Financial','Comparison','Corporate Action','Analyst Recommendations','Insider','News','Historical Price','Profile','Seasonality'];
+  const mainTabs=main.getByRole('tablist',{name:'Details',exact:true});
+  const mainBody=main.locator('.sd-detail-content');
+  const pillGroups={
+   'Key Stats':'.sk-quarter-controls > [role="group"]',
+   'Trade Book':'.sd-tabbar > .sd-tabs',
+   'Broker Summary':'.sd-tabbar > .sd-tabs, .hub-seg',
+   Technical:'.technical-periods',
+   Financial:'.financial-report-modes',
+   'Corporate Action':'.ca-chips',
+   'Historical Price':'.sd-filter-chips',
+   Profile:'.sd-tabbar > .sd-tabs, .sp-controls'
+  };
+  async function verifyPills(groups){
+   await groups.first().waitFor();
+   const shapes=await groups.evaluateAll(elements=>elements.map(group=>[...group.querySelectorAll(':scope > button')].map(button=>{
+    const style=getComputedStyle(button);
+    const selected=button.matches('[aria-pressed="true"],[aria-selected="true"]');
+    return {selected,radius:parseFloat(style.borderRadius),color:style.color,background:style.backgroundColor,border:style.borderTopColor};
+   })));
+   assert(shapes.length>0);
+   for(const shape of shapes){
+    assert(shape.some(button=>button.selected));
+    assert(shape.some(button=>!button.selected));
+    for(const button of shape){
+     assert(button.radius>=99,'Subtabs and choice buttons use pill corners');
+     if(button.selected){
+      assert.equal(button.color,'rgb(255, 255, 255)');
+      assert.equal(button.background,orange);
+      assert.equal(button.border,orange);
+     }else assert.notEqual(button.background,orange);
+    }
+   }
+  }
+  const orange=await deep.evaluate(()=>{
+   const probe=document.createElement('i');
+   probe.style.color='var(--orange)';
+   document.body.append(probe);
+   const color=getComputedStyle(probe).color;
+   probe.remove();
+   return color;
+  });
+  for(const name of tabs){
+   const top=mainTabs.getByRole('tab',{name,exact:true});
+   await top.click();
+   const selectedStyle=await top.evaluate(tab=>({
+    color:getComputedStyle(tab).color,border:getComputedStyle(tab).borderBottomColor,
+   }));
+   assert.deepEqual(selectedStyle,{color:orange,border:orange},name+' uses the orange primary highlight');
+   if(pillGroups[name])await verifyPills(mainBody.locator(pillGroups[name]));
+  }
+  await mainTabs.getByRole('tab',{name:'Broker Summary',exact:true}).click();
+  await mainBody.getByRole('tab',{name:'Broker Flow',exact:true}).click();
+  await verifyPills(mainBody.locator('.sd-tabbar > .sd-tabs, .hub-seg'));
+  await mainTabs.getByRole('tab',{name:'Chart',exact:true}).click();
   for(const panel of [banks,telco])assert.deepEqual(await tabsIn(panel).getByRole('tab').allTextContents(),tabs);
   await banks.locator('[data-sd-favorite-stock="BBCA"]').click();
   await telco.locator('[data-sd-favorite-stock="TLKM"]').click();
@@ -79,6 +133,7 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   for(const label of tabs.slice(1)){
    await tabsIn(banks).getByRole('tab',{name:label,exact:true}).click();
    assert.equal(await selected(banks),label);
+   if(pillGroups[label])await verifyPills(detailPanel(banks).locator(pillGroups[label]));
    assert.equal(await detailPanel(banks).getAttribute('data-fund-code'),'BBCA');
    assert.equal(await selected(telco),'Chart');
   }

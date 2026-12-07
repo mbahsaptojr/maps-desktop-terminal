@@ -41,7 +41,27 @@
 
 
 .sd-tabbar{display:flex;align-items:center;border-bottom:1px solid var(--border);height:42px;flex:none;min-width:0;gap:0;padding:0 12px}.sd-tabbar>.icon-btn{flex:none;color:var(--secondary);width:20px;height:26px;border-radius:4px}.sd-tabbar>.icon-btn svg{height:13px;width:13px}
-.sd-tabs{display:flex;align-items:stretch;gap:18px;overflow:auto;flex:1;min-width:0;scrollbar-width:none;height:100%;scroll-behavior:smooth}.sd-tabs::-webkit-scrollbar{display:none}.sd-tabs>button{position:relative;white-space:nowrap;flex:none;padding:0 0 1px;font-size:11px;color:var(--secondary);border-bottom:2px solid transparent;border-radius:0;background:transparent!important}.sd-tabs>button.active{color:var(--orange);border-bottom-color:var(--orange);font-weight:700}
+.sd-tabs{display:flex;align-items:stretch;gap:18px;overflow:auto;flex:1;min-width:0;scrollbar-width:none;height:100%;scroll-behavior:smooth}
+.sd-tabs::-webkit-scrollbar{display:none}
+.sd-tabs>button{white-space:nowrap;flex:none}
+:is(.sd-detail-panel,.sd-favorite-chart,.sd-market-heading)>.sd-tabbar .sd-tabs>button{padding:0 0 1px;font-size:11px;color:var(--secondary);border-bottom:2px solid transparent;border-radius:0;background:transparent!important}
+:is(.sd-detail-panel,.sd-favorite-chart,.sd-market-heading)>.sd-tabbar .sd-tabs>button[aria-selected="true"]{color:var(--orange);border-bottom-color:var(--orange);font-weight:700}
+
+.sd-detail-content>.sd-tabbar{height:36px;padding:0 0 4px;border:0;margin-bottom:8px}
+.sd-detail-content>.sd-tabbar>.sd-tabs{align-items:center;gap:6px;padding:2px}
+.sd-detail-content :is(.hub-seg,.final-technical .technical-periods,.financial-report-nav){
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:6px;
+ padding:0;
+ border:0;
+ border-radius:0;
+ background:transparent;
+}
+.sd-detail-content :is(.technical-periods,.financial-report-nav)>button.active::after{content:none}
+.sd-detail-content{--pill-active-weight:700}
+.sd-detail-content>.sd-tabbar>.sd-tabs>button:focus-visible{outline-offset:-2px}
 .sd-detail-content,.sd-market-content,.sd-activity-content{overflow:auto;min-height:0;flex:1;position:relative}.sd-detail-content:not(.is-chart){padding:14px}.sd-detail-content.is-chart{display:flex;flex-direction:column;overflow:hidden}.sd-chart{flex:1;min-height:260px;position:relative;width:100%}.sd-source{color:var(--secondary);font-size:10px;padding:8px 10px;margin:0}.sd-table-wrap{overflow:auto;min-height:0}.sd-table-wrap table{white-space:nowrap;width:100%;font-size:10px}.sd-table-wrap th,.sd-table-wrap td{padding:9px 10px}.sd-table-wrap th:first-child,.sd-table-wrap td:first-child{text-align:left}
 .sd-right{display:flex;flex-direction:column;min-height:0;min-width:0}
 .sd-market-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
@@ -178,8 +198,6 @@
 .sp-roles {justify-content:center;gap:12px;color:var(--secondary);font-size:10px}
 .sp-roles>span {display:inline-flex;align-items:center;gap:5px}
 .sp-roles i {width:8px;height:8px;border-radius:2px}
-.sp-controls .chip {min-height:28px;padding:4px 10px;font-size:10px;font-weight:600;line-height:1.25}
-.sp-controls .chip[aria-pressed=true] {border-color:var(--chart-navy);color:var(--chart-navy);background:var(--subtle)}
 .sp-controls-period {display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .sp-controls-period .chip {justify-content:center;text-align:center}
 .sp-plot {min-height:108px;display:grid;align-items:center}
@@ -232,7 +250,6 @@
 .sp-breakdown .sp-insiders td:first-child {overflow-wrap:anywhere}
 .sp-breakdown .sp-insiders td:not(:first-child) {white-space:nowrap}
 
-.sd-tabs [data-value="Insider"].active {color:var(--chart-navy);border-bottom-color:var(--chart-navy)}
 .sd-detail-content:has(>.sd-insider) {display:flex;flex-direction:column;overflow:hidden;padding:0}
 .sd-insider {display:flex;flex:1;flex-direction:column;min-height:0;min-width:0}
 .sd-insider-label {display:flex;justify-content:flex-end;flex:none;padding:8px 12px}
@@ -313,8 +330,6 @@ body[data-theme=dark] .sd-insider-sell {--insider-tone:#f27678}
 .sk-facts dd {flex:none;margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .sk-quarter-controls {display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;padding:7px 7px 4px}
 .sk-quarter-controls [role=group],.sk-year-arrows {display:flex;align-items:center;gap:4px}
-.sk-quarter-controls .chip {min-height:23px;padding:3px 7px;font-size:10px}
-.sk-quarter-controls button.chip[data-sk-mode][aria-pressed=true] {border-color:var(--sk-gain);background:var(--surface);color:var(--sk-gain)}
 .sk-year-arrows .icon-btn,.sk-history-more {width:21px;height:22px;padding:0}
 .sk-year-arrows svg,.sk-history-more svg {width:12px;height:12px}
 .sk-quarter-scroll,.sk-history-scroll {overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
@@ -352,18 +367,15 @@ body[data-theme=dark] .sd-keystats {--sk-gain:#53c582;--sk-loss:#f27678}
 }
 
 /* Corporate Action in the issuer panel. */
-.sd-tabs>button[data-value="Corporate Action"].active {color:var(--chart-navy);border-bottom-color:var(--chart-navy)}
 .sd-detail-content:has(.sd-ca):not(.is-chart) {overflow:hidden;padding:0}
 .sd-ca {height:100%;min-height:0;display:flex;flex-direction:column;font-size:11px}
 .ca-controls {flex:none;display:flex;align-items:center;gap:8px;min-height:41px;padding:6px 10px;border-bottom:1px solid var(--border)}
-.ca-chips {display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;flex:1}
-.ca-chips button.chip[data-sd-corporate-type] {flex:none;min-height:24px;padding:3px 6px;font-size:11px;font-weight:400;white-space:nowrap}
-.ca-chips button.chip[data-sd-corporate-type][aria-pressed=true] {color:var(--chart-navy);border-color:var(--chart-navy);background:color-mix(in srgb,var(--chart-navy) 11%,var(--surface))}
+.ca-chips {display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;flex:1}
 .ca-results {display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:10px;overscroll-behavior:contain;scrollbar-width:thin}
 .ca-card {flex:none;min-width:0;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--surface)}
 .ca-card header {padding:6px 9px}
 .ca-card h3 {margin:0;font-size:12px;line-height:1.35}
-.ca-card h3 abbr,.ca-table abbr {text-decoration:underline dashed var(--chart-navy);text-underline-offset:3px}
+.ca-card h3 abbr,.ca-table abbr {text-decoration:underline dashed var(--secondary);text-underline-offset:3px}
 .ca-description {margin:0;color:var(--secondary);font-size:11px;line-height:1.45}
 .ca-table-scroll {max-width:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .ca-table {width:100%;border-spacing:0;text-align:left;color:var(--text)}
@@ -379,7 +391,6 @@ body[data-theme=dark] .sd-keystats {--sk-gain:#53c582;--sk-loss:#f27678}
 
 /* Seasonality on the issuer detail page. */
 .sd-detail-content:has(>.sd-season-view):not(.is-chart) {padding-inline:8px}
-.sd-tabs>button[data-value="Seasonality"].active {color:var(--chart-navy);border-bottom-color:var(--chart-navy)}
 .sd-season-view {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding-block:4px;min-width:0;font-size:11px;--season-up:#159364;--season-down:#c75858}
 body[data-theme=dark] .sd-season-view {--season-up:#0f6b4a;--season-down:#9d3232}
 .sd-season-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -391,7 +402,7 @@ body[data-theme=dark] .sd-season-view {--season-up:#0f6b4a;--season-down:#9d3232
 .sd-season-options {position:absolute;top:calc(100% + 4px);left:0;min-width:164px;padding:4px;border:1px solid var(--border);border-radius:7px;background:var(--surface);box-shadow:0 6px 16px #0004}
 .sd-season-options label {display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 7px;border-radius:4px;white-space:nowrap;cursor:pointer}
 .sd-season-options label:hover,.sd-season-options label:focus-within {background:var(--control-hover)}
-.sd-season-options input {width:13px;height:13px;margin:0;accent-color:#4c8df6}
+.sd-season-options input {width:13px;height:13px;margin:0;accent-color:var(--orange)}
 .sd-season-scroll {width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin}
 .sd-season-table {width:100%;min-width:565px;table-layout:fixed;border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}
 .sd-season-table :is(th,td) {height:30px;padding:4px 2px;text-align:center}
