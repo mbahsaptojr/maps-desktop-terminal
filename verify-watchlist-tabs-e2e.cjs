@@ -26,6 +26,24 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   });
   await deep.goto(base+'/#watchlist/ANTM');
   const banks=deep.locator('[data-sd-favorite-slot="banks"]'),telco=deep.locator('[data-sd-favorite-slot="telco"]');
+  const marketTab=(panel,name)=>panel.locator('.sd-right').getByRole('tab',{name,exact:true});
+  async function verifyMarket(panel,code){
+   const market=panel.locator('.sd-right');
+   assert.equal(await market.locator('.sd-market-panel').count(),1);
+   assert.deepEqual(await market.getByRole('tab').allTextContents(),['Orderbook','Running Trade']);
+   assert.equal(await market.locator('.sd-market-symbol').innerText(),code);
+   assert.equal(await market.getByRole('heading',{name:/Broker Summary|Broker Flow|Broker Distribution|Inventory Analysis/}).count(),0);
+   assert.equal(await marketTab(panel,'Orderbook').getAttribute('aria-selected'),'true');
+   assert.equal(await market.locator('[data-sd-market] .sd-price').first().getAttribute('data-sd-order-code'),code);
+   assert.equal(await market.locator('[data-sd-tape]').count(),0);
+   await marketTab(panel,'Running Trade').click();
+   assert.equal(await market.locator('[data-sd-market]').count(),0);
+   assert.equal(await market.locator('[data-sd-tape]').getAttribute('data-sd-tape'),code);
+  }
+  const main=deep.locator('.sd-grid');
+  await verifyMarket(main,'ANTM');
+  await marketTab(main,'Orderbook').press('Home');
+  assert.equal(await marketTab(main,'Orderbook').getAttribute('aria-selected'),'true');
   const tabsIn=panel=>panel.locator('.sd-favorite-chart > .sd-tabbar');
   const selected=panel=>tabsIn(panel).locator('[aria-selected="true"]').getAttribute('data-value');
   const tabs=['Chart','Trade Book','Broker Summary','Technical','Fundamental','Corporate Action','Analyst Recommendations','News','Historical Price','Profile'];
@@ -33,10 +51,34 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   await banks.locator('[data-sd-favorite-stock="BBCA"]').click();
   await telco.locator('[data-sd-favorite-stock="TLKM"]').click();
   for(const [panel,code] of [[banks,'BBCA'],[telco,'TLKM']])assert.equal(await panel.locator('[data-tv-chart]').getAttribute('data-code'),code);
+  await verifyMarket(banks,'BBCA');
+  assert.equal(await marketTab(telco,'Orderbook').getAttribute('aria-selected'),'true');
+  await verifyMarket(telco,'TLKM');
+  const bankTape=banks.locator('[data-sd-tape]'),telcoTape=telco.locator('[data-sd-tape]');
+  const pause=telco.getByRole('button',{name:'Pause',exact:true});
+  await pause.click();
+  assert.equal(await telco.getByRole('button',{name:'Resume',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await banks.getByRole('button',{name:'Pause',exact:true}).getAttribute('aria-pressed'),'false');
+  await deep.evaluate(()=>{
+   for(const code of ['BBCA','TLKM']){
+    const tape=MAPSLive.tape(code);
+    tape.unshift({...tape[0],id:'watchlist-test-'+code,side:'Buy'});
+   }
+  });
+  await bankTape.evaluate(el=>el.closest('.sd-right').scrollIntoView({block:'center'}));
+  await deep.evaluate(()=>MAPSStockDetail.refreshMarketData());
+  assert.equal(await bankTape.locator('tbody tr').first().getAttribute('data-trade-id'),'watchlist-test-BBCA');
+  assert.equal(await telcoTape.locator('[data-trade-id="watchlist-test-TLKM"]').count(),0);
+  await telco.getByRole('button',{name:'Resume',exact:true}).click();
+  assert.equal(await telcoTape.locator('[data-trade-id="watchlist-test-TLKM"]').count(),1);
+  assert.equal(await telcoTape.locator('[data-trade-id="watchlist-test-BBCA"]').count(),0);
+  await telco.locator('[data-sd-filter="side"]').selectOption('Sell');
+  assert.equal(await banks.locator('[data-sd-filter="side"]').inputValue(),'All');
+  assert((await telcoTape.locator('tbody tr td:nth-child(4)').allTextContents()).every(side=>side==='Sell'));
   for(const label of tabs.slice(1)){
    await tabsIn(banks).getByRole('tab',{name:label,exact:true}).click();
    assert.equal(await selected(banks),label);
-   assert.equal(await banks.getByRole('tabpanel').getAttribute('data-fund-code'),'BBCA');
+   assert.equal(await banks.locator('.sd-favorite-chart').getByRole('tabpanel').getAttribute('data-fund-code'),'BBCA');
    assert.equal(await selected(telco),'Chart');
   }
   await tabsIn(telco).getByRole('tab',{name:'Chart',exact:true}).press('End');
@@ -50,16 +92,21 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   await banks.locator('[data-sd-favorite-stock="BBRI"]').click();
   assert.equal(await banks.locator('.technical-quote strong').first().innerText(),'Technical · BBRI');
   assert.equal(await telco.locator('.technical-quote strong').first().innerText(),'Technical · TLKM');
+  assert.equal(await bankTape.getAttribute('data-sd-tape'),'BBRI');
+  assert.equal(await telcoTape.getAttribute('data-sd-tape'),'TLKM');
+  await marketTab(banks,'Orderbook').click();
+  await verifyMarket(banks,'BBRI');
   for(const panel of [banks,telco])await tabsIn(panel).getByRole('tab',{name:'Fundamental',exact:true}).click();
   await banks.locator('[data-financial-compare="compare"]').click();
   assert.equal(await banks.locator('[data-financial-compare="compare"]').getAttribute('aria-pressed'),'true');
   assert.equal(await telco.locator('[data-financial-compare="compare"]').getAttribute('aria-pressed'),'false');
   await banks.locator('[data-sd-favorite-switch]').selectOption('empty');
-  await banks.getByRole('tabpanel').getByText('No stock selected').waitFor();
+  await banks.locator('.sd-favorite-chart').getByRole('tabpanel').getByText('No stock selected').waitFor();
   assert.equal(await selected(telco),'Fundamental');
+  assert.equal(await banks.locator('[data-sd-market], [data-sd-tape]').count(),0);
   assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'ANTM');
   assert.deepEqual(errors,[]);
-  console.log('Passed independent Watchlist tabs, issuers, keyboard navigation, technical and financial controls, and empty watchlists.');
+  console.log('Passed independent Watchlist tabs, issuers, keyboard navigation, technical and financial controls, empty watchlists, and independently updating market cards.');
  } finally {
   await browser.close();
  }

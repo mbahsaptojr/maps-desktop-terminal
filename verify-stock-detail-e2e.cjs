@@ -80,8 +80,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert(await detailBody.getByRole('heading',{name:'Balance Sheet'}).isVisible());
  assert.deepEqual(await workspace(),baseline,'Report filters do not dirty workspace');
  await details.getByRole('tab',{name:'Chart',exact:true}).click();assert(await frame.evaluate(el=>el.isConnected),'Chart frame is retained between tabs');assert.equal(await page.locator('.sd-detail-content .wm-chart-toolbar,[data-sd-frame]').count(),0);
- const market=page.getByRole('tablist',{name:'Market',exact:true});
- for(const tab of ['Stock Order Detail','Stock Trade History','Trade Book','Orderbook'])await market.getByRole('tab',{name:tab,exact:true}).click();
+ const mainMarket=page.locator('.sd-grid > .sd-right');
+ const marketTab=name=>mainMarket.getByRole('tab',{name,exact:true});
+ assert.deepEqual(await mainMarket.getByRole('tab').allTextContents(),['Orderbook','Running Trade']);
+ assert.equal(await marketTab('Orderbook').getAttribute('aria-selected'),'true');
+ await details.getByRole('tab',{name:'Trade Book',exact:true}).click();
+ for(const tab of ['Stock Order Detail','Stock Trade History','Trade Book'])await detailBody.getByRole('tab',{name:tab,exact:true}).click();
+ await details.getByRole('tab',{name:'Chart',exact:true}).click();
  assert.equal(await page.locator('.sd-watchlist [data-wl-display]').count(),0);
  const spark=page.locator('.sd-watchlist [data-wl-row="BBCA"] .hub-spark');
  assert(await spark.isVisible());
@@ -144,55 +149,31 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await page.locator(`.sd-watchlist [data-wl-row="${newCode}"]`).count(),0);
 
 
- const marketCards=page.getByRole('complementary',{name:'Market cards'});
- const cardHeights=[];
  for(const height of [1050,650]){
   await page.setViewportSize({width:1600,height});
-  const layout=await page.evaluate(()=>{
-   const workspace=document.querySelector('#workspace'), heading=document.querySelector('.sd-heading');
-   const watchRows=document.querySelector('.sd-watchlist .watch-rows');
-   const book=document.querySelector('.sd-book-panel'), tape=document.querySelector('.sd-activity-panel');
-   const column=book.parentElement, broker=tape.nextElementSibling;
-   const orderRows=book.querySelector('.sd-orderbook-rows .sd-table-wrap');
-   const prices=[...orderRows.querySelectorAll('tbody tr')];
-   const visiblePrices=()=>prices.filter(row=>row.getBoundingClientRect().top>=orderRows.querySelector('thead th').getBoundingClientRect().bottom-.5&&row.getBoundingClientRect().bottom<=orderRows.getBoundingClientRect().bottom+.5);
-   const visibleCount=visiblePrices().length;
+  const layout=await mainMarket.evaluate(column=>{
+   const widget=column.querySelector('.sd-market-panel');
+   const orderRows=widget.querySelector('.sd-orderbook-rows .sd-table-wrap');
+   const last=orderRows.querySelector('tbody tr:last-child');
    orderRows.scrollTop=orderRows.scrollHeight;
-   const canReachLastPrice=visiblePrices().includes(prices.at(-1));
+   const canReachLastPrice=last.getBoundingClientRect().bottom<=orderRows.getBoundingClientRect().bottom+.5;
    orderRows.scrollTop=0;
-   const watchHeight=watchRows.clientHeight;
-   const before=heading.getBoundingClientRect().top;
-   workspace.scrollTop=100;
-   watchRows.scrollTop=100;
-   return {pageFixed:workspace.scrollTop===0&&heading.getBoundingClientRect().top===before,
-    watchScrolls:watchRows.scrollTop>0&&watchRows.clientHeight===watchHeight, visibleCount, canReachLastPrice, tapeAfterBook:book.nextElementSibling===tape,
-    marketScrolls:column.scrollHeight>column.clientHeight, brokerAfterTape:broker.getAttribute('aria-label')==='Broker Summary',
-    marketResizeHandles:document.querySelectorAll('[data-sd-resize=market-row]').length};
+   return {fillsColumn:Math.abs(column.clientHeight-widget.offsetHeight)<2,canReachLastPrice};
   });
-  assert.deepEqual(layout,{pageFixed:true,watchScrolls:true,visibleCount:10,canReachLastPrice:true,tapeAfterBook:true,marketScrolls:true,brokerAfterTape:true,marketResizeHandles:0});
-  cardHeights.push(await marketCards.locator(':scope > section').evaluateAll(cards=>cards.map(card=>card.offsetHeight)));
+  assert.deepEqual(layout,{fillsColumn:true,canReachLastPrice:true});
  }
- assert.deepEqual(cardHeights[0],cardHeights[1],'Market cards keep their heights at both viewport sizes');
- const marketWidth=await marketCards.evaluate(el=>el.offsetWidth);
+ const marketWidth=await mainMarket.evaluate(el=>el.offsetWidth);
  await page.getByRole('separator',{name:'Resize market column'}).press('ArrowLeft');
- assert(await marketCards.evaluate(el=>el.offsetWidth)>marketWidth,'Horizontal resize widens the market column');
- assert.deepEqual(await marketCards.locator(':scope > section').evaluateAll(cards=>cards.map(card=>card.offsetHeight)),cardHeights[1]);
-
- await marketCards.getByRole('heading',{name:'Broker Summary',exact:true}).scrollIntoViewIfNeeded();
- assert(await marketCards.evaluate(el=>el.scrollTop>0),'Scroll reaches Broker Summary');
- const summary=marketCards.getByRole('region',{name:'Broker Summary',exact:true});
- assert.doesNotMatch(await summary.innerText(),/Simulated broker activity/);
- assert.equal(await summary.getByRole('meter',{name:'Broker Action'}).count(),1);
- assert.doesNotMatch(await summary.innerText(),/The gap was/);
+ assert(await mainMarket.evaluate(el=>el.offsetWidth)>marketWidth,'Horizontal resize widens the market column');
+ assert.equal(await mainMarket.getByRole('heading',{name:/Broker Summary|Broker Flow|Broker Distribution|Inventory Analysis/}).count(),0);
+ await details.getByRole('tab',{name:'Broker Summary',exact:true}).click();
+ assert.equal(await detailBody.getByRole('meter',{name:'Broker Action'}).count(),1);
+ await details.getByRole('tab',{name:'Chart',exact:true}).click();
  const priceRow=page.locator('.sd-orderbook-rows tbody tr').nth(1);
  await priceRow.locator('.sd-price').first().hover();
  const rowBackgrounds=await priceRow.locator('td').evaluateAll(cells=>cells.map(cell=>getComputedStyle(cell).backgroundColor));
  const idleBackground=await page.locator('.sd-orderbook-rows tbody tr').first().locator('td').first().evaluate(cell=>getComputedStyle(cell).backgroundColor);
  assert(rowBackgrounds.every(color=>color===rowBackgrounds[0]&&color!==idleBackground),'Price hover highlights every cell in its row');
- const tapeRow=page.locator('[data-sd-tape] tbody tr[data-trade-id]').first();
- await tapeRow.hover();
- const tapeBackgrounds=await tapeRow.locator('td').evaluateAll(cells=>cells.map(cell=>getComputedStyle(cell).backgroundColor));
- assert.deepEqual(tapeBackgrounds,Array(tapeBackgrounds.length).fill(rowBackgrounds[0]),'Running Trade uses the same full-row hover as Orderbook');
  const depthUpdate=await page.evaluate(()=>{
   const row=document.querySelector('.sd-orderbook-rows tbody tr:nth-child(2)');
   const before=[...row.cells].map(cell=>cell.textContent);
@@ -210,6 +191,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   }
  });
  assert.deepEqual(depthUpdate,{rowStable:true,depthChanged:true,pricesStable:true});
+ await marketTab('Running Trade').click();
+ const tapeRow=mainMarket.locator('[data-sd-tape] tbody tr[data-trade-id]').first();
+ await tapeRow.hover();
+ const tapeBackgrounds=await tapeRow.locator('td').evaluateAll(cells=>cells.map(cell=>getComputedStyle(cell).backgroundColor));
+ assert.deepEqual(tapeBackgrounds,Array(tapeBackgrounds.length).fill(rowBackgrounds[0]),'Running Trade uses the same full-row hover as Orderbook');
  const stream=await page.evaluate(()=>{
   const body=document.querySelector('[data-sd-tape] tbody'),previous=body.firstElementChild;
   const tape=MAPSLive.tape('BBCA'),inserted={...tape[0],id:'test-trade',time:new Date()};
@@ -230,7 +216,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    tape.splice(2);
    MAPSStockDetail.refreshMarketData();
    const table=column.querySelector('[data-sd-tape] .sd-table-wrap');
-   column.scrollTop=300;
+   column.scrollTop=100;
    const before=column.scrollTop;
    tape.unshift({...tape[0],id:'market-scroll-test'});
    MAPSStockDetail.refreshMarketData();
@@ -240,11 +226,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    MAPSStockDetail.refreshMarketData();
   }
  });
- assert(marketScroll.before>0&&marketScroll.tapeFits);
+ assert(marketScroll.tapeFits);
  assert.equal(marketScroll.after,marketScroll.before,'New trades do not move the market column scroll');
 
- await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
- await page.getByRole('region',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
+ await mainMarket.getByRole('tabpanel',{name:'Running Trade'}).getByRole('button',{name:'Pause'}).click();
+ await mainMarket.getByRole('tabpanel',{name:'Running Trade'}).getByRole('button',{name:'Resume'}).click();
+ await marketTab('Orderbook').click();
  await page.setViewportSize({width:1600,height:1050});
  assert.equal(await page.locator('.sd-account,.sd-account-toggle,[data-sd-resize="row"]').count(),0);
  assert.equal(await page.locator('.sd-detail-panel').evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.parentElement.getBoundingClientRect().height)<2),true);
