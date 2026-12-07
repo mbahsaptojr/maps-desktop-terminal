@@ -788,10 +788,10 @@ body[data-theme=light] .book-queue-table .book-queue-action.is-sell{color:#b82e3
 .header-stock-search:hover{background:var(--muted)}
 .header-stock-search svg,.header-search .wm-panel-search-field>svg{width:15px;height:15px;flex:none}
 .header-search .wm-panel-search-field{padding-inline-end:3px}
-.header-fast-icon{display:none}
+.header-fast-icon{display:inline-flex}
+.header-fast-icon svg{fill:currentColor;stroke:none}
 @media(max-width:1350px){
  .topbar-workspace .account-text{display:none}
- .topbar-workspace .header-fast-icon{display:inline-flex}
  .topbar-workspace .header-fast-label{display:none}
 }
 @media(max-width:760px){

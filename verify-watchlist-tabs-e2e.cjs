@@ -45,6 +45,7 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   await marketTab(main,'Orderbook').press('Home');
   assert.equal(await marketTab(main,'Orderbook').getAttribute('aria-selected'),'true');
   const tabsIn=panel=>panel.locator('.sd-favorite-chart > .sd-tabbar');
+  const detailPanel=panel=>panel.locator('.sd-favorite-chart > [role="tabpanel"]');
   const selected=panel=>tabsIn(panel).locator('[aria-selected="true"]').getAttribute('data-value');
   const tabs=['Chart','Trade Book','Broker Summary','Technical','Fundamental','Corporate Action','Analyst Recommendations','News','Historical Price','Profile'];
   for(const panel of [banks,telco])assert.deepEqual(await tabsIn(panel).getByRole('tab').allTextContents(),tabs);
@@ -78,7 +79,7 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   for(const label of tabs.slice(1)){
    await tabsIn(banks).getByRole('tab',{name:label,exact:true}).click();
    assert.equal(await selected(banks),label);
-   assert.equal(await banks.locator('.sd-favorite-chart').getByRole('tabpanel').getAttribute('data-fund-code'),'BBCA');
+   assert.equal(await detailPanel(banks).getAttribute('data-fund-code'),'BBCA');
    assert.equal(await selected(telco),'Chart');
   }
   await tabsIn(telco).getByRole('tab',{name:'Chart',exact:true}).press('End');
@@ -97,11 +98,14 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   await marketTab(banks,'Orderbook').click();
   await verifyMarket(banks,'BBRI');
   for(const panel of [banks,telco])await tabsIn(panel).getByRole('tab',{name:'Fundamental',exact:true}).click();
-  await banks.locator('[data-financial-compare="compare"]').click();
-  assert.equal(await banks.locator('[data-financial-compare="compare"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await telco.locator('[data-financial-compare="compare"]').getAttribute('aria-pressed'),'false');
+  const compare=panel=>detailPanel(panel).locator('[data-financial-compare="compare"]');
+  const comparisonActive=panel=>compare(panel).evaluate(control=>
+   control.getAttribute(control.getAttribute('role')==='tab'?'aria-selected':'aria-pressed'));
+  await compare(banks).click();
+  assert.equal(await comparisonActive(banks),'true');
+  assert.equal(await comparisonActive(telco),'false');
   await banks.locator('[data-sd-favorite-switch]').selectOption('empty');
-  await banks.locator('.sd-favorite-chart').getByRole('tabpanel').getByText('No stock selected').waitFor();
+  await detailPanel(banks).getByText('No stock selected').waitFor();
   assert.equal(await selected(telco),'Fundamental');
   assert.equal(await banks.locator('[data-sd-market], [data-sd-tape]').count(),0);
   assert.equal(await deep.locator('[data-sd-page]').getAttribute('data-detail-code'),'ANTM');
