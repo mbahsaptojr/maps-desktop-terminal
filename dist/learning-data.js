@@ -154,21 +154,13 @@
       s('Demo subscription', 'Eligible offerings expose a local subscription ticket. Review before confirming; cancellation controls apply only where available.', '[data-ipo-order]', click('[data-ipo-order]')),
       s('Review the boundary', 'There is no real IPO allocation or brokerage submission. Only choose confirmation if you want to update the local demo record.', '.ipo-detail, .modal')
     ]),
-    t('screener', 'tools', 'Stock discovery', 'EZ-Finder, candlestick patterns, graphic patterns, results and saved analyses.', 'screener', 'coverage', [
-      s('Screening methods', 'EZ-Finder, Candle Search and Pattern Search use the existing sample screening logic. Rule Screener provides a separate configurable rules interface.', '.discovery-tabs'),
-      s('EZ-Finder', 'Choose a category, then a preset and its available conditions. Run the existing screen to inspect matching stocks.', '[data-ez-category]', click('[data-ez-category]'), { prepare:[tab('[data-discovery-tab="EZ Finder"]')] }),
-      s('Presets and logic', 'Choose a preset or condition and use the available AND / OR logic. Screening and saved analyses remain local.', '[data-ez-preset], [data-custom-condition], [data-ez-logic]', click('[data-ez-preset], [data-custom-condition], [data-ez-logic]')),
-      s('Candlestick patterns', 'Candle offers pattern slots and available candlestick patterns. Pattern matches are simulated.', '[data-candle-pattern]', click('[data-candle-pattern]'), { prepare:[tab('[data-discovery-tab="Candle"]')] }),
-      s('Graphic patterns', 'Graphic offers chart-pattern selections using the same existing snapshot. Inspect the displayed criteria before screening.', '[data-graphic-pattern]', click('[data-graphic-pattern]'), { prepare:[tab('[data-discovery-tab="Graphic"]')] }),
-      s('Results and analysis', 'Open a matching stock to analyze it in Workspace, or use the available saved-analysis actions. Back to screening results returns to the existing result view.', '[data-discovery-stock], [data-analysis-open], .discovery-page')
-    ]),
-    t('rule-screener', 'tools', 'Rule Screener', 'Preset catalog, rule builder, universe, results, sorting and watchlist selection.', 'screener', 'coverage', [
-      s('Rule catalogue', 'Rule Screener offers existing presets, categories, favorites and your local custom rules.', '[data-sr-open]', click('[data-sr-open]'), { prepare:[tab('[data-discovery-tab="Rule Screener"]')] }),
-      s('Screen results', 'Inspect matched stocks and click column headers to sort. Results use the bundled universe and current sample metrics.', '[data-sr-sort]', click('[data-sr-sort]')),
-      s('Create a rule', 'Create opens a draft for a named screen with a description. Saving makes a local custom screen; the tutorial does not save it for you.', '[data-sr-create]', click('[data-sr-create]')),
-      s('Conditions and universe', 'Choose metrics, comparisons and values; add basic or ratio rules as needed. The universe controls which stocks are screened.', '[data-sr-add], [data-sr-universe]', click('[data-sr-add], [data-sr-universe]')),
-      s('Save or cancel', 'Save only if you want to keep this custom screen. Cancel returns without creating one; Next can continue without saving.', '[data-sr-save], [data-sr-cancel]', click('[data-sr-save], [data-sr-cancel]')),
-      s('Use the results', 'Save or cancel a draft to return to results. Select result rows to add stocks to a watchlist, edit the screen, or adjust displayed metrics using the existing tools.', '[data-sr-select], [data-sr-edit], [data-sr-addmetric], .sr-main')
+    t('screener', 'tools', 'Screener', 'EZ-Finder, Candle, Pattern, Signal and Tech Signal screens, results and saved screens.', 'screener', 'coverage', [
+      s('Screening tabs', 'Screener has five search tabs plus Saved. Results load automatically when criteria change; Candle uses its Search button.', '.sc-tabs'),
+      s('EZ-Finder', 'Tick presets in the categories on the left. Use AND / OR to combine them; results update on their own.', '[data-ez-category]', click('[data-ez-category]'), { prepare:[tab('[data-discovery-tab="EZ Finder"]')] }),
+      s('Candle', 'Click candle patterns to fill up to five slots, or click an empty slot to draw your own, then press Search.', '[data-candle-pattern]', click('[data-candle-pattern]'), { prepare:[tab('[data-discovery-tab="Candle"]')] }),
+      s('Pattern', 'Choose a chart pattern from the library. Lookback and minimum similarity narrow the match list.', '[data-graphic-pattern]', click('[data-graphic-pattern]'), { prepare:[tab('[data-discovery-tab="Graphic"]')] }),
+      s('Results', 'Click a header to sort and use the arrow keys to move rows. Click a row or press Enter to open the stock page.', '[data-discovery-stock], .sc-results'),
+      s('Save a screen', 'Press Save or Ctrl+S to keep the current criteria. Saved opens the quick menu; Manage all lists every saved screen.', '[data-saved-toggle]')
     ]),
     t('preferences', 'tools', 'Settings, alerts and display', 'Theme, hotkeys, local alerts and account boundaries.', 'settings', 'design', [
       s('Appearance', 'Choose a light or dark theme. Hotkeys has separate General and Trade groups, with switches to enable shortcuts.', '.settings-content [data-settings-theme]', click('.settings-content [data-settings-theme]'), {prepare:[{click:'[data-settings-section="appearance"]'}]}),
@@ -198,8 +190,7 @@
   addPrep('markets',[3],[{click:'[data-mk-filter]',unless:'[data-mk-filter-apply]'}]);
   addPrep('fast-trade',[1,2,3,4,5],[{click:'[data-action="fast-trade"]',unless:'[data-ft-lot]'}]);
   addPrep('chat',[2,3],[{click:'[data-hub-set="ch.tab"][data-value="Messages"]',unless:'.ch-list [data-ch-open]'}, {click:'.ch-list [data-ch-open]',unless:'[data-ch-send], .ch-skel'}]);
-  addPrep('screener',[2],[{click:'[data-ez-category]',unless:'[data-ez-preset], [data-custom-condition]'}]);
-  addPrep('rule-screener',[3,4],[{click:'[data-sr-create]',unless:'[data-sr-save]'}]);
+  addPrep('screener',[2],[{click:'[data-ez-category]',unless:'[data-ez-preset]'}]);
   addPrep('preferences',[2],[{action:'alerts',unless:'.modal'}]);
   window.MAPSLearningData = { categories, tutorials, references:ref };
 })();

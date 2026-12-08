@@ -51,13 +51,11 @@ let browser,server,page;
  const origin=await active();
  // All three widget entries open real screeners, execute a scan and keep return context.
  for(const tab of ['Candle','Graphic','EZ Finder']){
-  await panel('discovery').locator(`[data-discovery-tab="${tab}"]`).click();assert.equal(await page.evaluate(()=>state.page),'screener');assert.equal(await page.getByRole('tab',{name:tab,exact:true}).getAttribute('aria-selected'),'true');
+  await panel('discovery').locator(`[data-discovery-tab="${tab}"]`).click();assert.equal(await page.evaluate(()=>state.page),'screener');assert.equal(await page.getByRole('tab',{name:tab==='Graphic'?'Pattern':tab==='EZ Finder'?'EZ-Finder':tab,exact:true}).getAttribute('aria-selected'),'true');
   if(tab==='Candle'){await page.locator('[data-candle-pattern]').first().click();await action('search-run').click()}
-  else if(tab==='Graphic'){await page.locator('[data-graphic-pattern]').first().click();await action('search-run').click()}
-  else{await page.locator('[data-ez-category="0"]').click();await page.locator('[data-ez-preset="0"]').click()}
-  await page.locator('.discovery-results').waitFor();assert((await page.locator('[data-discovery-stock]').count())>0,'Scan has selectable results');
-  const before=await page.evaluate(()=>({orders:state.orders.length,cash:state.cash,executions:state.executions.length}));await page.locator('[data-discovery-stock]').first().click();await action('search-order').click();assert.equal(await page.evaluate(()=>state.page),'screener','Order opens directly over the screener');await page.locator('#portfolio-lot').fill('1');await action('portfolio-review').click();await action('confirm-order').click();const after=await page.evaluate(()=>({orders:state.orders.length,cash:state.cash,executions:state.executions.length}));assert.equal(after.orders,before.orders+1);assert.equal(after.executions,before.executions+1);assert(after.cash<before.cash,'Sample buy settles against the account');
-  if(await page.getByRole('button',{name:'Close dialog',exact:true}).count())await page.getByRole('button',{name:'Close dialog',exact:true}).click();
+  else if(tab==='Graphic')await page.locator('[data-graphic-pattern]').first().click();
+  else await page.locator('[data-ez-preset]').first().check();
+  await page.locator('.sc-rhead').waitFor();
   assert.equal((await active()).id,origin.id);await action('discovery-workspace-return').click();await visibleInWorkspace(panel('discovery'));assert.equal((await active()).id,origin.id);assert.equal(await page.locator('[data-group],[data-wm-group]').count(),0);
  }
  // Saving, changing filters and adding more panels must not lose the current position or ticket.

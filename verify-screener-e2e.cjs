@@ -16,93 +16,114 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
   page.setDefaultTimeout(15000);
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('[data-page="screener"]').click();
-  const tab=name=>page.getByRole('tab',{name,exact:true}).click();
-  const action=name=>page.locator('[data-action="'+name+'"]');
-  const target=()=>page.getByRole('combobox',{name:'Target'});
-  const rows=()=>page.locator('.discovery-results [data-discovery-stock]');
-  const results=()=>page.getByRole('heading',{name:'Screening Results',exact:true}).waitFor();
-  await page.locator('[data-ez-category="5"]').click();
-  await target().selectOption('sector:Banking');
-  await page.getByRole('button',{name:/Top Volume \(Best\)/}).click();
-  await results();
-  const codes=await rows().evaluateAll(elements=>elements.map(el=>el.dataset.discoveryStock));
-  assert(codes.length>0);
-  assert(await page.evaluate(codes=>codes.every(code=>stocks.find(s=>s.code===code)?.sector==='Banking'),codes));
-  await page.getByRole('searchbox',{name:'Search results'}).fill(codes[0]);
-  assert.equal(await rows().filter({visible:true}).count(),1);
-  await action('search-back').click();
-  await action('ez-home').click();
-  await page.locator('[data-ez-category="8"]').click();
-  for(const index of [5,6])await page.locator('[data-custom-condition="'+index+'"]').check();
-  await action('search-run').click();
-  await results();
-  assert.equal(await rows().count(),0);
-  await action('search-back').click();
+  const tabs=page.locator('.sc-tabs [role="tab"]');
+  assert.deepEqual((await tabs.allTextContents()).map(t=>t.replace(/\s+/g,' ').trim().replace(/ ?[0-9]+ ?[▾▴]?$/,'').replace(/ ?[▾▴]$/,'')),['EZ-Finder','Candle','Pattern','Signal','Tech Signal','Saved']);
+  assert.equal(await page.locator('[data-discovery-tab="Rule Screener"]').count(),0);
+  const rows=()=>page.locator('.sc-results [data-discovery-stock]');
+  const count=()=>page.locator('[data-sc-count]').innerText();
+
+  // EZ-Finder: presets load results automatically, AND narrows, OR widens.
+  
+  const first=page.locator('[data-ez-preset]').first();await first.check();
+  await page.waitForFunction(()=>document.querySelector('[data-sc-count]'));
+  const codes=await rows().evaluateAll(els=>els.map(el=>el.dataset.discoveryStock));
+  assert(codes.length>0,'a single preset has matches');
+  
+  const one=Number((await count()).split(' ')[0]);
+  await page.locator('[data-ez-preset]').nth(1).check();
   await page.locator('[data-ez-logic="OR"]').click();
-  await action('search-run').click();
-  await results();
-  assert(await rows().count()>0);
+  await page.waitForFunction(n=>Number(document.querySelector('[data-sc-count]').innerText.split(' ')[0])>=n,one);
+  await page.locator('[data-ez-logic="AND"]').click();
+  await page.waitForTimeout(600);
+  assert(Number((await count()).split(' ')[0])<=one,'AND does not widen results');
+  await page.locator('[data-ez-remove]').first().click();
+  assert.equal(await page.locator('[data-ez-remove]').count(),1);
 
-  await tab('Candle Search');
-  await page.getByRole('button',{name:'Hammer',exact:false}).filter({has:page.locator('svg[aria-label="Hammer candle"]')}).click();
-  await action('search-save').click();
-  await page.getByLabel('Pattern name').fill('My candle setup');
-  await action('search-save-confirm').click();
-  await action('candle-clear').click();
-  await page.getByRole('button',{name:'My candle setup',exact:true}).click();
-  assert.equal(await page.locator('.candle-slot:not(.empty)').count(),1);
-  await action('search-settings').click();
-  await page.getByLabel('Candle direction').selectOption('Ignore candle direction');
-  await page.getByLabel('Wick / tail rule').selectOption('Ignore tails');
-  await action('search-settings-apply').click();
-  await action('search-run').click();
-  await results();
+  // Sorting and keyboard navigation.
+  await page.locator('[data-sc-sortcol="code"]').click();
+  const sortedCodes=await rows().evaluateAll(els=>els.map(el=>el.dataset.discoveryStock));
+  assert.deepEqual(sortedCodes,[...sortedCodes].sort());
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('.sc-row.sel').getAttribute('data-sc-index'),'1');
 
-  await tab('Pattern Search');
-  await action('graphic-draw').click();
-  await page.getByRole('slider',{name:'Point 4',exact:true}).fill('75');
-  await action('graphic-use-shape').click();
-  assert.equal(await page.locator('.visual-selection strong').innerText(),'Custom pattern');
-  await action('search-save').click();
-  await page.getByLabel('Pattern name').fill('My drawn pattern');
-  await action('search-save-confirm').click();
-  await page.locator('[data-graphic-pattern="V-Bottom"]').click();
-  await page.getByRole('button',{name:'My drawn pattern',exact:true}).click();
-  assert.equal(await page.locator('.visual-selection strong').innerText(),'Custom pattern');
+  // Candle needs an explicit Search.
+  await page.locator('[data-discovery-tab="Candle"]').click();
+  assert.equal(await page.locator('[data-candle-slot]').count(),5);
+  assert.equal(await page.locator('[data-candle-pattern]').count(),14);
+  assert(await page.locator('[data-action="search-run"]').isDisabled());
+  await page.locator('[data-candle-pattern="Bullish Marubozu"]').click();
+  assert.equal(await page.locator('.sc-badge').innerText(),'1/5');
+  await page.locator('[data-candle-slot="1"]').click();
+  await page.locator('[data-candle-level="close"]').fill('4');
+  await page.locator('[data-candle-level="close"]').press('Tab');
+  const box=await page.locator('#sc-draw-svg').boundingBox();
+  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.15);await page.mouse.down();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.05,{steps:4});await page.mouse.up();
+  assert(Number(await page.locator('[data-candle-level="high"]').inputValue())>=8,'dragging the high handle raises High');
+  await page.locator('[data-action="candle-draw-apply"]').click();
+  assert.equal(await page.locator('.sc-badge').innerText(),'2/5');
+  await page.locator('[data-action="search-run"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.sc-results [data-discovery-stock]').length>0);
+
+  // Pattern.
+  await page.locator('[data-discovery-tab="Graphic"]').click();
+  assert.equal(await rows().count(),0,'no pattern results before a pattern is chosen');
+  assert.equal(await page.locator('[data-graphic-pattern]').count(),18);
+  await page.locator('[data-graphic-pattern="Double Top"]').click();
   await page.locator('[data-graphic-similarity]').selectOption('50');
-  await action('search-run').click();
-  await results();
-  const scores=(await rows().locator('.discovery-rationale').allTextContents()).map(value=>Number.parseInt(value,10));
-  assert(scores.length>0&&scores.every((score,i)=>score>=50&&(i===0||score<=scores[i-1])));
-  await page.getByRole('combobox',{name:'Preview match'}).selectOption({index:1});
-  assert.match(await page.locator('.discovery-match-legend').textContent(),/sample close/);
-  await page.setViewportSize({width:390,height:850});
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  await page.setViewportSize({width:1480,height:950});
+  await page.waitForFunction(()=>document.querySelector('.sc-sim'));
+  assert((await rows().count())>0);
 
-  await tab('Signal Search');
-  await page.getByRole('button',{name:'All Off',exact:true}).click();
-  assert(await page.getByRole('button',{name:'Start',exact:true}).isDisabled());
-  await page.getByRole('checkbox',{name:'Gap Up',exact:true}).check();
-  const signalDate=await page.evaluate(()=>MAPSDiscoveryScan.snapshots().at(-2));
-  await page.getByLabel('Base date',{exact:true}).fill(signalDate);
-  await page.getByRole('button',{name:'Start',exact:true}).click();
-  const signals=page.getByRole('table',{name:'Technical signal results'});
-  await signals.waitFor();
-  assert((await signals.locator('tbody tr td:nth-child(4)').allTextContents()).every(value=>value==='Gap Up'));
-  const code=await signals.locator('[data-discovery-stock]').first().innerText();
-  await tab('Inquiry Technical Signal');
-  await page.getByLabel('Scope').selectOption('Code');
-  await page.getByLabel('Base date',{exact:true}).fill(signalDate);
-  await page.getByLabel('Stock code').fill(code);
-  await page.getByLabel('Until (WIB)',{exact:true}).fill('16:00');
-  await page.getByRole('button',{name:'Load',exact:true}).click();
-  assert(await page.getByText('No signals found',{exact:true}).isVisible());
-  await page.getByLabel('Until (WIB)',{exact:true}).fill('16:30');
-  await page.getByRole('button',{name:'Load',exact:true}).click();
-  await signals.waitFor();
-  assert((await signals.locator('[data-discovery-stock]').allTextContents()).every(value=>value===code));
+  // Signal.
+  await page.locator('[data-discovery-tab="Signal Search"]').click();
+  assert.equal(await page.locator('[data-signal-condition]').count(),21);
+  await page.waitForSelector('.sc-empty');
+  assert.equal(await page.getByRole('combobox',{name:'Target'}).count(),0);
+  await page.locator('[data-signal-all="on"]').click();
+  await page.waitForFunction(()=>document.querySelector('.sc-sigs'));
+
+  // Tech Signal: empty states and filters.
+  await page.locator('[data-discovery-tab="Inquiry Technical Signal"]').click();
+  await page.waitForSelector('.sc-empty');
+  assert.equal(await page.locator('.sc-results [data-discovery-stock]').count(),0,'nothing loads before a division is chosen');
+  await page.locator('[data-signal-division="Bullish"]').click();
+  await page.locator('[data-signal-scope="Code"]').click();
+  await page.waitForSelector('[data-sc-state="wait"]');
+  await page.locator('[data-signal-code]').fill('ANTM');
+  await page.waitForFunction(()=>!document.querySelector('[data-sc-state="wait"]'));
+  await page.locator('[data-signal-scope="Universe"]').click();
+  await page.locator('[data-signal-until]').fill('09:00');
+  await page.locator('[data-signal-until]').dispatchEvent('change');
+  await page.waitForSelector('[data-sc-state="early"]');
+  await page.locator('[data-signal-until]').fill('16:15');
+  await page.locator('[data-signal-until]').dispatchEvent('change');
+  await page.waitForFunction(()=>[...document.querySelectorAll('.sc-div')].every(el=>el.textContent==='Bullish'));
+  await page.locator('[data-discovery-date]').fill('2026-12-06');
+  await page.locator('[data-discovery-date]').dispatchEvent('change');
+  await page.waitForSelector('[data-sc-state="closed"]');
+
+  // Save, Saved menu, Saved Screens.
+  await page.locator('[data-discovery-tab="EZ Finder"]').click();
+  await page.keyboard.press('Control+s');
+  await page.locator('#sc-save-name').fill('Bank momentum');
+  await page.locator('[data-action="search-save-confirm"]').click();
+  await page.locator('[data-saved-toggle]').click();
+  assert.equal(await page.locator('.sc-menu [data-saved-open]').count(),1);
+  await page.locator('[data-action="saved-manage"]').click();
+  assert.equal(await page.locator('[data-saved-id]').count(),1);
+  assert.equal(await page.locator('[data-saved-alert]').count(),0);
+  await page.locator('[data-saved-more]').click();
+  await page.locator('[data-saved-act="duplicate"]').click();
+  assert.equal(await page.locator('[data-saved-id]').count(),2);
+  await page.locator('[data-saved-more]').first().click();
+  await page.locator('[data-saved-act="delete"]').click();
+  assert.equal(await page.locator('[data-saved-id]').count(),1);
+  await page.locator('[data-saved-run]').click();
+  await page.waitForSelector('.sc-toolbar [data-ez-logic]');
+
+  // Row click opens the stock page.
+  await rows().first().click();
+  await page.waitForFunction(()=>state.page!=='screener'||document.querySelector('.stock-detail,[data-detail-code]'));
   assert.deepEqual(errors,[]);
-  console.log('Passed Screener targets, ranked results, AND/OR conditions, saved candle and drawn patterns, pattern matching and preview, Signal Search, technical inquiry, and mobile width.');
+  console.log('Passed Screener tabs, auto-loading EZ presets with AND/OR, sorting, Candle search, Pattern, Signal, Tech Signal empty states and filters, Saved menu and Saved Screens.');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
