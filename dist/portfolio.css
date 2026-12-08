@@ -9,7 +9,7 @@
 .ma-portfolio .summary-band>.summary-item{padding:0 16px;min-width:0;border:0;border-radius:0;background:transparent}
 .ma-portfolio .summary-band>.summary-item+.summary-item{border-inline-start:1px solid var(--border)}
 .ma-portfolio .summary-item label{margin-bottom:3px}
-.ma-portfolio .summary-item strong{font-size:clamp(17px,1.6vw,26px);display:block;overflow-wrap:anywhere}
+.ma-portfolio .summary-item strong{display:block;overflow-wrap:anywhere}
 .ma-portfolio .summary-item small{line-height:1.6;color:var(--secondary)}
 .ma-portfolio .ma-consolidated{padding-block:16px}
 .ma-portfolio .ma-consolidated>.summary-item{padding-inline:clamp(16px,1.35vw,20px)}
@@ -26,19 +26,19 @@
 .ma-holding-count{font-size:10px;color:var(--secondary);padding:2px 7px;border-radius:5px;background:var(--subtle)}
 .ma-search{position:relative;max-width:240px;flex:1;min-width:155px}
 .ma-search svg{position:absolute;left:10px;top:10px;width:14px;height:14px;color:var(--secondary)}
-.ma-search input{width:100%;font-size:11px;padding:8px 10px 8px 31px}
-.ma-holdings table.data th{font-size:10px;white-space:nowrap}
+.ma-search input{width:100%;font:var(--type-caption);padding:8px 10px 8px 31px}
+.ma-holdings table.data th{white-space:nowrap}
 .ma-holdings table.data th button{font:inherit;display:inline-flex;align-items:center;gap:6px;padding:3px 0;min-height:24px}
 .ma-holdings table.data th button span{font-size:11px;color:var(--secondary)}
 .ma-holdings table.data th[aria-sort] button{color:var(--accent-text)}
-.ma-layout .ma-holdings table.data td{padding:8px 10px;font-size:11px}
-.ma-holding-link{font-weight:500;text-align:left;padding:0;font-size:11px;max-width:230px;white-space:normal;min-width:140px}
+.ma-layout .ma-holdings table.data td{padding:8px 10px}
+.ma-holding-link{font-weight:500;text-align:left;padding:0;max-width:230px;white-space:normal;min-width:140px}
 .ma-holding-link:hover{color:var(--accent-interaction);text-decoration:underline;background:none!important}
-.ma-holding-id{display:block;font-size:9px;margin-top:4px}
-.ma-table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;color:var(--secondary);font-size:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+.ma-holding-id{display:block;font-size:10px;margin-top:4px}
+.ma-table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;color:var(--secondary);font-size:11px;border-top:1px solid var(--border);flex-wrap:wrap}
 .ma-pagination{display:flex;align-items:center;gap:8px}
 .ma-pagination label{display:flex;align-items:center;gap:6px}
-.ma-pagination select{font-size:10px;padding:4px 6px}
+.ma-pagination select{padding:4px 6px}
 .ma-subtotal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--subtle);font-size:11px;flex-wrap:wrap}
 .ma-subtotal>span:first-child{margin-right:auto;font-weight:500}
 .ma-subtotal>strong{font-weight:500}
@@ -51,7 +51,7 @@
 .ma-holdings-toolbar .ma-asset-tabs{margin-bottom:8px}
 .ma-holdings-toolbar .ma-asset-metrics{border-inline:0;border-radius:0;margin:0 0 4px;padding-block:9px}
 .ma-portfolio .ma-asset-metrics>.summary-item{padding-inline:12px}
-.ma-asset-metrics .summary-item strong{font-size:clamp(13px,1.22vw,18px)}
+.ma-asset-metrics .summary-item strong{font:500 var(--type-heading)}
 .ma-allocation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
 .ma-allocation-row>span{overflow-wrap:anywhere}
 .ma-allocation-row strong{font-size:11px;font-weight:500}
@@ -68,12 +68,11 @@
 .ma-drawer .modal-details>div>span:first-child{flex:1;min-width:110px}
 .ma-drawer .modal-details>div>span:last-child{text-align:right;max-width:60%;overflow-wrap:anywhere}
 .ma-detail-intro{padding:4px 0 22px}
-.ma-detail-intro h3{font-size:19px;line-height:1.5;margin:15px 0 5px}
+.ma-detail-intro h3{font:500 var(--type-heading);margin:15px 0 5px}
 @media(max-width:1200px){.ma-portfolio .ma-layout{grid-template-columns:minmax(0,1fr) 260px}}
 @media(max-width:1050px){.ma-portfolio .ma-layout{grid-template-columns:minmax(0,1fr)}.ma-portfolio .portfolio-side{display:grid;grid-template-columns:1fr 1fr}.ma-portfolio .summary-band{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.ma-portfolio .summary-band>.summary-item:nth-child(odd){border-inline-start:0}}
 @media(max-width:760px){.ma-portfolio .portfolio-side{grid-template-columns:minmax(0,1fr)}.ma-holdings .panel-header{padding:12px}.ma-search{max-width:none}.ma-portfolio .portfolio-side>.panel{margin-top:0}.ma-subtotal{align-items:flex-start}.ma-subtotal>span:first-child{width:100%}.ma-drawer{border-radius:0!important}}
-@media(max-width:500px){.ma-portfolio .summary-item strong{font-size:14px;letter-spacing:-.45px}}
-@media(max-width:380px){.ma-portfolio .summary-band{grid-template-columns:minmax(0,1fr)}.ma-portfolio .summary-band>.summary-item+.summary-item{border-inline-start:0}.ma-portfolio .summary-item strong{font-size:21px}}
+@media(max-width:380px){.ma-portfolio .summary-band{grid-template-columns:minmax(0,1fr)}.ma-portfolio .summary-band>.summary-item+.summary-item{border-inline-start:0}}
 
 .po-order-modal.modal{width:1000px;max-width:calc(100vw - 40px);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;overflow:hidden}
 .po-order-modal>.modal-header{flex-shrink:0;padding:16px 20px 10px}
@@ -685,7 +684,6 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 
 .ma-order-center,.ma-account-activity{min-width:0;overflow:hidden}
 .ma-order-layout .panel-header{min-height:48px;padding-inline:14px}
-.ma-order-layout .panel-header h2{font-size:14px;font-weight:600}
 .ma-order-center .ma-order-tabs{padding:8px 14px;border-bottom:1px solid var(--border)}
 .ma-order-center .data :is(th,td){padding:6px 10px;white-space:nowrap}
 .ma-order-center .data thead{background:var(--subtle)}

@@ -124,7 +124,8 @@
   function refreshTable(kind, focusId, cursor) {
     const section = document.querySelector(`[data-ma-section="${kind}"]`);
     if (!section) return;
-    section.outerHTML = holdingsSection(snapshot(), kind); icons();
+    const toolbar = section.querySelector('.ma-holdings-toolbar')?.outerHTML;
+    section.outerHTML = holdingsSection(snapshot(), kind, toolbar); icons();
     const input = document.getElementById(focusId); input?.focus();
     if (cursor !== undefined) input?.setSelectionRange(cursor, cursor);
   }
