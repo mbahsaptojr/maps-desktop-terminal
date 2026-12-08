@@ -39,7 +39,7 @@
     stock: stockHistory.selectedStock === '' || H.stockBy(stockHistory.selectedStock) ? stockHistory.selectedStock : 'BBCA',
     dailyBrokers: codes(preferences.dailyBrokers).slice(0, 5), dailyMonth: '', dailyFrom: '', dailyTo: '',
     dailyPage: 0, dailyMode: 'Daily', dailyView: 'Calendar',
-    ownTab: 'Shareholders', holdScope: 'All Scripless', insiderSource: 'All', insiderAction: 'All Action', insiderFrom: '', insiderTo: '', insiderPage: 0
+    insiderSource: 'All', insiderAction: 'All Action', insiderFrom: '', insiderTo: '', insiderPage: 0
   });
   const savedFields = ['broker', 'top', 'compare', 'activityPeers', 'basis', 'investor', 'market', 'net', 'activityRange', 'flowRange', 'distributionBasis', 'flowPrice', 'flowLocked', 'flowBrokers', 'dailyBrokers'];
   const persist = () => write(preferenceKey, Object.fromEntries(savedFields.map(key => [key, v[key]])));
@@ -116,9 +116,15 @@
   }
   function colorsFor(cache, list) {
     const current = new Set(list.map(key => cache.get(key)).filter(Boolean));
+    let extra = 0;
     list.forEach(key => {
       if (cache.has(key)) return;
-      const color = PALETTE.find(candidate => !current.has(candidate));
+      let color = PALETTE.find(candidate => !current.has(candidate));
+      if (!color) {
+        do {
+          color = `hsl(${(extra++ * 137.508 + 65) % 360}, 70%, 50%)`;
+        } while (current.has(color));
+      }
       for (const [code, assigned] of cache) if (assigned === color) cache.delete(code);
       cache.set(key, color);
       current.add(color);
@@ -231,8 +237,7 @@
     const colors = colorsFor(activityColors, symbols);
     const series = symbols.map((code, i) => ({ code, color: colors[i], values: chartValues(brokers, code, days, filters(), v.basis, frame) }));
     const legend = series.map(row => `<span class="ba-legend" tabindex="0" data-ba-highlight-series="${row.code}"><span><i style="background:${row.color}"></i>${row.code}</span><button class="ba-chip-x" data-ba-remove-series="${row.code}" aria-label="Remove ${row.code} from chart">${icon('x')}</button></span>`).join('');
-    const add = symbols.length < 6 ? `<span class="ba-stock-picker" data-ba-series-slot>${MAPSStockPicker.trigger('', 'Add symbol to chart', 'data-ba-add-series')}</span>`
-      : `<button class="btn small" disabled title="Maximum 6 symbols">${icon('plus')}Add symbol</button>`;
+    const add = `<span class="ba-stock-picker" data-ba-series-slot>${addChartStock()}</span>`;
     const sideTable = side => {
       const buy = side === 'b', prefix = buy ? 'B.' : 'S.', title = buy ? 'Top Buy' : 'Top Sell', id = buy ? 'topbuy' : 'topsell';
       const list = ordered(rows, side, v.net, id), page = paginate(list, buy ? 'buyPage' : 'sellPage', 30);
@@ -249,7 +254,7 @@
     };
     const chartBody = `<div class="ba-chart"><p class="ba-panel-note">Cumulative net ${units(v.basis)} · ${rangeLabel(days)}${frame.single ? ' · Sample intraday' : ''}</p>
       ${series.length ? H.fitChart(series, { minH: 240, labels: frame.labels, zero: true, sortTip: true, ariaLabel: 'Cumulative net by stock', format: unit, tipFormat: n => signed(n, 0) + ' ' + units(v.basis) }) : empty('No symbols selected', 'Add a symbol to compare its activity.')}</div>
-      <div class="ba-legends">${legend}${add}${v.series !== null ? '<button class="btn small" data-ba-reset-series>Reset chart</button>' : ''}</div>`;
+      <div class="ba-legends">${legend}<span class="ba-chart-actions">${add}${v.series !== null ? '<button class="btn small" data-ba-reset-series>Reset chart</button>' : ''}</span></div>`;
     const chart = card('Broker Activity Chart', chartBody, 'ba-chart-panel',
       seg('ba.activityRange', Object.keys(periods), v.activityRange, 'aria-label="Chart range"'), 'chart', ' · ' + brokers.join(', '));
     return `${picker}${chart}<div class="ba-table-controls hub-row">${seg('ba.net', ['Net', 'Gross'], v.net, 'aria-label="Table mode"')}<span class="ba-panel-note">${brokers.length > 1 ? 'Combined transactions' : 'Transactions'} · ${stamp(day)}</span></div><div class="ba-two ${H.anyMax('ba') ? 'hub-maxed' : ''}">${sideTable('b')}${sideTable('s')}</div>`;
@@ -258,13 +263,13 @@
   function openStockSearch(add) {
     const mode = add ? 'series' : 'stock';
     const slot = app.querySelector(add ? '[data-ba-series-slot]' : '[data-ba-stock-slot]');
-    const attr = add ? 'data-ba-add-series' : 'data-ba-stock-search', label = add ? 'Add symbol to chart' : 'Search Broker stock';
+    const label = add ? 'Add stock to chart' : 'Search Broker stock';
     MAPSStockPicker.open({
       id: 'broker-' + mode, slot, label, caption: add ? 'Broker Activity Chart' : 'Stock Activity', getCode: () => add ? '' : v.stock,
       placeholder: add ? 'Search stocks to add' : 'Search Stocks',
       getRecent: () => Array.isArray(stockHistory[mode]) ? stockHistory[mode] : [],
       setRecent: selected => { stockHistory[mode] = selected; write(stockHistoryKey, stockHistory); },
-      restore: () => add ? MAPSStockPicker.trigger('', label, attr) : stockSelector(),
+      restore: add ? addChartStock : stockSelector,
       filter: add ? s => !activityCodes().includes(s.code) : null,
       onSelect: (code, remember) => {
         remember();
@@ -285,6 +290,7 @@
     return `<div class="ba-stock-selection" role="group" aria-label="Stock Activity selection">
       <div class="ba-stock-selection-slot" data-ba-stock-slot>${stockSelector()}</div></div>`;
   }
+  const addChartStock = () => `<button type="button" class="btn small" data-ba-add-series aria-label="Add stock to chart" aria-haspopup="listbox" aria-expanded="false">${icon('plus')}Add stock</button>`;
   const brokerTotals = (code, days, current) => H.brokers.map(b => ({ b, a: H.matchedBrokerTotals(b.code, code, days, current) }));
   const panelScope = id => stockLocal[id] || scope();
   const selectScope = (id, field, label, options, current, format) => `<label class="hub-select"><span class="sr-only">${label}</span><select data-ba-local-filter="${field}" data-id="${id}" aria-label="${label}">${options.map(option => `<option value="${option}" ${current === option ? 'selected' : ''}>${format(option)}</option>`).join('')}</select></label>`;
@@ -411,7 +417,7 @@
         ${sankeyRail(sellers, 'seller', height, basis)}
       </div>
       <div class="ba-type-legend">${legend}</div>
-      ${sankeyDetails(flows, basis)}
+      ${panelWidget ? sankeyDetails(flows, basis) : ''}
     </div>` : empty('No matched broker transactions', 'Try another date, market, or investor filter.');
     return card('Broker Distribution', panelFilters('distribution') + controls + chart, '', linkedButton('distribution'));
   }
@@ -554,7 +560,7 @@
 
   function dailyCodes() {
     if (v.dailyBrokers.length) return v.dailyBrokers;
-    const rows = brokerTotals(v.stock, [activeDay()], scope());
+    const rows = brokerTotals(v.stock, [latestDay()], scope());
     rows.sort((a, b) => Math.abs(b.a.nVal) - Math.abs(a.a.nVal) || a.b.code.localeCompare(b.b.code));
     return rows.length ? [rows[0].b.code] : [];
   }
@@ -604,46 +610,6 @@
     return { rows: items.slice(page * size, (page + 1) * size), nav };
   }
 
-  const ownershipScopes = ['All Scripless', 'Local', 'Foreign'];
-  function ownership(s) {
-    window.MAPSShareholders?.ensure();
-    const provider = window.MAPSShareholders, source = provider?.status(), real = provider?.composition(s.code);
-    const sourceDate = source?.date ? dateFmt(asDay(source.date)) : '';
-    const scopeLabel = row => row.lf === 'L' ? 'Local' : row.lf === 'A' ? 'Foreign' : 'Unclassified';
-    const reported = (real?.rows || []).filter(row => v.holdScope === 'All Scripless' || scopeLabel(row) === v.holdScope);
-    const breakdown = {};
-    reported.forEach(row => {
-      const label = scopeLabel(row), category = row.type ? ' · ' + row.type : '';
-      breakdown[label + category] = (breakdown[label + category] || 0) + (row.scripless || 0);
-    });
-    const slices = Object.entries(breakdown).filter(([, shares]) => shares > 0).sort((a, b) => b[1] - a[1]);
-    const scopedTotal = slices.reduce((sum, [, amount]) => sum + amount, 0);
-    const tabs = ['Shareholders', 'Holding', 'Holders #'];
-    const title = { Shareholders: 'Shareholders Composition', Holding: 'Holding Composition', 'Holders #': 'Number of Shareholders' }[v.ownTab] || 'Shareholders Composition';
-    const fund = window.MAPSInstruments?.get(s.code);
-    const supported = !fund && !s.underlying && !/(?:-W\d*|-R)$/.test(s.code);
-    const picker = sourceDate && supported ? `<div class="hub-row ba-panel-filters"><label class="hub-select"><span class="sr-only">Ownership month</span><select aria-label="Ownership month" title="One snapshot available"><option>${dateFmt(asDay(source.date), { month: 'long', year: 'numeric' })}</option></select></label>${select('ba.holdScope', ownershipScopes, v.holdScope, 'Ownership scope')}</div>` : '';
-    const body = (() => {
-      if (!supported) return empty('Ownership data unavailable', 'This instrument has no stock ownership records.');
-      if (!provider?.loaded()) return source?.error ? `<div class="hub-empty" role="alert"><strong>Ownership data unavailable</strong><span>${esc(source.error)}</span><button class="btn" data-sh-retry>Try again</button></div>` : `<div class="hub-empty" role="status">Loading uploaded ownership</div>`;
-      if (!real?.rows.length) return empty('No reported holders for ' + s.code, 'The uploaded snapshot has no ≥1% records for this stock.');
-      if (v.ownTab === 'Holding') {
-        const sums = ['Local', 'Foreign', 'Unclassified'].map((label, i) => {
-          const amount = real.rows.reduce((sum, row) => sum + (scopeLabel(row) === label ? row.scripless || 0 : 0), 0);
-          return { label, amount, color: [PALETTE[1], PALETTE[0], PALETTE[2]][i] };
-        });
-        const visible = sums.filter(x => x.amount && (v.holdScope === 'All Scripless' || x.label === v.holdScope));
-        const total = visible.reduce((sum, item) => sum + item.amount, 0);
-        const parts = visible.map(item => ({ ...item, pct: item.amount / total * 100 }));
-        return `<p class="ba-source-note">Uploaded snapshot · ${sourceDate} · Reported scripless positions, holders ≥1%</p>${parts.length ? `<div class="ba-ownership-bar">${parts.map(p => `<span style="background:${p.color};width:${p.pct}%" title="${p.label} · ${fmt(p.pct, 2)}%"></span>`).join('')}</div><div class="ba-type-legend">${parts.map(p => `<span><i style="background:${p.color}"></i>${p.label} <b data-holding="${p.label}" data-value="${p.pct}">${fmt(p.pct, 2)}%</b></span>`).join('')}</div>` : empty('No reported scripless positions for this scope')}<p class="ba-panel-note">Monthly holding history is unavailable for this snapshot.</p>`;
-      }
-      if (v.ownTab === 'Holders #') return `<p class="ba-source-note">Uploaded snapshot · ${sourceDate} · Holders ≥1%</p><dl class="mk-stats ba-ownership-stats"><div><dt>Reported scripless holders</dt><dd>${fmt(reported.filter(row => row.scripless > 0).length)}</dd></div><div><dt>Change from prior month</dt><dd>—</dd></div></dl><p class="ba-panel-note">The source covers disclosed holders ≥1%. Total holder counts and monthly changes are unavailable.</p>`;
-      const typeTable = slices.length ? `<div class="table-wrap"><table class="data hub-table"><thead><tr><th>Investor type</th><th>Scripless shares</th><th>% of reported</th><th>Monthly change</th></tr></thead><tbody>${slices.map(([label, shares]) => `<tr><td>${esc(label)}</td><td>${valueCell(shares, 'shares')}</td><td>${fmt(shares / scopedTotal * 100, 2)}%</td><td>—</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Reported total</th><td>${valueCell(scopedTotal, 'shares')}</td><td>100%</td><td>—</td></tr></tfoot></table></div>` : empty('No reported scripless positions for this scope');
-      return `<p class="ba-source-note">Uploaded snapshot · ${sourceDate} · Reported scripless positions, holders ≥1%</p>${typeTable}<details class="ba-method"><summary>Disclosed holders</summary><ul class="ba-holders">${reported.map(row => `<li><div class="ba-holder-identity"><strong>${esc(row.name)}</strong><small>${valueCell(row.shares, 'shares')} shares</small></div><span class="ba-bar"><i style="width:${Math.min(100, row.pct)}%"></i></span><b>${fmt(row.pct, 2)}%</b></li>`).join('')}</ul></details><button class="btn small" data-sh-open="${s.code}">Explore ownership network ${icon('arrow-right')}</button>`;
-    })();
-    const nav = `<div class="tabs hub-tabs ba-own-tabs" role="tablist" aria-label="Ownership views">${tabs.map(t => `<button role="tab" aria-selected="${t === v.ownTab}" class="tab ${t === v.ownTab ? 'active' : ''}" data-hub-set="ba.ownTab" data-value="${t}">${t}</button>`).join('')}</div>`;
-    return card(title, nav + picker + body, '', '', 'ownership');
-  }
   function insider(s) {
     const from = v.insiderFrom || H.isoDay(chartDays('1Y', latestDay())[0]), to = v.insiderTo || H.isoDay(latestDay());
     const known = MAPSMarkets.insiderRows().filter(row => row.code === s.code);
@@ -652,7 +618,7 @@
     const sample = Array.from({ length: 18 }, (_, i) => {
       const action = ['Buy', 'Sell', 'Other'][Math.floor(random() * 3)], prev = 1 + random() * 14, change = random() * .4;
       const role = roles[i % roles.length], date = dates[dates.length - 1 - i * 13], qty = Math.round(change * 5e6);
-      return { date, name: 'Demo ' + role.toLowerCase(), role, action, qty, prev, cur: prev + (action === 'Sell' ? -change : change), price: action === 'Other' ? null : H.closeOn(s.code, date), source: i % 3 ? 'IDX' : 'KSEI' };
+      return { date, name: role, role, action, qty, prev, cur: prev + (action === 'Sell' ? -change : change), price: action === 'Other' ? null : H.closeOn(s.code, date), source: i % 3 ? 'IDX' : 'KSEI' };
     });
     const rows = [...known, ...sample].filter(row => H.isoDay(row.date) >= from && H.isoDay(row.date) <= to
       && (v.insiderSource === 'All' || row.source === v.insiderSource)
@@ -665,7 +631,7 @@
   }
 
   const transactionColors = new Map(), quadrantNames = ['Bought Low', 'Underwater', 'Sold Low', 'Sold High'];
-  let transactionPoints = new Map(), chosenPoint = '', lastQuoteAt = null, quoteDirty = false;
+  let transactionPoints = new Map(), chosenPoint = '', quoteDirty = false;
   function transactionGroups(selected) {
     const groups = selected.map(code => M.topTransactions(rankings(code, activeDay()), Number(v.top)));
     const rows = v.shared && selected.length > 1 ? M.sharedTransactions(groups) : groups;
@@ -683,12 +649,7 @@
       return { ...row, broker, key, reference, last, position, quotedAt: closed ? null : quotedAt };
     }));
   }
-  function quoteStamp() {
-    const status = sessionInfo();
-    if (status.tone === 'closed' || !tradingDay(new Date())) return 'Last price · Sample close · ' + dateFmt(latestDay()) + ' · 16:15 WIB';
-    if (!lastQuoteAt) return 'Last price · Sample snapshot';
-    return 'Last price · ' + (Date.now() - +lastQuoteAt > 90000 ? 'Sample prices paused · ' : 'Sample update · ') + time(lastQuoteAt, true);
-  }
+  const averageLabel = row => row.a.nVal > 0 ? 'B.Avg' : 'S.Avg';
   function scaleLimit(max) {
     const tenth = 10 ** Math.floor(Math.log10(max || 1));
     return ([1, 2, 4, 5, 8, 10].find(step => step * tenth >= max) || 10) * tenth;
@@ -707,7 +668,7 @@
       const label = [0, -4, 4, -8, 8].find(offset => px > 3 && px < 93 && py + offset > 3 && py + offset < 97
         && !placed.some(([tx, ty]) => Math.abs(tx - px) < 7 && Math.abs(ty - py - offset) < 5));
       if (label !== undefined) placed.push([px, py + label]);
-      const aria = `${row.s.code}, ${row.broker}, ${row.position.quadrant}, ${signedPct(row.position.change)}, net value ${signed(row.a.nVal, 0)}, net lot ${signed(row.a.nLot, 0)}, reference price ${number(row.reference, 2)}, last price ${number(row.last)}`;
+      const aria = `${row.s.code}, ${row.broker}, ${row.position.quadrant}, ${signedPct(row.position.change)}, net value ${signed(row.a.nVal, 0)}, net lot ${signed(row.a.nLot, 0)}, ${averageLabel(row)} ${number(row.reference, 2)}, last price ${number(row.last)}`;
       return `<button class="ba-tx-dot ${row.key === chosenPoint ? 'chosen' : ''}" data-ba-tx-point="${row.key}" data-quote-stock="${row.s.code}" data-quadrant="${row.position.quadrant}" aria-label="${aria}" aria-pressed="${row.key === chosenPoint}" style="--x:${px}%;--y:${py}%;--point:${colors[selected.indexOf(row.broker)]}">${label !== undefined ? `<span class="ba-point-label" style="--label-y:${label * 3}px" aria-hidden="true">${row.s.code}</span>` : ''}</button>`;
     }).join('');
     const ticks = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1].map(t => {
@@ -716,14 +677,13 @@
     }).join('');
     const xTicks = [left / 1.04, 0, -right / 1.04].map(n => `<span style="--tick:${x(n)}%">${n === 0 ? '0%' : signedPct(n, Math.abs(n) < 1 ? 1 : 0)}</span>`).join('');
     const counts = quadrantNames.map((label, index) => `<div class="ba-quadrant-title ${index === 0 || index === 3 ? 'favorable' : 'unfavorable'}"><strong>${label}</strong><span>${groups.map((rows, i) => `<span title="${selected[i]}"><i style="background:${colors[i]}"></i>${selected[i]} <b>${rows.filter(row => row.position?.quadrant === label).length}</b></span>`).join('')}</span></div>`);
-    const even = points.filter(row => row.position.change === 0).length, omitted = groups.flat().length - points.length;
-    return `<div class="ba-tx-chart" aria-label="Net value versus last-price change"><div class="ba-plot-label">Net value (IDR)</div><div class="ba-tx-grid-info">${counts[0]}${counts[1]}</div><div class="ba-plot"><div class="ba-plot-field" style="--zero-x:${x(0)}%">${ticks}<span class="ba-plot-zero-x"></span>${dots}<div class="ba-plot-x-ticks">${xTicks}</div></div></div><div class="ba-plot-label ba-plot-label-x">Last price vs. reference price</div><div class="ba-tx-grid-info">${counts[2]}${counts[3]}</div></div>
-      <div class="ba-tx-readout" role="status" data-ba-tx-readout data-key="${chosenPoint}">${pointReadout(transactionPoints.get(chosenPoint))}</div><p class="ba-panel-note">${points.length} points · ${even} at 0%${omitted ? ' · ' + omitted + ' unavailable or suspended' : ''}</p>`;
+    return `<div class="ba-tx-chart" aria-label="Net value versus last-price change"><div class="ba-plot-label">Net value (IDR)</div><div class="ba-tx-grid-info">${counts[0]}${counts[1]}</div><div class="ba-plot"><div class="ba-plot-field" style="--zero-x:${x(0)}%">${ticks}<span class="ba-plot-zero-x"></span>${dots}<div class="ba-plot-x-ticks">${xTicks}</div></div></div><div class="ba-tx-grid-info">${counts[2]}${counts[3]}</div></div>
+      <div class="ba-tx-readout" role="status" data-ba-tx-readout data-key="${chosenPoint}">${pointReadout(transactionPoints.get(chosenPoint))}</div>`;
   }
   function pointReadout(row) {
-    if (!row) return '<span>Focus or hover a point for details. Select it to highlight its row.</span>';
+    if (!row) return '<span>Hover a point for details.</span>';
     const asOf = row.quotedAt && Number.isFinite(+row.quotedAt) ? ' · ' + dateFmt(row.quotedAt) + ' ' + time(row.quotedAt) : '';
-    return `<strong>${row.s.code} · ${row.broker}</strong><span>${row.position.quadrant} ${signedPct(row.position.change)}</span><span>Net ${signed(row.a.nVal, 0)} · ${signed(row.a.nLot, 0)} lot</span><span>Ref ${number(row.reference, 2)} · Last ${number(row.last)}${asOf}</span><button class="link-btn" data-ba-open-stock="${row.s.code}" data-broker="${row.broker}">Stock Activity ${icon('arrow-up-right')}</button>`;
+    return `<strong>${row.s.code} · ${row.broker}</strong><span>${row.position.quadrant} ${signedPct(row.position.change)}</span><span>Net ${signed(row.a.nVal, 0)} · ${signed(row.a.nLot, 0)} lot</span><span>${averageLabel(row)} ${number(row.reference, 2)} · Last ${number(row.last)}${asOf}</span><button class="link-btn" data-ba-open-stock="${row.s.code}" data-broker="${row.broker}">Stock Activity ${icon('arrow-up-right')}</button>`;
   }
   function transactionTable(groups, selected, shown) {
     const list = groups[selected.indexOf(shown)] || [];
@@ -736,7 +696,7 @@
       return { rows, header };
     });
     const rowCount = Math.max(...sides.map(side => side.rows.length));
-    const cells = row => row ? `<td data-ba-tx-cell="${row.key}" class="${row.key === chosenPoint ? 'chosen' : ''}">${stockButton(row.s, shown, 'link-btn')}</td><td data-ba-tx-cell="${row.key}">${valueCell(row.value)}</td><td data-ba-tx-cell="${row.key}">${valueCell(row.lot, 'lot')}</td><td data-ba-tx-cell="${row.key}">${row.position ? avgCell(row.avg) : `<span title="${MAPSMarkets.isSuspended(row.s.code) ? 'Suspended' : row.last === null ? 'No last price' : 'Invalid net reference price'}">${avgCell(row.avg)}</span>`}</td>` : `<td class="ba-tx-empty-cell" colspan="4">—</td>`;
+    const cells = row => row ? `<td data-ba-tx-cell="${row.key}" class="${row.key === chosenPoint ? 'chosen' : ''}">${stockButton(row.s, shown, 'link-btn')}</td><td data-ba-tx-cell="${row.key}">${valueCell(row.value)}</td><td data-ba-tx-cell="${row.key}">${valueCell(row.lot, 'lot')}</td><td data-ba-tx-cell="${row.key}">${row.position ? avgCell(row.avg) : `<span title="${MAPSMarkets.isSuspended(row.s.code) ? 'Suspended' : row.last === null ? 'No last price' : 'Invalid net average price'}">${avgCell(row.avg)}</span>`}</td>` : `<td class="ba-tx-empty-cell" colspan="4">—</td>`;
     const table = rowCount ? `<div class="table-wrap ba-rank-scroll ba-transaction-table" tabindex="0" role="region" aria-label="${shown} transactions" data-keep-scroll="ba-transaction-table"><table class="data hub-table"><thead><tr>${sides.map(side => side.header).join('')}</tr></thead><tbody>${Array.from({ length: rowCount }, (_, i) => `<tr>${sides.map(side => cells(side.rows[i], i)).join('')}</tr>`).join('')}</tbody></table></div>` : empty('No matching transactions');
     const tabs = selected.length > 1 ? `<div class="tabs hub-tabs ba-tx-broker-tabs" role="tablist" aria-label="Broker transaction table">${selected.map(code => `<button role="tab" class="tab ${shown === code ? 'active' : ''}" data-hub-set="ba.transactionBroker" data-value="${code}" aria-selected="${shown === code}" title="${esc(H.broker(code).name)}">${code}</button>`).join('')}</div>` : '';
     return `${tabs}<div class="ba-tx-table-meta"><strong>${group.code} · ${esc(group.name)}</strong><span>${list.length} stocks</span></div>${table}`;
@@ -750,7 +710,7 @@
     const info = `<button class="icon-btn" data-ba-tx-info title="How to read the chart" aria-label="How to read the chart">${icon('info')}</button>`;
     const body = groups.some(list => list.length) ? transactionPlot(groups, selected, colors)
       : v.shared ? empty('No shared stocks', 'Try a larger Top N or turn off Shared Stock.') : noTrade();
-    return `${controls}<div class="ba-tx-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">${card('Transaction Map', `<div class="ba-tx-stamps"><span>Transaction date · ${stamp(activeDay())}</span><span data-ba-quote-time>${quoteStamp()}</span></div><div data-ba-tx-chart>${body}</div>`, '', info, 'transaction-map')}${card('Broker Transactions', transactionTable(groups, selected, shown), '', '', 'transaction-table')}</div>`;
+    return `${controls}<div class="ba-tx-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">${card('Transaction Map', `<div class="ba-tx-stamps"><span>Transaction date · ${stamp(activeDay())}</span></div><div data-ba-tx-chart>${body}</div>`, '', info, 'transaction-map')}${card('Broker Transactions', transactionTable(groups, selected, shown), '', '', 'transaction-table')}</div>`;
   }
 
   let routed = false;
@@ -758,7 +718,7 @@
     const s = H.stockBy(v.stock);
     if (!s) return stockHeader() + empty('Select a stock', 'Search by stock code or company name.', 'search');
     return `${stockHeader()}<div class="ba-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">
-      ${brokerFlow(s, flowScope())}${brokerSummary(s, panelScope('summary'))}${distribution(s, panelScope('distribution'))}${daily(s)}${ownership(s)}${insider(s)}</div>`;
+      ${brokerFlow(s, flowScope())}${brokerSummary(s, panelScope('summary'))}${distribution(s, panelScope('distribution'))}${daily(s)}${insider(s)}</div>`;
   }
   function page() {
     if (!routed && !document.querySelector('.ba-page')) { v.day = ''; v.from = ''; }
@@ -803,7 +763,7 @@
     persist();
   }
   function setSeries(list) {
-    v.series = [...new Set(list)].slice(0, 6).join(',');
+    v.series = [...new Set(list)].join(',');
     H.rerender();
   }
   function addFlow(code) {
@@ -908,17 +868,15 @@
     document.querySelector('[data-ba-tx-point="' + key + '"]')?.focus({ preventScroll: true });
   }
   function refreshMarketData(changed) {
-    const plot = document.querySelector('[data-ba-tx-chart]'), marketTime = document.querySelector('[data-ba-quote-time]');
+    const plot = document.querySelector('[data-ba-tx-chart]');
     if (!plot) return;
     if (changed.some(code => plot.querySelector('[data-quote-stock="' + code + '"]'))) {
       quoteDirty = true;
-      lastQuoteAt = new Date();
     }
     if (!quoteDirty || plot.contains(document.activeElement) || plot.matches(':hover')) return;
     quoteDirty = false;
     const selected = selectedBrokers(), groups = transactionGroups(selected);
     plot.innerHTML = transactionPlot(groups, selected, colorsFor(transactionColors, selected));
-    marketTime.textContent = quoteStamp();
     icons();
   }
 
@@ -1046,11 +1004,8 @@
     if (d.baResetSeries !== undefined) { v.series = null; H.rerender(); return; }
     if (d.baRemoveSeries || d.baSeriesToggle) {
       const list = activityCodes(), code = d.baRemoveSeries || d.baSeriesToggle;
-      if (!list.includes(code) && list.length >= 6) toast('The chart shows at most 6 stocks.');
-      else {
-        setSeries(list.includes(code) ? list.filter(stock => stock !== code) : [...list, code]);
-        if (d.baSeriesToggle) document.querySelector('[data-ba-series-toggle="' + code + '"]')?.focus({ preventScroll: true });
-      }
+      setSeries(list.includes(code) ? list.filter(stock => stock !== code) : [...list, code]);
+      if (d.baSeriesToggle) document.querySelector('[data-ba-series-toggle="' + code + '"]')?.focus({ preventScroll: true });
       return;
     }
     if (d.baOpenStock) { openStock(d.baOpenStock, d.broker); return; }
@@ -1120,7 +1075,7 @@
       return;
     }
     if (d.baTxInfo !== undefined) {
-      modal('How to read the transaction map', '<div class="doc-section"><p>Above zero is net buy. Below zero is net sell. The vertical distance uses a square-root scale.</p><p>The left side shows a last price above the net reference price. The right side shows a lower price. Points at exactly 0% are counted separately.</p><p>Reference price uses net value ÷ (net lots × 100). Top N ranks stocks by absolute net value for the selected day. Shared Stock shows the intersection of those lists.</p><p>Favorable and unfavorable describe price movement relative to that reference. The chart cannot measure the broker’s actual profit or loss.</p></div>', btn('Close', 'close', 'primary'));
+      modal('How to read the transaction map', '<div class="doc-section"><p>Above zero is net buy. Below zero is net sell. The vertical distance uses a square-root scale.</p><p>The left side shows a last price above B.Avg or S.Avg. The right side shows a lower price. Points at 0% are on the dividing line.</p><p>B.Avg and S.Avg use net value ÷ (net lots × 100). Top N ranks stocks by absolute net value for the selected day. Shared Stock shows the intersection of those lists.</p><p>Favorable and unfavorable describe price movement relative to the net average. The chart cannot measure the broker’s actual profit or loss.</p></div>', btn('Close', 'close', 'primary'));
       return;
     }
     if (d.baInsiderReset !== undefined) {

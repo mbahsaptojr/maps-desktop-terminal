@@ -162,12 +162,12 @@ window.MAPSDiscoveryData={
           "Upward movement based on the opening range."
         ],
         [
-          "High Low Interchange — Variant 1*",
-          "Comparison name is truncated in the reference."
+          "Yearly High Breakout",
+          "Compare the current range with the previous trading-year range."
         ],
         [
-          "High Low Interchange — Variant 2*",
-          "Comparison name is truncated in the reference."
+          "Yearly Low Breakout",
+          "Compare the current range with the previous trading-year range."
         ],
         [
           "Gainer by Date % (5 Days)",
@@ -197,12 +197,12 @@ window.MAPSDiscoveryData={
           "Ranked by trading value."
         ],
         [
-          "Transaction Volume Surge Increase (3…)*",
-          "Full name and period need confirmation."
+          "Volume Surge Increase",
+          "Volume above the selected average by the minimum change."
         ],
         [
-          "Transaction Volume Surge Decrease — Variant 1*",
-          "Full name and period need confirmation."
+          "Volume Surge Decrease",
+          "Volume below the selected average by the minimum change."
         ],
         [
           "Top Accumulative Volume (Today)",
@@ -213,12 +213,12 @@ window.MAPSDiscoveryData={
           "Accumulated trading value today."
         ],
         [
-          "Transaction Volume Surge Increase (5…)*",
-          "Full name and period need confirmation."
+          "Volume Increase vs Previous Day",
+          "Volume above the preceding bar by the minimum change."
         ],
         [
-          "Transaction Volume Surge Decrease — Variant 2*",
-          "Full name and period need confirmation."
+          "Volume Decrease vs Previous Day",
+          "Volume below the preceding bar by the minimum change."
         ]
       ]
     ],
@@ -249,7 +249,9 @@ window.MAPSDiscoveryData={
         [
           "Net Sell Transaction of Foreign Broker",
           "Net selling by foreign brokers."
-        ]
+        ],
+        ["Net Buy by Selected Broker", "Rank net buyers by the selected broker's transaction value."],
+        ["Net Sell by Selected Broker", "Rank net sellers by the selected broker's transaction value."]
       ]
     ],
     [
@@ -260,6 +262,12 @@ window.MAPSDiscoveryData={
     ]
   ],
   "candles": [
+    {"name":"Hammer","bars":[[22,40,1,5,38]]},
+    {"name":"Inverted Hammer","bars":[[57,76,1,39,5]]},
+    {"name":"Long-Legged Doji","bars":[[48,50,1,36,36]]},
+    {"name":"Bullish Marubozu","bars":[[10,91,1,0,0]]},
+    {"name":"Three White Soldiers","bars":[[52,83,1],[34,66,1],[16,48,1]]},
+    {"name":"Three Black Crows","bars":[[16,48,0],[34,66,0],[52,83,0]]},
     {
       "name": "Doji",
       "bars": [
@@ -482,6 +490,12 @@ window.MAPSDiscoveryData={
     }
   ],
   "graphics": [
+    {"name":"Rounded Bottom","points":"5,18 24,45 42,62 60,69 81,69 104,56 137,15"},
+    {"name":"Inverse Head and Shoulders","points":"5,12 25,39 42,24 62,70 85,28 104,44 137,10"},
+    {"name":"Continuation of Fall","points":"5,12 30,23 54,29 78,46 105,58 137,70"},
+    {"name":"Flat Range","points":"5,57 27,25 49,57 71,25 93,57 115,25 137,57"},
+    {"name":"Pullback in Uptrend","points":"5,73 36,45 58,27 83,49 107,28 137,9"},
+    {"name":"Rally in Downtrend","points":"5,9 35,34 55,50 79,31 107,50 137,73"},
     {
       "name": "Double Top",
       "points": "5,68 22,42 42,22 60,20 76,38 93,19 112,22 137,67"

@@ -14,7 +14,7 @@ body[data-theme=light] .ba-page { color-scheme: light }
 .ba-date-field input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }
 .ba-page .ba-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .78fr); grid-template-rows: none; align-items: start }
 .ba-page .ba-grid > .ba-wide { grid-column: auto }
-.ba-page .ba-grid > [data-ba-panel=broker-daily-activity] { grid-column: span 2 }
+.ba-page .ba-grid > [data-ba-panel=broker-daily-activity] { grid-column: 1 / -1 }
 .ba-page .ba-grid > [data-ba-panel=stock-insider] { grid-column: 1 / -1 }
 .ba-page .ba-grid.hub-maxed, .ba-tx-grid.hub-maxed { grid-template-columns: minmax(0, 1fr) }
 .ba-page .hub-maxed > .is-max { grid-column: 1 / -1 }
@@ -61,6 +61,7 @@ body[data-theme=light] .ba-page { color-scheme: light }
 .ba-page .ba-chart-panel.is-max .ba-chart > .hub-fit { height: clamp(240px, 55vh, 580px) }
 .ba-page .ba-chart-panel[data-ba-height] .ba-chart > .hub-fit { height: clamp(132px, calc(var(--ba-card-height) - 122px), 820px); min-height: 132px }
 .ba-page .ba-legends { padding: 8px 12px; gap: 6px }
+.ba-chart-actions { display: inline-flex; align-items: center; gap: 6px }
 .ba-page .ba-legend { min-height: 28px; padding-left: 8px }
 .ba-page .ba-chip-x { padding: 4px; margin-left: 2px }
 .ba-page .ba-chip-x:hover { background: var(--selection) }
@@ -156,12 +157,6 @@ body[data-theme=light] .ba-page { color-scheme: light }
 .ba-page .ba-cal-cell small { color: var(--secondary); overflow-wrap: anywhere }
 .ba-page .ba-cal-sum { margin-top: 10px }
 .ba-pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--secondary) }
-.ba-page .ba-own-tabs { flex-shrink: 0; margin-bottom: 8px; overflow-x: auto; white-space: nowrap }
-.ba-source-note { margin: 8px 0; line-height: 1.5; font-size: 11px; color: var(--secondary) }
-.ba-page .ba-holders li { grid-template-columns: minmax(100px, 1fr) minmax(24px, 80px) 44px; align-items: center }
-.ba-holder-identity small { display: block; margin-top: 2px !important }
-.ba-ownership-bar { display: flex; height: 14px; overflow: hidden; border-radius: 4px; background: var(--subtle) }
-.ba-ownership-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .ba-empty-action { display: grid; justify-items: center; padding-bottom: 14px }
 .ba-transaction-controls { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px }
 .ba-shared { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--body) }
@@ -185,7 +180,6 @@ body[data-theme=dark] .ba-quadrant-title.favorable strong { color: #91bd7f }
 .ba-quadrant-title > span { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: 10px; color: var(--secondary) }
 .ba-quadrant-title b { color: var(--text) }
 .ba-plot-label { color: var(--secondary); font-size: 10px; padding: 3px 0 }
-.ba-plot-label-x { text-align: center; padding: 0 0 5px }
 .ba-plot { position: relative; height: 300px; margin: 3px 16px 0 46px }
 .ba-height-panel[data-ba-height] .ba-plot { height: clamp(155px, calc(var(--ba-card-height) - 230px), 700px) }
 .ba-plot-field { position: absolute; inset: 0 0 18px; border: 1px solid var(--border); background: var(--canvas) }
@@ -209,7 +203,6 @@ body[data-theme=dark] .ba-quadrant-title.favorable strong { color: #91bd7f }
 @media (max-width: 1420px) {
   .ba-page .ba-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) }
   .ba-page .ba-grid > [data-ba-panel=broker-daily-activity] { grid-column: auto }
-  .ba-page .ba-grid > [data-ba-panel=ownership] { grid-column: 1 / -1 }
 }
 @media (min-width: 1421px) {
   .ba-page .ba-grid > :is([data-ba-panel=broker-flow], [data-ba-panel=broker-summary], [data-ba-panel=broker-distribution]).ba-height-panel:not([data-ba-height]) { align-self: stretch }

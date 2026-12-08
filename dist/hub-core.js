@@ -262,8 +262,12 @@
 
   // ---------- SVG charts ----------
   function scale(values, h, pad = 6) {
-    const finite = values.filter(Number.isFinite);
-    let min = Math.min(...finite), max = Math.max(...finite);
+    let min = Infinity, max = -Infinity;
+    for (const value of values) {
+      if (!Number.isFinite(value)) continue;
+      if (value < min) min = value;
+      if (value > max) max = value;
+    }
     if (min === max) { min -= 1; max += 1; }
     return { min, max, y: v => pad + (h - pad * 2) * (1 - (v - min) / (max - min)) };
   }

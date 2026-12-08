@@ -72,6 +72,11 @@
   // ---------- universes ----------
   const byCap = [...stocks].sort((a, b) => cap(b) - cap(a));
   const INDEXES = { IHSG: () => stocks, LQ45: () => byCap.slice(0, 45), IDX30: () => byCap.slice(0, 30), IDX80: () => byCap.slice(0, 80), JII: () => stocks.filter(s => s.sector !== 'Banking' && H.hash('syr' + s.code) % 3), ISSI: () => stocks.filter(s => s.sector !== 'Banking'), 'SRI-KEHATI': () => byCap.filter(s => H.hash('sri' + s.code) % 2).slice(0, 25) };
+  const universeGroups = () => ({
+    Index: Object.keys(INDEXES).map(key=>['index:'+key,key]),
+    Sectors: [...new Set(stocks.map(s=>s.sector))].sort().map(key=>['sector:'+key,key]),
+    Watchlist: (window.MAPSWatchlists?.lists()||[]).map(list=>['watchlist:'+list.id,list.name+' ('+list.codes.length+')'])
+  });
   function universeList(ref) {
     const [type, key] = ref.split(':');
     if (type === 'index') return (INDEXES[key] || INDEXES.IHSG)();
@@ -147,7 +152,7 @@
     const rows = d.rules.map((r, i) => `<div class="sr-rule"><span class="sr-rule-n">${i + 1}</span>${metricButton(`data-sr-pick="${i}:metric"`, r.metric)}<select data-sr-rule="${i}:op" aria-label="Rule ${i + 1} operator">${Object.keys(OPS).map(o => `<option ${o === r.op ? 'selected' : ''}>${o}</option>`).join('')}</select>${r.kind === 'basic' ? `<input type="number" step="any" data-sr-rule="${i}:value" value="${esc(r.value)}" placeholder="Value" aria-label="Rule ${i + 1} value"><span class="sr-unit">${metric(r.metric)?.unit || ''}</span>` : `<input type="number" step="any" data-sr-rule="${i}:mult" value="${esc(r.mult)}" aria-label="Rule ${i + 1} multiplier" class="sr-mult"><span>×</span>${metricButton(`data-sr-pick="${i}:metric2"`, r.metric2)}`}<button class="icon-btn small" data-sr-remove="${i}" aria-label="Remove rule ${i + 1}">${icon('minus-circle')}</button></div>`).join('');
     const uniTabs = ['Index', 'Sectors', 'Watchlist'];
     const [utype] = d.universe.split(':');
-    const uniOptions = ui.uniTab === 'Sectors' ? [...new Set(stocks.map(s => s.sector))].map(x => ['sector:' + x, x]) : ui.uniTab === 'Watchlist' ? (window.MAPSWatchlists?.lists() || []).map(l => ['watchlist:' + l.id, l.name + ' (' + l.codes.length + ')']) : Object.keys(INDEXES).map(k => ['index:' + k, k]);
+    const uniOptions = universeGroups()[ui.uniTab || 'Index'];
     return `<section class="panel sr-builder"><div class="sr-form">
       <div class="hub-field"><span>Nama Screener</span><input type="text" data-sr-field="name" value="${esc(d.name)}" maxlength="60" aria-label="Screener name"></div>
       <div class="hub-field"><span>Description</span><textarea data-sr-field="description" rows="2" aria-label="Description">${esc(d.description || '')}</textarea></div>
@@ -241,5 +246,5 @@
     if (t.id === 'sr-mq') document.getElementById('sr-mlist').innerHTML = metricItems(null, t.value);
   });
 
-  window.MAPSRuleScreener = { view, METRICS, execute, PRESETS };
+  window.MAPSRuleScreener = { view, METRICS, execute, PRESETS, universeList, universeLabel, universeGroups };
 })();
