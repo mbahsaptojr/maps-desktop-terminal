@@ -224,22 +224,22 @@
  const sortLabel=k=>COLS[k].find(col=>col[1]===sortOf(k)[0])?.[0]||'';
 
  // ---------- markup ----------
- const periodSeg=c=>`<div class="sc-seg" role="group" aria-label="Search timeframe">${FRAMES.map(f=>`<button type="button" class="${c.frame===f?'on':''}" aria-pressed="${c.frame===f}" data-search-frame="${f}">${f}</button>`).join('')}</div>`;
+ const periodTabs=c=>`<div class="sc-toolbar-group"><span class="sc-lab" id="sc-timeframe-label">Timeframe</span><div class="sc-seg" role="group" aria-labelledby="sc-timeframe-label">${FRAMES.map(f=>`<button type="button" aria-pressed="${c.frame===f}" data-search-frame="${f}">${f}</button>`).join('')}</div></div>`;
  const targetSel=c=>`<label class="sc-lab" for="sc-target">Target</label><select id="sc-target" class="sc-ctl" data-search-universe aria-label="Target">${universeOptions(c.universe)}</select>`;
  const saveBtn=()=>`<button type="button" class="sc-btn" data-action="search-save">${icon('bookmark')}${ui.editing?'Update':'Save'} <kbd>Ctrl+S</kbd></button>`;
  function toolbar(){
   const k=key(),c=cfg();
   let left='',right='';
-  if(k==='ez'){left=`${periodSeg(c)}<span class="sc-lab">Logic</span><div class="sc-seg" role="group" aria-label="Condition logic">${['AND','OR'].map(l=>`<button type="button" class="${c.logic===l?'soft':''}" aria-pressed="${c.logic===l}" data-ez-logic="${l}">${l}</button>`).join('')}</div>`;
+  if(k==='ez'){left=`${periodTabs(c)}<div class="sc-toolbar-group sc-match-logic"><span class="sc-lab" id="sc-match-label">Match</span><div class="sc-seg" role="group" aria-labelledby="sc-match-label" aria-describedby="sc-match-hint">${['AND','OR'].map(l=>`<button type="button" aria-pressed="${c.logic===l}" data-ez-logic="${l}">${l}</button>`).join('')}</div><span class="sc-hint" id="sc-match-hint">${c.logic==='AND'?'Match all selected presets':'Match at least one selected preset'}</span></div>`;
    right=`<button type="button" class="sc-btn" data-action="ez-watchlist" ${results.ez?.rows?.length?'':'disabled'}>+ Watchlist</button>`}
-  if(k==='candle')left=`${periodSeg(c)}`;
-  if(k==='graphic')left=`${periodSeg(c)}<label class="sc-lab" for="sc-lookback">Lookback</label><select id="sc-lookback" class="sc-ctl" data-graphic-lookback>${[10,20,30,60].map(n=>`<option ${c.lookback===n?'selected':''}>${n}</option>`).join('')}</select>
+  if(k==='candle')left=`${periodTabs(c)}`;
+  if(k==='graphic')left=`${periodTabs(c)}<label class="sc-lab" for="sc-lookback">Lookback</label><select id="sc-lookback" class="sc-ctl" data-graphic-lookback>${[10,20,30,60].map(n=>`<option ${c.lookback===n?'selected':''}>${n}</option>`).join('')}</select>
    <label class="sc-lab" for="sc-sim">Min. similarity</label><select id="sc-sim" class="sc-ctl" data-graphic-similarity>${[50,60,70,80,90].map(n=>`<option value="${n}" ${c.similarity===n?'selected':''}>${n}%</option>`).join('')}</select>`;
   const days=calendar();
-  if(k==='signal')left=`<label class="sc-lab" for="sc-date">Base date</label><input id="sc-date" type="date" class="sc-ctl" data-discovery-date min="${days[0]}" max="${days.at(-1)}" value="${esc(c.baseDate||days.at(-1))}">${periodSeg(c)}`;
+  if(k==='signal')left=`<label class="sc-lab" for="sc-date">Base date</label><input id="sc-date" type="date" class="sc-ctl" data-discovery-date min="${days[0]}" max="${days.at(-1)}" value="${esc(c.baseDate||days.at(-1))}">${periodTabs(c)}`;
   if(k==='tech'){
    if(c.scope==='Universe'&&!indexes().some(([v])=>v===c.universe))c.universe=indexes()[0]?.[0]||c.universe;
-   left=`<span class="sc-lab">1 · Search in</span><div class="sc-seg" role="group" aria-label="Search in">${['All stocks','Code','Universe'].map(v=>`<button type="button" class="${c.scope===v?'on':''}" aria-pressed="${c.scope===v}" data-signal-scope="${v}">${v}</button>`).join('')}</div>
+   left=`<span class="sc-lab">1 · Search in</span><div class="sc-seg" role="group" aria-label="Search in">${['All stocks','Code','Universe'].map(v=>`<button type="button" aria-pressed="${c.scope===v}" data-signal-scope="${v}">${v}</button>`).join('')}</div>
     ${c.scope==='Code'?`<label class="sc-lab" for="sc-code">Stock code</label><span class="sc-ac-wrap"><input id="sc-code" class="sc-ctl sc-code" data-signal-code placeholder="e.g. ANTM" maxlength="12" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sc-ac" aria-expanded="false" value="${esc(c.code)}"><div id="sc-ac" class="sc-ac" role="listbox" hidden></div></span>`:''}
     ${c.scope==='Universe'?`<label class="sc-lab" for="sc-target">Index</label><select id="sc-target" class="sc-ctl" data-search-universe aria-label="Target">${indexOptions(c.universe)}</select>`:''}
     <span class="sc-lab">2 · Signal type</span>${['Bullish','Bearish','Volume'].map(d=>`<button type="button" class="sc-chip ${d.toLowerCase()} ${c.div[d]?'on':''}" aria-pressed="${c.div[d]}" data-signal-division="${d}">${c.div[d]?'✓ ':''}${d}</button>`).join('')}
@@ -378,7 +378,6 @@
   const target=c.scope==='All stocks'?'All stocks':c.scope==='Code'?(c.code.toUpperCase()||'—'):targetName(c.universe);
   return `${target} · ${isoDate(c.baseDate||calendar().at(-1))} until ${c.until} WIB`;
  }
- const status=()=>`<footer class="sc-status"><span class="ok">●</span><span>Results update automatically when ${key()==='candle'?'you press Search':'criteria change'}</span><span><kbd>Ctrl+S</kbd> Save</span>${key()==='ez'?'<span><kbd>/</kbd> Search preset</span>':''}<span>↑↓ Move row</span><span>Click / Enter on a stock = open stock page ↗</span><span class="sc-grow"></span><span>Sample data for prototype — not real prices</span></footer>`;
  function techSteps(){
   const c=S.tech,divs=Object.keys(c.div).filter(x=>c.div[x]);
   const where=c.scope==='All stocks'?'All stocks':c.scope==='Code'?(isStock(c.code)?c.code:''):targetName(c.universe);
@@ -387,7 +386,7 @@
  }
  function body(){
   const k=key(),hasLeft=k!=='tech';
-  return `${toolbar()}${k==='tech'?techSteps():''}<div class="sc-body ${k} ${hasLeft?'':'full'}">${hasLeft?`<aside class="sc-left" id="sc-left" aria-label="Criteria">${left()}</aside>`:''}<section class="sc-results" id="sc-results" aria-label="Results">${resultsPanel()}</section></div>${status()}`;
+  return `${toolbar()}${k==='tech'?techSteps():''}<div class="sc-body ${k} ${hasLeft?'':'full'}">${hasLeft?`<aside class="sc-left" id="sc-left" aria-label="Criteria">${left()}</aside>`:''}<section class="sc-results" id="sc-results" aria-label="Results">${resultsPanel()}</section></div>`;
  }
  function savedMenu(){
   const q=ui.menuQuery.trim().toLowerCase(),list=store.items.filter(s=>!q||s.name.toLowerCase().includes(q));
@@ -400,7 +399,7 @@
  }
  function tabsBar(){
   const saved=ui.tab==='Saved';
-  return `<nav class="sc-tabs" role="tablist" aria-label="Screener tabs">${workspaceOrigin?`<button type="button" class="sc-back" data-action="discovery-workspace-return">${icon('arrow-left')}Workspace</button>`:''}<span class="sc-brand">SCREENER</span>
+  return `<nav class="sc-tabs" role="tablist" aria-label="Screener tabs">${workspaceOrigin?`<button type="button" class="sc-back" data-action="discovery-workspace-return">${icon('arrow-left')}Workspace</button>`:''}
    ${TABS.map(([id,label])=>`<button type="button" role="tab" class="${ui.tab===id?'on':''}" aria-selected="${ui.tab===id}" data-discovery-tab="${id}">${label}</button>`).join('')}
    <span class="sc-saved-wrap"><button type="button" role="tab" class="${saved||ui.menu?'on':''}" aria-selected="${saved}" aria-haspopup="dialog" aria-expanded="${ui.menu}" data-saved-toggle>Saved <span class="sc-count">${store.items.length}</span> ${ui.menu?'▴':'▾'}</button>${ui.menu?savedMenu():''}</span>
    <span class="sc-grow"></span><span class="sc-session"><i></i>Session 2 · Auto-refresh 1m</span><span class="mono sc-clock">${nowClock()} WIB</span></nav>`;

@@ -176,7 +176,7 @@
   function panel(selectedCode=state.stock) {
     const l = active(), rows = sorted(l), g = group(l.id);
     const sortLabel = g ? (g.sort.custom && g.sort.by === 'Alphabetical' && g.id === DEFAULT ? 'Added order' : g.sort.by + (g.sort.dir === 'Descending' ? ' ↓' : ' ↑')) : 'Fixed';
-    const head = `<div class="wl-bar"><button class="wl-group-btn" data-wl-menu="groups" aria-expanded="${ui.menu === 'groups'}">${esc(l.name)} <small>${l.codes.length}</small>${icon('chevron-down')}</button><div class="grow"></div>
+    const head = `<div class="wl-bar"><button class="wl-group-btn" data-wl-menu="groups" aria-expanded="${ui.menu === 'groups'}"><span class="wl-group-name">${esc(l.name)}</span><small>${l.codes.length}</small>${icon('chevron-down')}</button><div class="grow"></div>
       ${addStockButton()}<button class="icon-btn small" data-wl-menu="sort" aria-label="Sort: ${sortLabel}" title="Sort: ${sortLabel}" ${g?'':'disabled'}>${icon('arrow-up-down')}</button></div>`;
     const pop = ui.menu === 'groups' ? groupMenu() : ui.menu === 'sort' ? sortMenu(l) : addOpen() ? addMenu(l) : '';
     const body = rows.length ? rows.map(s=>stockRow(s,selectedCode,g,`data-stock="${s.code}"`)).join('') : emptyList(l,g?addStockButton('','',true):'');

@@ -124,6 +124,12 @@ body[data-theme=light] {
 :where(input,select,textarea)[aria-invalid=true]{border-color:var(--error)}
 input:is([type=checkbox],[type=radio],[type=range]){accent-color:var(--accent-text)}
 input:is([type=checkbox],[type=radio]){width:16px;height:16px}
+@media (forced-colors:none){
+ input[type=checkbox]:not(:indeterminate){appearance:none;flex-shrink:0;border:1px solid var(--secondary);border-radius:3px;background-color:var(--surface);vertical-align:middle}
+ input[type=checkbox]:checked:not(:indeterminate){border-color:var(--orange);background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+ input[type=checkbox]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+ input[type=checkbox]:disabled:not(:indeterminate){opacity:.55;cursor:not-allowed}
+}
 .wm-panel-search-field:focus-within,.global-search:focus-within,.stepper:focus-within{border-color:var(--orange)}
 .wm-panel-search-field input:focus-visible,.stepper input:focus-visible{outline-offset:-2px}
 input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{appearance:none}h1,h2,h3,p{margin:0}h1{font:500 var(--type-title);letter-spacing:-.65px}h2{font:500 var(--type-heading)}h3{font:500 var(--type-body)}small,.secondary{color:var(--secondary)}.up{color:var(--up)}.down{color:var(--down)}.text-right{text-align:right}.mono{font-variant-numeric:tabular-nums}.flex{display:flex;align-items:center;gap:8px}.between{display:flex;align-items:center;justify-content:space-between;gap:12px}.grow{flex:1;min-width:0}.muted{color:var(--secondary)}.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;flex-shrink:0}.icon-btn.small{width:26px;height:26px}.btn {

@@ -333,8 +333,9 @@
 .wl-bar{display:flex;align-items:center;gap:2px;padding:8px 8px 8px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
 .wl-bar .grow{flex:1}
 .wl-group-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;font-weight:500;font-size:12px;min-width:0;max-width:60%}
-.wl-group-btn small{color:var(--secondary);font-weight:400}
-.wl-group-btn svg{width:14px;height:14px}
+.wl-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-group-btn small{flex:none;color:var(--secondary);font-weight:400}
+.wl-group-btn svg{flex:none;width:14px;height:14px}
 .wl-pop{position:absolute;top:84px;left:8px;right:8px;z-index:40;background:var(--surface);border:1px solid var(--strong);border-radius:12px;padding:10px;box-shadow:0 18px 60px #0007;display:flex;flex-direction:column;gap:6px;max-height:70%;overflow:auto}
 .wl-panel:has(>.wl-pop.wl-groups){overflow:visible}
 .sd-watchlist:has(.wl-groups){z-index:10}
