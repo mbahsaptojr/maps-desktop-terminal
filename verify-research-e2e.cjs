@@ -30,164 +30,152 @@ async function verify() {
   const visible=async selector=>page.locator(selector).first().waitFor({state:'visible'});
   const gone=async selector=>page.locator(selector).first().waitFor({state:'hidden'});
   const text=async (selector,regex)=>assert.match(await page.locator(selector).first().innerText(),regex);
-  const primaryTabs=new Set(['overview','recommendations','personal']);
-  const tab=key=>primaryTabs.has(key)?click('.rp-main-tabs [data-rp-tab="'+key+'"]'):page.locator('#rp-publication').selectOption(key);
-  const selectedTab=key=>primaryTabs.has(key)?visible('#rp-tab-'+key+'[aria-selected=true]'):visible('#rp-publication:has(option[value="'+key+'"]:checked)');
-  const personal=key=>click('[data-rp-subtab="'+key+'"]');
+  const directTabs=new Set(['watchlist','portfolio','saved']);
+  const tab=key=>key==='overview'?click('.rp-main-tabs [data-rp-tab=overview]'):key==='personal'?click('.rp-main-tabs [data-rp-personal=watchlist]'):
+   page.evaluate(name=>MAPSResearch.showTab(name),key);
+  const selectedTab=key=>key==='overview'?visible('#rp-tab-overview[aria-selected=true]'):
+   key==='personal'?visible('#rp-tab-watchlist[aria-selected=true]'):
+   visible('#rp-tab-content');
+  const personal=key=>directTabs.has(key)?click('.rp-main-tabs [data-rp-personal="'+key+'"]'):page.evaluate(name=>MAPSResearch.showTab(name),'personal:'+key);
   const stockTab=key=>click('.sd-tabs [data-sd-tab=Details][data-value="'+key+'"]');
   const read=async key=>{
    const title=page.locator('button.rp-title-link[data-rp-report="'+key+'"]').first();
-   if(await title.isVisible())return title.click();
-   await click('.rp-feed-select[data-rp-preview="'+key+'"]');
-   await click('.rp-preview [data-rp-report="'+key+'"]');
+   for (let i=0;i<4&&!await title.isVisible()&&await page.locator('[data-rp-more]').count();i++) await click('[data-rp-more]');
+   await title.click();
   };
   const result=()=>page.locator('#rp-tab-content .rp-row');
   const reportIds=selector=>page.locator(selector+' [data-rp-report]').evaluateAll(items=>items.map(item=>item.dataset.rpReport));
   const store=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('maps-research-v1')));
   const capture=name=>page.screenshot({path:screenshotDir+'/'+name+'.png'});
   async function checkPublicationRow(scope,id,{tickers,preview}) {
-   const row=page.locator(scope+' .rp-publication-rows .rp-row').filter({has:page.locator('[data-rp-report="'+id+'"]')});
+   const row=page.locator(scope+' .rp-row').filter({has:page.locator('[data-rp-report="'+id+'"]')});
    const details=await row.evaluate(row=>{
-    const copy=row.querySelector('.rp-row-copy'), labels=copy.querySelector('.rp-row-labels');
-    const side=row.querySelector('.rp-row-side'), preview=copy.querySelector('.rp-row-preview');
-    const tickers=labels?[...labels.querySelectorAll('[data-detail-stock]')]:[];
+    const copy=row.querySelector('.rp-row-copy'), side=row.querySelector('.rp-row-side'), preview=copy.querySelector('.rp-row-preview');
+    const chips=[...copy.querySelectorAll('[data-detail-stock]')];
     const frame=node=>node.getBoundingClientRect();
     return {
      order:[...copy.children].map(node=>node.tagName==='H3'?'title':node.className),
-     badge:!!labels?.querySelector('.rp-category-badge'),
-     tickerLabels:tickers.map(chip=>chip.textContent.trim()),
-     tickers:tickers.map(chip=>chip.dataset.detailStock),
+     badge:row.querySelector('.rp-row-meta .rp-category-badge')?.dataset.category,
+     tickers:chips.map(chip=>chip.dataset.detailStock),
+     tickerLabels:chips.map(chip=>chip.textContent.trim()),
      preview:preview?.textContent??null,
      lineClamp:preview?getComputedStyle(preview).webkitLineClamp:null,
-     fits:frame(copy).right<=frame(side).left&&tickers.every(chip=>frame(chip).right<=frame(copy).right+1),
-     date:side.querySelector('time')?.dateTime,
-     language:side.querySelector('.rp-meta span')?.textContent,
+     fits:frame(copy).right<=frame(side).left&&chips.every(chip=>frame(chip).right<=frame(copy).right+1),
+     date:row.querySelector('.rp-row-when time')?.dateTime,
      bookmark:side.querySelector('[data-rp-save]')?.dataset.rpSave,
     };
    });
    const report=data.reports.find(report=>report.id===id);
-   const hasBadge=!['equity','daily','strategy'].includes(report.category);
-   assert.deepEqual(details.order,['title',...(hasBadge||tickers.length?['rp-row-labels']:[]),...(preview?['rp-row-preview']:[])],id);
-   assert.equal(details.badge,hasBadge,id);
+   assert.deepEqual(details.order,['title',...(preview?['rp-row-preview']:[]),...(tickers.length?['rp-tickers']:[])],id);
+   assert.equal(details.badge,report.category,id);
    assert(details.fits,id+' label and action alignment');
    assert.deepEqual(details.tickers,tickers,id);
-   assert.deepEqual(details.tickerLabels,tickers.map(ticker=>report.title.startsWith(ticker+':')?'':ticker),id);
+   assert.deepEqual(details.tickerLabels,tickers,id);
    assert.equal(details.preview,preview,id);
    assert.equal(details.lineClamp,preview?'2':null,id);
    assert.equal(details.date,report.date,id);
-   assert.equal(details.language,undefined,id+' does not repeat the language label');
    assert.equal(details.bookmark,id);
   }
   async function checkOverviewLayout(theme,width) {
    await page.setViewportSize({width,height:1000});
    const layout=await page.locator('.rp-overview').evaluate(overview=>{
     const frame=selector=>overview.querySelector(selector).getBoundingClientRect();
-    const sidebar=frame('.rp-personal-previews'),feed=frame('.rp-feed'),preview=frame('.rp-preview');
     const workspace=document.getElementById('workspace');
-    return {sidebarX:sidebar.left,sidebarY:sidebar.top,feedX:feed.left,feedY:feed.top,feedBottom:feed.bottom,
-     previewX:preview.left,previewY:preview.top,previewBottom:preview.bottom,overflow:workspace.scrollWidth>workspace.clientWidth+1};
+    const row=frame('.rp-row'), copy=frame('.rp-row-copy'), side=frame('.rp-row-side'), box=overview.getBoundingClientRect();
+    return {overflow:workspace.scrollWidth>workspace.clientWidth+1,fits:row.right<=box.right+1&&copy.right<=side.left+1,
+     height:row.height};
    });
    assert.equal(await page.locator('body').getAttribute('data-theme'),theme);
-   assert(!layout.overflow,'Overview fits the available width');
-   if(width>1050){
-    assert(layout.sidebarX<layout.feedX&&layout.feedX<layout.previewX);
-    assert.equal(layout.sidebarY,layout.feedY);
-    assert.equal(layout.feedY,layout.previewY);
-   }else if(width>700){
-    assert(layout.feedX<layout.previewX&&layout.sidebarY>=Math.max(layout.feedBottom,layout.previewBottom));
-   }else{
-    assert(layout.feedY>=layout.previewBottom&&layout.sidebarY>=layout.feedBottom);
-   }
+   assert(!layout.overflow,'Overview fits the available width at '+width);
+   assert(layout.fits,'Overview rows fit at '+width);
+   if(width>=1024)assert(layout.height<=64,'Overview stays compact at '+width+': '+JSON.stringify(layout));
    await capture('overview-'+theme+(width===1440?'':'-'+width));
-   await page.locator('.rp-preview [data-rp-report]').focus();
-   await page.keyboard.press('Tab');
-   assert(await page.locator('.rp-preview [data-rp-save]').evaluate(element=>
-    element===document.activeElement&&element.matches(':focus-visible')&&getComputedStyle(element).outlineStyle==='solid'));
   }
   await click('[data-page=research]');
-  await visible('.rp-feature');
-  assert.equal(await page.locator('.rp-main-tabs [role=tab]').count(),3);
-  assert.equal(await page.locator('#rp-publication option').count(),7);
+  await visible('.rp-overview .rp-row');
+  assert.equal(await page.locator('.rp-main-tabs [role=tab]').count(),4);
+  assert.deepEqual(await page.locator('.rp-main-tabs [role=tab]').evaluateAll(tabs=>tabs.map(tab=>tab.getAttribute('aria-label'))),
+   ['Overview','Watchlist Research','Portfolio Research','Saved Reports']);
+  assert.equal(await page.locator('#rp-publication, .rp-pin').count(),0);
   assert.equal(await page.locator('#rp-tab-technical').count(),0);
   assert.equal(await page.locator('[data-rp-directory]').count(),0);
-  assert.equal(await page.locator('.rp-daily li').count(),3);
-  assert.equal(await page.locator('.rp-personal-previews > section').count(),3);
+  assert.equal(await page.locator('.rp-daily, .rp-personal-previews, .rp-feed, .rp-preview').count(),0);
   assert.equal(await page.locator('.rail-nav [data-page=research]').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('.topbar').getByText('Research',{exact:true}).count(),0);
-  await visible('.rp-portal > .rp-toolbar:first-child .rp-main-tabs');
-  assert.equal(await page.locator('.rp-feature').evaluate(card=>getComputedStyle(card).borderRadius),'4px');
-  const feed=page.locator('.rp-feed-select');
-  assert.equal(await feed.count(),12);
-  assert.deepEqual((await feed.evaluateAll(items=>items.map(item=>item.dataset.rpPreview))).slice(0,4),['bbca','banks','auction','outlook']);
-  assert.equal(await page.locator('.rp-preview-table tbody tr').count(),4);
-  assert.deepEqual(await reportIds('.rp-daily'),['morning-1204','focus-1204','bonds-1204']);
-  assert.deepEqual(await page.locator('.rp-personal-previews h2').allTextContents(),['Daily Briefings','Watchlist Matches','Portfolio Matches']);
-  assert.doesNotMatch(await page.locator('.rp-overview').innerText(),/English|Bahasa Indonesia/);
-  const hiddenBadges='.rp-category-badge:is([data-category=equity],[data-category=daily],[data-category=strategy])';
-  assert.equal(await page.locator(hiddenBadges).count(),0);
-  await click('.rp-feed [data-rp-preview="banks"]');
-  await text('.rp-preview h2',/Indonesia Banks/);
-  assert.equal(await page.locator('.rp-feed [data-rp-preview="banks"]').getAttribute('aria-current'),'true');
-  await click('.rp-feed [data-rp-preview="bbca"]');
+  await visible('.rp-portal .rp-top .rp-main-tabs');
+  await visible('.rp-top .rp-search');
+  await visible('.rp-top [data-rp-filters]');
+  const total=data.reports.length;
+  assert.equal(await page.locator('.rp-overview .rp-row').count(),14);
+  assert.match(await page.locator('.rp-list-foot').innerText(),new RegExp('Showing 14 of '+total+' reports'));
+  assert.equal(await page.locator('.rp-overview .rp-row.is-new').count(),3);
+  assert.equal(await page.locator('.rp-overview .rp-row .rp-new').first().innerText(),'NEW');
+  assert.equal(await page.locator('.rp-row-meta .rp-category-badge').count(),14);
+  assert.equal(await page.locator('.rp-overview').evaluate(el=>el.classList.contains('panel')),true);
+  await click('[data-rp-more]');
+  assert.equal(await page.locator('.rp-overview .rp-row').count(),Math.min(24,total));
+  assert.equal(await page.locator('[data-rp-more]').count(),total>24?1:0);
+  assert.match(await page.locator('.rp-list-foot').innerText(),new RegExp('Showing '+Math.min(24,total)+' of '+total));
+  await tab('daily');
+  await tab('overview');
+  assert.equal(await page.locator('.rp-overview .rp-row').count(),14);
   await checkOverviewLayout('dark',1440);
   await checkOverviewLayout('dark',1024);
   await checkOverviewLayout('dark',596);
   await checkOverviewLayout('dark',390);
   await page.setViewportSize({width:1440,height:1000});
 
-  const featuredRead=page.locator('.rp-feature [data-rp-report=bbca]');
-  const featuredSave=page.locator('.rp-feature [data-rp-save=bbca]');
-  assert.equal(await featuredRead.locator('svg').count(),0);
-  assert.deepEqual(await featuredRead.evaluate(button=>{
-   const style=getComputedStyle(button);
-   return [style.color,style.backgroundColor];
-  }),['rgb(255, 255, 255)','rgb(245, 130, 32)']);
-  await featuredRead.focus();
-  await page.keyboard.press('Tab');
-  assert(await featuredSave.evaluate(element=>element===document.activeElement&&getComputedStyle(element).outlineStyle!=='none'));
-  await page.keyboard.press('Space');
-  assert.equal(await featuredSave.getAttribute('aria-pressed'),'true');
-  await page.keyboard.press('Space');
-  assert.equal(await featuredSave.getAttribute('aria-pressed'),'false');
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Enter');
+  // Reports open in a docked panel beside a compact list.
+  const row=page.locator('.rp-overview .rp-row').filter({has:page.locator('[data-rp-report=bbca]')});
+  const wide=await page.locator('.rp-overview').evaluate(el=>el.getBoundingClientRect().width);
+  await row.locator('.rp-row-copy').click({position:{x:600,y:6}});
   await text('.rp-reader h1',/Funding Strength/);
   const drawer=page.getByRole('dialog',{name:/Funding Strength/});
-  assert(await drawer.evaluate(panel=>panel.matches(':modal')&&getComputedStyle(panel).animationName==='rp-report-slide-in'));
-  assert.equal(await page.locator('.rp-overview').count(),1);
+  assert(await drawer.evaluate(panel=>!panel.matches(':modal')&&panel.getAttribute('aria-modal')==='false'&&
+   getComputedStyle(panel).position==='sticky'&&getComputedStyle(panel).animationName==='rp-report-slide-in'));
+  assert.equal(await row.getAttribute('aria-current'),'true');
+  assert.equal(await page.locator('.rp-portal.has-detail .rp-row.is-active').count(),1);
+  const dock=await page.evaluate(()=>{
+   const list=document.querySelector('.rp-main').getBoundingClientRect(), reader=document.querySelector('.rp-report-view').getBoundingClientRect();
+   const workspace=document.getElementById('workspace');
+   return {listRight:list.right,readerLeft:reader.left,list:list.width,reader:reader.width,overflow:workspace.scrollWidth>workspace.clientWidth+1,
+    search:getComputedStyle(document.querySelector('.rp-search')).display,tabs:[...document.querySelectorAll('.rp-main-tabs [role=tab]')].map(tab=>tab.innerText.replace(/\s+/g,' ').trim())};
+  });
+  assert(dock.listRight<=dock.readerLeft+1&&dock.list>=330&&dock.list<=430&&dock.reader>=600&&!dock.overflow,JSON.stringify(dock));
+  assert.equal(dock.search,'none');
+  assert.match(dock.tabs.join('|'),/^Overview\|Watchlist( \d+)?\|Portfolio( \d+)?\|Saved$/);
+  assert(wide>dock.list*2);
+  await capture('reader-docked-dark');
+  await click('.rp-main .rp-row [data-rp-report=tlkm]');
+  await text('.rp-reader h1',/TLKM/);
+  assert.equal(await page.locator('.rp-main .rp-row.is-active').count(),1);
   await page.keyboard.press('Escape');
-  await drawer.waitFor({state:'hidden'});
-  await visible('.rp-feature');
-  assert(await featuredRead.evaluate(element=>element===document.activeElement));
-  await read('auction');
-  await text('.rp-reader h1',/Strategi Lelang SUN/);
-  await click('[data-rp-close]');
-  await visible('.rp-feature');
-  const dailySave=page.locator('.rp-daily [data-rp-save=morning-1204]');
-  await dailySave.click();
-  assert.equal(await dailySave.getAttribute('aria-pressed'),'true');
-  await dailySave.click();
-  await read('morning-1204');
-  await text('.rp-reader h1',/Embun Pagi/);
-  await click('[data-rp-close]');
-  await visible('.rp-daily');
+  await gone('.rp-report-view');
+  await visible('.rp-overview .rp-row');
+  assert(await page.locator('.rp-main [data-rp-report=tlkm]').first().evaluate(element=>element===document.activeElement));
+  const firstSave=page.locator('.rp-overview .rp-row [data-rp-save]').first();
+  const savedId=await firstSave.getAttribute('data-rp-save');
+  await firstSave.click();
+  assert.equal(await firstSave.getAttribute('aria-pressed'),'true');
+  await firstSave.click();
+  assert.equal(await firstSave.getAttribute('aria-pressed'),'false');
   for (const key of ['watchlist','portfolio']) {
-   await click('.rp-overview [data-rp-personal="'+key+'"]');
-   await visible('#rp-subtab-'+key+'[aria-selected=true]');
+   await personal(key);
+   await visible('#rp-tab-'+key+'[aria-selected=true]');
    const company=key==='watchlist'?'BBCA':'BMRI';
-   await text('#rp-subtab-content h3',new RegExp('^'+company+':'));
+   await text('#rp-tab-content .rp-row h3',new RegExp('^'+company+':'));
    await tab('overview');
   }
-  await tab('personal');
   await personal('saved');
-  await text('#rp-subtab-content',/Save a report/);
+  await text('#rp-tab-content',/Save a report/);
   await page.getByRole('button',{name:'Browse reports'}).click();
-  await visible('.rp-feature');
+  await visible('.rp-overview .rp-row');
+  assert(savedId);
 
   const pages = {
    daily:'.rp-archive',equity:'.rp-coverage',sector:'.rp-visual',economy:'.rp-calendar',
    fixed:'.rp-rows',strategy:'.rp-visual',
-   recommendations:'.rp-rec',personal:'.rp-subtabs',
+   recommendations:'.rp-rec',personal:'.rp-rows',
   };
   const cardArtwork = {
    daily:['daily-morning','daily-focus','daily-fixed'],
@@ -208,16 +196,12 @@ async function verify() {
   assert.equal(await page.locator('.rp-latest-editions .rp-category-badge').count(),0);
   const tagged=archive.locator('.rp-row').filter({has:page.locator('[data-rp-report=morning-1203]')});
   const untagged=archive.locator('.rp-row').filter({has:page.locator('[data-rp-report=bonds-1203]')});
-  assert.equal(await tagged.locator('.rp-row-labels > .rp-tickers a').count(),2);
-  assert.equal(await untagged.locator('.rp-row-labels').count(),0);
+  assert.equal(await tagged.locator('.rp-tickers a').count(),2);
   assert.equal(await untagged.locator('.rp-tickers').count(),0);
-  for (const [id,row] of [['morning-1203',tagged],['bonds-1203',untagged]]) {
+  for (const id of ['morning-1203','bonds-1203']) {
    const report=data.reports.find(report=>report.id===id);
    await checkPublicationRow('.rp-publication-archive',id,{tickers:report.tickers,preview:report.summary});
-   const preview=row.locator('.rp-row-copy > p');
-   assert.equal(await preview.textContent(),report.summary);
-   assert.equal(await preview.getAttribute('lang'),report.language);
-   assert.equal(await row.locator('.rp-row-side time').getAttribute('datetime'),report.date);
+   assert.equal(await page.locator('.rp-publication-archive [data-rp-report='+id+']').locator('xpath=ancestor::li//p[contains(@class,"rp-row-preview")]').getAttribute('lang'),report.language);
   }
   assert(Math.abs((await tagged.locator('h3').boundingBox()).x-(await untagged.locator('h3').boundingBox()).x)<1);
   await page.locator('[data-rp-archive-date]').fill('2026-12-03');
@@ -254,10 +238,7 @@ async function verify() {
   await text('.rp-coverage-date',/2 Dec 2026/);
   assert.deepEqual(await reportIds('#rp-tab-content'),['bbca']);
   await page.locator('#rp-query').fill('BBCA');
-  assert.equal(await page.locator('[data-rp-scope]').inputValue(),'tab');
-  assert.deepEqual(await reportIds('#rp-tab-content'),['bbca']);
-  await text('[data-rp-active-scope]',/This tab · Equity/);
-  await page.locator('[data-rp-scope]').selectOption('all');
+  assert.equal(await page.locator('[data-rp-scope], [data-rp-active-scope]').count(),0);
   const allBbca=await reportIds('#rp-tab-content');
   assert.equal(allBbca[0],'bbca');
   assert(allBbca.includes('morning-1204'));
@@ -275,9 +256,8 @@ async function verify() {
   await searchReport.click();
   await text('.rp-reader h1',/Funding Strength/);
   await click('[data-rp-close]');
-  await visible('[data-rp-active-scope]');
+  await visible('#rp-query');
   assert.equal(await page.locator('#rp-query').inputValue(),'BBCA');
-  assert.equal(await page.locator('[data-rp-scope]').inputValue(),'all');
   assert.equal(await page.locator('[data-rp-filter=from]').inputValue(),'2026-11-25');
   assert.equal(await page.locator('[data-rp-filter=sort]').inputValue(),'newest');
   assert.deepEqual(await reportIds('#rp-tab-content'),newestBbca);
@@ -295,11 +275,6 @@ async function verify() {
   await click('[data-rp-close]');
   await visible('.rp-calendar');
   await page.locator('#rp-query').fill('BBCA');
-  await text('#rp-tab-content',/No reports match/);
-  assert.deepEqual(await reportIds('#rp-tab-content'),[]);
-  assert.equal(await page.locator('[data-rp-scope]').inputValue(),'tab');
-  await click('[data-rp-expand-search]');
-  assert.equal(await page.locator('[data-rp-scope]').inputValue(),'all');
   assert.equal((await reportIds('#rp-tab-content'))[0],'bbca');
   assert.equal(await page.locator('#rp-tab-content .rp-chart').count(),0);
   await tab('fixed');
@@ -331,14 +306,14 @@ async function verify() {
   await selectedTab('strategy');
   await tab('overview');
   await page.locator('#rp-tab-overview').press('ArrowRight');
-  await visible('.rp-rec');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'rp-tab-recommendations');
+  await visible('.rp-rows');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rp-tab-watchlist');
   await tab('daily');
   await visible('.rp-archive');
   await page.locator('[data-rp-archive]').selectOption('2');
   await page.locator('[data-rp-month]').selectOption('2026-11');
   assert.equal(await page.locator('.rp-row').count(),1);
-  await text('.rp-row',/25 November 2026/);
+  await text('.rp-row',/25 Nov/);
   await page.locator('[data-rp-archive-date]').fill('2026-12-03');
   await text('.rp-publication-archive',/No archived editions match/);
   await click('[data-rp-archive-reset]');
@@ -388,7 +363,6 @@ async function verify() {
   await page.locator('#rp-query').fill('BBCA');
   const bbcaResults=await reportIds('#rp-tab-content');
   assert(bbcaResults.length>1&&bbcaResults.includes('bbca')&&bbcaResults.includes('morning-1204'));
-  assert.equal(await page.locator(hiddenBadges).count(),0);
   await read('bbca');
   await text('.rp-reader h1',/Funding Strength/);
   await click('[data-rp-close]');
@@ -444,7 +418,7 @@ async function verify() {
   assert.equal(await page.locator('[data-rp-filter=analyst]').inputValue(),'maya');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.rpReport),'bbca');
   await click('#rp-tab-content [data-rp-reset]');
-  await visible('.rp-feature');
+  await visible('.rp-overview .rp-row');
   await page.locator('[data-rp-filter=sort]').selectOption('oldest');
   assert.equal(await page.locator('.rp-row button[data-rp-report]').first().getAttribute('data-rp-report'),'bonds-1125');
   await click('#rp-tab-content [data-rp-reset]');
@@ -456,7 +430,7 @@ async function verify() {
   }
   await tab('personal');
   await personal('portfolio');
-  await visible('.rp-ticker[href="#watchlist/BMRI"]');
+  await visible('.rp-row .rp-ticker[href="#watchlist/BMRI"]');
   await personal('saved');
   await visible('button.rp-title-link[data-rp-report=bbca]');
   await personal('history');
@@ -506,10 +480,10 @@ async function verify() {
   await read('curve');
   await text('.rp-reader h1',/Indonesian Sovereign Curve/);
   await click('[data-rp-close]');
-  await visible('#rp-subtab-saved[aria-selected=true]');
+  await visible('#rp-tab-saved[aria-selected=true]');
   await tab('equity');
   await page.locator('[data-rp-equity-ticker]').selectOption('');
-  await page.locator('.rp-publication-rows').getByRole('link',{name:'View stock BBCA',exact:true}).click();
+  await page.locator('.rp-rows').getByRole('link',{name:'View stock BBCA',exact:true}).click();
   await visible('[data-sd-page][data-detail-code=BBCA]');
   await click('[data-page=research]');
 
@@ -538,7 +512,7 @@ async function verify() {
    if (await page.locator('body').getAttribute('data-theme')!==theme) await click('[data-action=theme]');
    for (const width of [1440,820]) {
     await page.setViewportSize({width,height:1000});
-    for (const [key,selector] of Object.entries({overview:'.rp-feature',...pages})) {
+    for (const [key,selector] of Object.entries({overview:'.rp-overview',...pages})) {
      await tab(key);
      await visible('#rp-tab-content '+selector);
      assert(await page.locator('#workspace').evaluate(el=>el.scrollWidth<=el.clientWidth+1),key+' fits '+theme+' at '+width+'px');
@@ -562,12 +536,12 @@ async function verify() {
     await tab('personal');
     for (const [key,id] of [['watchlist','bbca'],['portfolio','bmri']]) {
      await personal(key);
-     await checkPublicationRow('#rp-subtab-content',id,{tickers:catalog(id).tickers,preview:catalog(id).summary});
+     await checkPublicationRow('#rp-tab-content',id,{tickers:catalog(id).tickers,preview:catalog(id).summary});
     }
     for (const key of ['saved','history']) {
      await personal(key);
-     await checkPublicationRow('#rp-subtab-content','bbca',{tickers:['BBCA'],preview:catalog('bbca').summary});
-     await checkPublicationRow('#rp-subtab-content','curve',{tickers:[],preview:catalog('curve').summary});
+     await checkPublicationRow('#rp-tab-content','bbca',{tickers:['BBCA'],preview:catalog('bbca').summary});
+     await checkPublicationRow('#rp-tab-content','curve',{tickers:[],preview:catalog('curve').summary});
     }
     await personal('saved');
     await capture('saved-rows-'+theme+'-'+width);
@@ -604,7 +578,7 @@ async function verify() {
   assert.equal(await page.locator('.rp-reader [data-rp-save=bbca]').getAttribute('aria-pressed'),'true');
   await click('[data-rp-close]');
   await gone('.rp-report-view');
-  await visible('#rp-tab-recommendations[aria-selected=true]');
+  await selectedTab('recommendations');
   await click('[data-page=markets]');
   await gone('.rp-portal');
   assert.equal(await page.evaluate(()=>state.page),'markets');

@@ -11,9 +11,9 @@
  const storageKey = 'maps-research-v1';
  const defaults = {category:'',sector:'',analyst:'',from:'',to:'',language:'',rating:'',sort:'relevance'};
  const view = {
-  tab:'overview',personal:'watchlist',query:'',scope:'tab',filter:{...defaults},filtersOpen:false,
+  tab:'overview',personal:'watchlist',query:'',filter:{...defaults},filtersOpen:false,
   archive:'',month:'',archiveDate:'',equityTicker:'',sectorFilter:'',fixedTopic:'',rating:'',changesOnly:false,
-  detail:null,preview:'bbca',reader:'summary',alertEdit:null,
+  detail:null,limit:14,reader:'summary',alertEdit:null,
  };
  const tabControls = {
   archive:'[data-rp-archive]',month:'[data-rp-month]',archiveDate:'[data-rp-archive-date]',
@@ -75,7 +75,7 @@
  };
  const tickers = items => items.length ? `<div class="rp-tickers">${items.map(ticker=>stock(ticker)).join('')}</div>` : '';
  const reportTickers = report => report.tickers.length?`<div class="rp-tickers">${report.tickers.map(ticker=>stock(ticker,report.title.startsWith(ticker+':')?'icon':'ticker')).join('')}</div>`:'';
- const time = value => `<time datetime="${value}">${date(value)}</time>`;
+ const time = (value,text=date(value)) => `<time datetime="${value}">${text}</time>`;
  const empty = (text,action='') => `<div class="rp-empty"><p>${esc(text)}</p>${action}</div>`;
  const title = (tag,text) => `<${tag}>${esc(text)}</${tag}>`;
  const sectionHead = (text,action='') => `<header class="rp-section-head">${title('h2',text)}${action}</header>`;
@@ -93,20 +93,28 @@
   const text = saved ? tr('Remove from saved reports','Hapus dari laporan tersimpan') : tr('Save report','Simpan laporan');
   return `<button type="button" class="${compact?'icon-btn':'btn'} rp-save" data-rp-save="${id}" aria-label="${text}" aria-pressed="${saved}" title="${text}">${icon(saved?'bookmark-check':'bookmark')}${compact?'':esc(saved?tr('Saved','Tersimpan'):text)}</button>`;
  };
+ const shortDay = value => new Intl.DateTimeFormat(tr('en-GB','id-ID'),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value));
+ const slot = report => {
+  const id=[...report.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7);
+  const minutes=report.series!=null?450+report.series*15:485+(id%48)*10;
+  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+ };
+ const isNew = report => !prefs.history.includes(report.id)&&report.date===ordered[0].date;
+ const newBadge = () => `<span class="rp-new">${tr('NEW','BARU')}</span>`;
+ const kindChip = report => `<span class="rp-category-badge" data-category="${report.category}">${esc(category(report.category))}</span>`;
  const linkedRating = report => D.recommendations.find(item => item.reportId === report.id);
 
  function rows(items,{summary=false,tags=true,titleFirst=false,extra}={}) {
   if (!items.length) return empty(tr('No research to show here yet.','Belum ada riset untuk ditampilkan.'));
-  return `<ul class="rp-rows${titleFirst?' rp-publication-rows':''}">${items.map(report => {
-   const headline=reportTitle(report);
-   const category=categoryBadge(report);
-   const chips=tags?reportTickers(report):'';
-   const labels=titleFirst&&(category||chips)?`<div class="rp-row-labels">${category}${chips}</div>`:category;
+  return `<ul class="rp-rows">${items.map(report => {
+   const fresh=isNew(report);
    const preview=report.summary?.trim()||(titleFirst?report.highlights?.find(text=>text?.trim()):'');
-   return `<li class="rp-row"><div class="rp-row-copy">
-   ${titleFirst?headline+labels:labels+headline}
+   return `<li class="rp-row${fresh?' is-new':''}"><div class="rp-row-meta">
+   <div class="rp-row-when">${time(report.date,shortDay(report.date))}<span>${slot(report)} WIB</span></div>${kindChip(report)}</div>
+   <div class="rp-row-copy"><h3>${fresh?newBadge():''}<button type="button" class="rp-title-link" lang="${report.language}" data-rp-report="${report.id}">${esc(report.title)}</button></h3>
    ${(summary||titleFirst)&&preview?`<p class="rp-row-preview" lang="${report.language}">${esc(preview)}</p>`:''}
-   ${titleFirst?'':chips}${extra?extra(report):''}</div><div class="rp-row-side">${metadata(report)}${saveButton(report.id,true)}</div></li>`;
+   ${tags?tickers(report.tickers):''}${extra?extra(report):''}</div>
+   <div class="rp-row-side">${saveButton(report.id,true)}</div></li>`;
   }).join('')}</ul>`;
  }
  function visualCard(report,{preview=report.summary,after='',labelText='',titleFirst=false}={}) {
@@ -117,19 +125,6 @@
    ${titleFirst?headline+labels:labels+headline}<p lang="${report.language}">${esc(preview)}</p>${after}
    <div class="rp-card-foot">${metadata(report)}${saveButton(report.id,true)}</div>
   </div></article>`;
- }
- const takeaway = (report,text=report.highlights[0]) => `<p class="rp-takeaway" lang="${report.language}">${esc(text)}</p>`;
- function miniDaily() {
-  const sameDate=latestEditions.every(report=>report.date===latestEditions[0].date);
-  const heading=tr('Daily Briefings','Ringkasan Harian');
-  return `<section class="rp-daily panel" aria-label="${heading}">
-   ${dashboardHead(heading,sameDate?date(latestEditions[0].date):'')}
-   <ul>${latestEditions.map(report=>{
-    const publication={...report,title:D.publications[report.series]};
-    const brief=report.highlights.reduce((shortest,text)=>text.length<shortest.length?text:shortest);
-    return `<li><div>${reportTitle(publication)}${sameDate?'':`<span class="rp-edition">${time(report.date)}</span>`}</div>${saveButton(report.id,true)}${takeaway(report,brief)}</li>`;
-   }).join('')}</ul>
-   ${button('tab',tr('All reports','Semua laporan'),'arrow-right','daily','rp-quiet small')}</section>`;
  }
  function coverageRank(report,tickers) {
   if (report.category==='equity'&&report.tickers.length===1&&tickers.includes(report.tickers[0])) return 2;
@@ -146,54 +141,13 @@
   return `<p class="rp-match-reason">${esc(key==='watchlist'?tr('Matches '+matches+' on your watchlist.','Cocok dengan '+matches+' di watchlist Anda.'):
    tr('Matches '+matches+' in your portfolio.','Cocok dengan '+matches+' di portofolio Anda.'))}</p>`;
  }
- function personalPreview(key) {
-  const name=key==='watchlist'?tr('Watchlist Matches','Riset terkait Watchlist'):tr('Portfolio Matches','Riset terkait portofolio');
-  return `<section class="panel rp-match-card" aria-label="${name}">${dashboardHead(name,`${D[key].length} ${tr('tickers','kode')}`)}
-   <div class="rp-context-body">${tickers(D[key])}<ul class="rp-context-list">${matchingReports(key).slice(0,2).map(report=>
-    `<li><button class="rp-title-link" type="button" data-rp-preview="${report.id}" lang="${report.language}">${esc(report.title)}</button></li>`).join('')}</ul>
-   ${button('personal',tr('View all','Lihat semua'),'arrow-right',key,'rp-quiet small')}</div></section>`;
- }
- const dashboardHead=(name,meta='')=>`<header class="panel-header rp-dashboard-head"><h2 class="panel-title">${esc(name)}</h2>${meta?`<span>${esc(meta)}</span>`:''}</header>`;
- function feed(items,selected) {
-  return `<section class="panel rp-feed" aria-label="${tr('Research Feed','Feed Riset')}">${dashboardHead(tr('Research Feed','Feed Riset'),`${items.length} ${tr('reports','laporan')}`)}
-   <ul class="rp-feed-list">${items.map(report=>{
-    const item=linkedRating(report);
-    return `<li><button type="button" class="rp-feed-select" data-rp-preview="${report.id}" aria-current="${report.id===selected}" lang="${report.language}">
-     <span class="rp-feed-meta">${categoryBadge(report)}${time(report.date)}</span>
-     <strong>${esc(report.title)}</strong>
-     ${item?`<span class="rp-feed-rating">${ratingBadge(item.rating)}<span class="${item.upside<0?'down':'up'}">${signed(item.upside)} ${item.upside<0?tr('downside','potensi turun'):tr('upside','potensi naik')}</span></span>`:
-      report.summary&&['sector','fixed'].includes(report.category)?`<span class="rp-feed-summary">${esc(report.summary)}</span>`:''}
-    </button>${saveButton(report.id,true)}</li>`;
-   }).join('')}</ul></section>`;
- }
- function reportPreview(report) {
-  if(!report)return `<div class="panel rp-preview">${empty(tr('No reports match your filters.','Tidak ada laporan yang cocok.'))}</div>`;
-  const rating=linkedRating(report),ticker=rating?.ticker||(report.tickers.length===1?report.tickers[0]:'');
-  const forecast=report.forecast;
-  return `<article class="panel rp-preview rp-feature" aria-label="${tr('Report preview','Pratinjau laporan')}" data-rp-preview-id="${report.id}">
-   <header class="rp-preview-head"><div class="rp-meta">${categoryBadge(report)}${author(report.analyst)}${time(report.date)}</div>
-    ${rating?`<span class="rp-demo-rating">${tr('Demo rating','Rekomendasi demo')} ${ratingBadge(rating.rating)}</span>`:''}</header>
-   <div class="rp-preview-copy" lang="${report.language}"><h2 tabindex="-1">${esc(report.title)}</h2>${report.summary?`<p>${esc(report.summary)}</p>`:''}</div>
-   ${rating?ratingValues(rating):''}
-   ${forecast?`<div class="rp-preview-table"><table class="data"><caption class="sr-only">${tr('Illustrative estimates','Estimasi ilustratif')}</caption>
-    <thead><tr><th scope="col">${tr('Metric','Metrik')}</th>${forecast.years.map(year=>`<th scope="col">${esc(year)}</th>`).join('')}</tr></thead>
-    <tbody>${forecast.metrics.map(([metric,...values])=>`<tr><th scope="row">${esc(metric)}</th>${values.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
-   </table></div>`:''}
-   ${report.highlights.length?`<section class="rp-thesis"><h3>${tr('Key Thesis Highlights','Poin Utama')}</h3><ul lang="${report.language}">${report.highlights.map(item=>`<li>${icon('circle-check')}<span>${esc(item)}</span></li>`).join('')}</ul></section>`:''}
-   <footer class="rp-preview-actions"><div class="rp-inline">${ticker?`<button type="button" class="btn small buy" data-action="portfolio-buy" data-code="${esc(ticker)}" aria-label="Buy ${esc(ticker)}">Buy</button>
-    ${button('chart',tr('Open Chart','Buka Chart'),'chart-candlestick',ticker,'small')}`:''}</div>
-    <div class="rp-inline">${button('report',tr('Read analysis','Baca analisis'),'',report.id,'orange small')}${saveButton(report.id,true)}</div></footer>
-  </article>`;
- }
+ const listStep = 10, listStart = 14;
  function overview() {
-  const recentDaily=ordered.filter(report=>report.category==='daily'&&!latestEditions.includes(report)).slice(0,2);
-  const headlines=ordered.filter(report=>report.category!=='daily');
-  const items=[...new Set(['bbca','banks','auction','outlook',...recentDaily.map(report=>report.id),...headlines.map(report=>report.id)])]
-   .slice(0,12).map(id=>reports.get(id));
-  const selected=reports.get(view.preview)||items[0];
-  return `<div class="rp-overview">
-   <div class="rp-personal-previews">${miniDaily()}${personalPreview('watchlist')}${personalPreview('portfolio')}</div>
-   ${feed(items,selected?.id)}${reportPreview(selected)}</div>`;
+  const shown=ordered.slice(0,view.limit);
+  return `<div class="rp-overview panel">
+   ${rows(shown)}
+   <footer class="rp-list-foot"><span>${tr(`Showing ${shown.length} of ${ordered.length} reports`,`Menampilkan ${shown.length} dari ${ordered.length} riset`)}</span>
+   ${shown.length<ordered.length?button('more',tr(`Load next ${listStep}`,`Muat ${listStep} berikutnya`),'','','small'):''}</footer></div>`;
  }
  function daily() {
   const months = [...new Set(ordered.filter(r => r.category==='daily').map(r => r.date.slice(0,7)))];
@@ -380,29 +334,15 @@
    body=`<section class="rp-panel panel">${sectionHead(label(personalTabs[key]))}${tickers(D[key])}
    ${rows(matchingReports(key),{titleFirst:true,extra:report=>matchReason(key,report)})}</section>`;
   }
-  return `${tablist(personalTabs,key,'subtab',tr('My Research sections','Bagian Riset Saya'),'rp-subtabs')}<div id="rp-subtab-content" role="tabpanel" aria-labelledby="rp-subtab-${key}">${body}</div>`;
+  return body;
  }
 
  const clean = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
  const words = value => clean(value).match(/[\p{L}\p{N}]+/gu)||[];
- const allScopeLabel = () => tr('All Research','Semua riset');
- const thisScopeLabel = () => tr('This tab','Tab ini');
- const scopedSearch = () => view.tab!=='overview'&&view.scope==='tab';
- const scopeDescription = () => scopedSearch() ? thisScopeLabel()+' · '+(view.tab==='personal'?label(personalTabs[view.personal]):category(view.tab)) : allScopeLabel();
  const companyQueries=Object.entries(D.companies).map(([ticker,[company]])=>[ticker,words(company).join(' ')]);
  function queryTickers(query) {
   const phrase=' '+query.join(' ')+' ';
   return companyQueries.filter(([ticker,company])=>query.includes(ticker.toLowerCase())||phrase.includes(' '+company+' ')).map(([ticker])=>ticker);
- }
- function inSearchScope(report) {
-  if (!scopedSearch()) return true;
-  if (view.tab==='recommendations') return Boolean(linkedRating(report));
-  if (view.tab==='personal') {
-   const key=view.personal;
-   if (key==='alerts') return prefs.inbox.some(item=>item.report===report.id);
-   return key==='saved'||key==='history' ? prefs[key].includes(report.id) : Boolean(coverageRank(report,D[key]));
-  }
-  return report.category===view.tab;
  }
  const searchable = new Map(D.reports.map(report => [report.id,clean([
   report.title,report.summary,report.keywords,analysts.get(report.analyst).name,
@@ -413,7 +353,7 @@
  function filteredReports() {
   const query=words(view.query), f=view.filter;
   if (view.query.trim()&&!query.length) return [];
-  const items = ordered.filter(report=>inSearchScope(report)&&query.every(word=>searchable.get(report.id).includes(word))
+  const items = ordered.filter(report=>query.every(word=>searchable.get(report.id).includes(word))
    && (!f.category||report.category===f.category) && (!f.sector||report.sector===f.sector)
    && (!f.analyst||report.analyst===f.analyst) && (!f.language||report.language===f.language)
    && (!f.from||report.date>=f.from) && (!f.to||report.date<=f.to) && (!f.rating||linkedRating(report)?.rating===f.rating));
@@ -431,12 +371,11 @@
  const selectFilter = (key,text,choices) => `<label>${esc(text)}<select data-rp-filter="${key}">${choices.map(([value,name])=>option(value,name,view.filter[key])).join('')}</select></label>`;
  const any = () => ['',tr('All','Semua')];
  function toolbar() {
-  return `<div class="rp-tools">
+  const tools=`<div class="rp-tools">
    <form class="rp-search" role="search">${icon('search')}<input id="rp-query" type="search" placeholder="${tr('Search titles, tickers, analysts…','Cari judul, kode saham, analis…')}" aria-label="${tr('Search Research','Cari Riset')}" value="${esc(view.query)}"></form>
-   ${view.tab==='overview'?'':
-   choiceField('scope',tr('Search scope','Cakupan pencarian'),[['tab',thisScopeLabel()],['all',allScopeLabel()]],view.scope)}
-   <button type="button" class="btn" data-rp-filters aria-expanded="${view.filtersOpen}" aria-controls="rp-filters">${icon('sliders-horizontal')}${tr('Filters','Filter')}</button>
+   <button type="button" class="btn rp-filter-btn" data-rp-filters aria-expanded="${view.filtersOpen}" aria-controls="rp-filters" aria-label="${tr('Filters','Filter')}" title="${tr('Filters','Filter')}">${icon('sliders-horizontal')}<span>${tr('Filters','Filter')}</span></button>
    </div>`;
+  return {tools,filters:filterPanel()};
  }
  function filterPanel() {
   return `<div class="rp-filters panel" id="rp-filters" ${view.filtersOpen?'':'hidden'}>
@@ -457,10 +396,10 @@
   const actions=`<div class="rp-inline">${Object.hasOwn(D.companies,exactTicker)?stock(exactTicker,'action'):''}
    ${button('reset',tr('Reset search','Reset pencarian'),'x','','rp-quiet')}</div>`;
   return `<section class="rp-panel panel" aria-label="${heading}">${sectionHead(heading,actions)}
-   <p class="rp-caption" role="status">${items.length} ${tr(items.length===1?'report':'reports','laporan')} · <span data-rp-active-scope>${esc(scopeDescription())}</span></p>
+   <p class="rp-caption" role="status">${items.length} ${tr(items.length===1?'report':'reports','laporan')}</p>
    ${items.length?rows(items,{summary:true}):empty(inverted ? tr('The start date must be on or before the end date.','Tanggal mulai harus sebelum atau sama dengan tanggal akhir.') :
    tr('No reports match your search and filters.','Tidak ada laporan yang cocok dengan pencarian dan filter Anda.'),
-   scopedSearch()&&!inverted?button('expand-search',tr('Search All Research','Cari di semua riset'),'search'):'')}</section>`;
+   '')}</section>`;
  }
  function tablist(items,current,kind,name,style) {
   const focusable=Object.hasOwn(items,current)?current:Object.keys(items)[0];
@@ -471,15 +410,23 @@
  function resultPanel() {
   return hasSearch()?results():pages[view.tab]();
  }
- const primaryTabs={overview:D.categories.overview,recommendations:['Recommendation','Rekomendasi'],personal:D.categories.personal};
- const publicationTabs=Object.entries(D.categories).filter(([key])=>!Object.hasOwn(primaryTabs,key));
+ const personalNav = {watchlist:['Watchlist','Watchlist'],portfolio:['Portfolio','Portofolio'],saved:['Saved','Tersimpan']};
+  const navCurrent = key => key==='overview'?view.tab==='overview':view.tab==='personal'&&view.personal===key;
+ const inMore = () => !navCurrent('overview')&&!Object.keys(personalNav).some(navCurrent);
+ const unread = key => matchingReports(key).filter(isNew).length;
+ function primaryNav() {
+  const items=[['overview','tab',D.categories.overview,D.categories.overview,0],...Object.keys(personalNav).map(key=>[key,'personal',personalTabs[key],personalNav[key],key==='saved'?0:unread(key)])];
+  const current=items.find(([key])=>navCurrent(key))?.[0]||items[0][0];
+  return `<div class="rp-tabs rp-main-tabs" role="tablist" aria-label="${tr('Research sections','Bagian riset')}">${items.map(([key,kind,full,short,count])=>
+   `<button type="button" id="rp-tab-${key}" role="tab" aria-selected="${navCurrent(key)}" tabindex="${key===current?0:-1}" aria-controls="rp-tab-content" aria-label="${esc(label(full))}" data-rp-${kind}="${key}"><span class="rp-tab-full">${esc(label(full))}</span><span class="rp-tab-short">${esc(label(short))}</span>${count?`<b class="rp-count">${count}</b>`:''}</button>`).join('')}</div>`;
+ }
+ const moreValue = () => view.tab==='personal'?(['history','alerts'].includes(view.personal)?'x':''):inMore()?view.tab:'';
  function listing() {
-  const primary=Object.hasOwn(primaryTabs,view.tab);
-  const publications=`<select id="rp-publication" data-rp-publication aria-label="${tr('Publications','Publikasi')}">
-   ${option('',tr('Publications','Publikasi'),primary?'':view.tab)}${publicationTabs.map(([key,text])=>option(key,label(text),view.tab)).join('')}</select>`;
-  return `<div class="rp-toolbar"><div class="rp-navigation">
-   ${tablist(primaryTabs,view.tab,'tab',tr('Research sections','Bagian riset'),'rp-main-tabs')}${publications}</div>${toolbar()}</div>
-   ${filterPanel()}<div id="rp-tab-content" class="rp-content" role="${primary?'tabpanel':'region'}" aria-labelledby="${primary?'rp-tab-'+view.tab:'rp-publication'}">${resultPanel()}</div>`;
+  const {tools,filters}=toolbar();
+  const nav=primaryNav();
+  const hasMore=moreValue();
+  return `<div class="rp-top panel">${nav}${tools}</div>
+   ${filters}<div id="rp-tab-content" class="rp-content" role="tabpanel" aria-labelledby="${hasMore?'rp-tab-overview':'rp-tab-'+(view.tab==='personal'?view.personal:'overview')}">${resultPanel()}</div>`;
  }
  const readerTabs = {summary:['Summary','Ringkasan'],pdf:['Full Report (PDF)','Laporan Lengkap (PDF)'],related:['Related Research','Riset Terkait']};
  function related(report) {
@@ -505,18 +452,32 @@
  function detail() {
   const report=reports.get(view.detail);
   const markup=report?reader(report):`<h1 id="rp-detail-title" tabindex="-1">${tr('Research item unavailable','Item riset tidak tersedia')}</h1>`;
-  return `<dialog class="rp-report-view" aria-labelledby="rp-detail-title">
-   <div class="rp-detail-tools modal-header"><div class="rp-inline">${history.state?.rpParentReport?button('back',tr('Back','Kembali'),'arrow-left','','rp-quiet'):''}<p>${esc(notice())}</p></div>
-   <button type="button" class="icon-btn" data-rp-close aria-label="${tr('Close report','Tutup laporan')}">${icon('x')}</button></div>
-   <div class="rp-report-body modal-body">${markup}</div></dialog>`;
+  return `<aside class="rp-report-view panel" role="dialog" aria-modal="false" aria-labelledby="rp-detail-title">
+   <div class="rp-detail-tools"><div class="rp-inline">${history.state?.rpParentReport?button('back',tr('Back','Kembali'),'arrow-left','','rp-quiet'):''}<h2>${tr('Research report','Laporan riset')}</h2></div>
+   <button type="button" class="icon-btn small" data-rp-close aria-label="${tr('Close report','Tutup laporan')}" title="${tr('Close report','Tutup laporan')}">${icon('x')}</button></div>
+   <div class="rp-report-body">${markup}<p class="rp-notice">${esc(notice())}</p></div></aside>`;
  }
- const portalContent = () => listing()+(view.detail?detail():'');
+ const portalContent = () => `<div class="rp-main">${listing()}</div>`+(view.detail?detail():'');
+ const portalClass = () => 'rp-portal content-page'+(view.detail?' has-detail':'');
  function page() {
-  return `${MAPSWidgets.guideTabs()}<div class="rp-portal content-page">${portalContent()}</div>`;
+  return `${MAPSWidgets.guideTabs()}<div class="${portalClass()}">${portalContent()}</div>`;
  }
  function afterRender() {
-  const drawer=document.querySelector('.rp-report-view:not([open])');
-  if (drawer) drawer.showModal();
+  markActive();
+ }
+ // Highlights the list entry that is open in the docked reader.
+ function markActive() {
+  for (const item of document.querySelectorAll('.rp-portal .is-active')) {
+   item.classList.remove('is-active');
+   item.removeAttribute('aria-current');
+  }
+  if (!view.detail) return;
+  for (const link of document.querySelectorAll(`.rp-main [data-rp-report="${view.detail}"]`)) {
+   const item=link.closest('li');
+   if (!item) continue;
+   item.classList.add('is-active');
+   item.setAttribute('aria-current','true');
+  }
  }
 
  function stockResearch(ticker) {
@@ -543,10 +504,13 @@
   const portal=document.querySelector('.rp-portal');
   if (!portal) return;
   const current=workspace(), offset=scrollTop??current.scrollTop;
+  portal.className=portalClass();
+  const alreadyOpen=!!portal.querySelector('.rp-report-view');
   portal.innerHTML=portalContent();
   icons();
   current.scrollTop=offset;
   afterRender();
+  if (view.detail&&!alreadyOpen) portal.querySelector('.rp-report-view')?.classList.add('rp-report-enter');
   if (focus) (portal.querySelector('.rp-report-view')||portal).querySelector(focus)?.focus({preventScroll:true});
  }
  function refreshResults() {
@@ -555,7 +519,7 @@
   results.innerHTML=resultPanel();
   icons();
  }
- const listingFocus=()=>Object.hasOwn(primaryTabs,view.tab)?'#rp-tab-'+view.tab:'#rp-publication';
+ const listingFocus=()=>moreValue()?'#rp-tab-overview':'#rp-tab-'+(view.tab==='personal'?view.personal:'overview');
  const researchRoute = /^#research(?:\/report\/([a-z0-9-]+))?$/;
  const isResearchRoute = hash => hash==='#research'||hash.startsWith('#research/');
  let activeRoute='';
@@ -574,11 +538,12 @@
   }
   if (activeRoute===hash && state.page==='research') return;
   activeRoute=hash;
+  const previousDetail=view.detail;
   if (hash==='#research'&&history.state?.rpListing) Object.assign(view,history.state.rpListing);
   view.detail=match?.[1]??null;
   view.reader=Object.hasOwn(readerTabs,history.state?.rpReader)?history.state.rpReader:'summary';
   if (reports.has(view.detail)) rememberReport(view.detail);
-  const scroll=history.state?.rpScroll??0, focus=history.state?.rpFocus || (view.detail?'#rp-detail-title':listingFocus());
+  const scroll=history.state?.rpScroll??0, focus=(!view.detail&&previousDetail&&reports.has(previousDetail)?`[data-rp-report="${previousDetail}"]`:history.state?.rpFocus) || (view.detail?'#rp-detail-title':listingFocus());
   if (state.page==='research'&&document.querySelector('.rp-portal')) refresh(focus,scroll);
   else {
    state.page='research';
@@ -587,7 +552,6 @@
    workspace().scrollTop=scroll;
    document.querySelector(focus)?.focus({preventScroll:true});
   }
-  if (view.detail) document.querySelector('.rp-report-view')?.classList.add('rp-report-enter');
  }
  function open() {
   if (location.hash!=='#research') history.pushState({mapsPage:'research'},'','#research');
@@ -599,10 +563,14 @@
   if (location.hash !== hash) {
    const listing = state.page==='research'&&!view.detail ? {...view,filter:{...view.filter}} : undefined;
    history.replaceState({...history.state,rpScroll:workspace().scrollTop,rpFocus:focus,rpReader:view.reader,rpListing:listing},'');
-   const rpParentReport=state.page==='research'&&!!view.detail;
+   const docked=state.page==='research'&&!!view.detail&&!!trigger.closest('.rp-main');
+   const rpParentReport=state.page==='research'&&!!view.detail&&!docked;
    const previousDepth=history.state?.rpDepth||0;
-   const rpDepth=rpParentReport?(previousDepth?previousDepth+1:0):1;
-   history.pushState({mapsPage:'research',rpParentReport,rpDepth,rpScroll:workspace().scrollTop},'',hash);
+   const rpDepth=docked?previousDepth:rpParentReport?(previousDepth?previousDepth+1:0):1;
+   const entry={mapsPage:'research',rpParentReport:docked?!!history.state?.rpParentReport:rpParentReport,rpDepth,rpScroll:workspace().scrollTop};
+   // Picking another report from the docked list swaps the reader instead of stacking history.
+   if (docked) history.replaceState(entry,'',hash);
+   else history.pushState(entry,'',hash);
   }
   route();
  }
@@ -620,15 +588,15 @@
  function selectTab(tab,focus) {
   view.tab=tab;
   view.query='';
-  view.scope='tab';
   view.filter={...defaults};
   view.filtersOpen=false;
+  view.limit=listStart;
   refresh(focus||listingFocus(),0);
  }
  function selectPersonal(key) {
   view.personal=key;
-  if (view.tab!=='personal') selectTab('personal');
-  else refresh('#rp-subtab-'+key);
+  if (view.tab!=='personal') selectTab('personal','#rp-tab-'+key);
+  else {view.limit=listStart;refresh('#rp-tab-'+key);}
  }
  function toggle(list,id) {
   const items=prefs[list], index=items.indexOf(id);
@@ -648,7 +616,9 @@
  }
 
  document.addEventListener('click',event=>{
-  if (event.target.matches('.rp-report-view')) return closeDetail();
+  const rowTitle=event.target.closest('.rp-main .rp-row')&&!event.target.closest('a,button,select,input')
+   ?event.target.closest('.rp-row').querySelector('[data-rp-report]'):null;
+  if (rowTitle) return openDetail(rowTitle.dataset.rpReport,rowTitle);
   const trigger=event.target.closest('button');
   if (!trigger) return;
   const d=trigger.dataset;
@@ -656,24 +626,13 @@
   if (d.rpSave&&reports.has(d.rpSave)&&trigger.closest('.rp-portal')) {
    toggle('saved',d.rpSave);
    if (state.page==='research'&&!view.detail&&view.tab==='personal'&&view.personal==='saved') {
-    if (!hasSearch()) return refresh('#rp-subtab-saved');
-    if (scopedSearch()) return refresh('#rp-query');
+    if (!hasSearch()) return refresh('#rp-tab-saved');
    }
    return updateSaveControls(d.rpSave);
   }
   if (!trigger.closest('.rp-portal')) return;
   if (d.rpClose!==undefined) return closeDetail();
   if (d.rpBack!==undefined) return history.back();
-  if(d.rpPreview&&reports.has(d.rpPreview)){
-   view.preview=d.rpPreview;
-   const preview=document.querySelector('.rp-preview');
-   if(!preview)return;
-   preview.outerHTML=reportPreview(reports.get(view.preview));
-   for(const row of document.querySelectorAll('.rp-feed-select'))row.setAttribute('aria-current',String(row.dataset.rpPreview===view.preview));
-   icons();
-   if(matchMedia('(max-width:700px)').matches)document.querySelector('.rp-preview-copy h2')?.focus();
-   return;
-  }
   if(d.rpChart)return MAPSStockDetail.openSection(d.rpChart,'Chart');
   if (d.rpTab) return selectTab(d.rpTab);
   if (d.rpCompanyResearch&&Object.hasOwn(D.companies,d.rpCompanyResearch)) {
@@ -682,6 +641,7 @@
   }
   if (d.rpSubtab||d.rpPersonal) return selectPersonal(d.rpSubtab||d.rpPersonal);
   if (d.rpReader) {view.reader=d.rpReader;return refresh('#rp-reader-'+d.rpReader);}
+  if (d.rpMore!==undefined) {view.limit+=listStep;return refresh('[data-rp-more]');}
   if (d.rpFilters!==undefined) {
    view.filtersOpen=!view.filtersOpen;
    trigger.setAttribute('aria-expanded',String(view.filtersOpen));
@@ -690,9 +650,6 @@
   }
   if (d.rpReset!==undefined) {
    view.query='';view.filter={...defaults};return refresh('#rp-query');
-  }
-  if (d.rpExpandSearch!==undefined) {
-   view.scope='all';return refresh('#rp-query');
   }
   if (d.rpArchiveReset!==undefined) {
    Object.assign(view,{archive:'',month:'',archiveDate:''});return refresh(tabControls.archive);
@@ -714,11 +671,14 @@
    if (item) {item.read=true;savePreferences();openDetail(item.report,trigger);}
   }
  });
- document.addEventListener('cancel',event=>{
-  if (!event.target.matches('.rp-report-view')) return;
+ document.addEventListener('keydown',event=>{
+  if (event.key!=='Escape'||event.defaultPrevented||state.page!=='research'||!view.detail) return;
+  const active=document.activeElement;
+  if (active&&active!==document.body&&!active.closest('.rp-report-view,.rp-main')) return;
+  if (document.querySelector('dialog[open],.modal-backdrop')) return;
   event.preventDefault();
   closeDetail();
- },true);
+ });
  document.addEventListener('input',event=>{
   if (event.target.id!=='rp-query') return;
   view.query=event.target.value;
@@ -726,12 +686,8 @@
  });
  document.addEventListener('change',event=>{
   const {target}=event, d=target.dataset;
-  if(Object.hasOwn(d,'rpPublication'))return selectTab(target.value||'overview');
   if (Object.hasOwn(defaults,d.rpFilter)) {
    view.filter[d.rpFilter]=target.value;return refreshResults();
-  }
-  if (Object.hasOwn(d,'rpScope')) {
-   view.scope=target.value;return refreshResults();
   }
   const control=Object.entries(tabControls).find(([,selector])=>target.matches(selector));
   if (control) {
@@ -776,7 +732,9 @@
  });
  window.addEventListener('popstate',route);
  window.addEventListener('hashchange',route);
- window.MAPSResearch={page,open,stockResearch,clearRoute,afterRender};
+ // Sections without a tab (daily, equity, history…) stay reachable for the filters and tests.
+ const showTab = key => {if (key.startsWith('personal:')) {view.personal=key.slice(9);key='personal';} selectTab(key);};
+ window.MAPSResearch={page,open,stockResearch,clearRoute,afterRender,showTab};
  if (isResearchRoute(location.hash)) route();
  else if (state.page==='research') open();
 })();
