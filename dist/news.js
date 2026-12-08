@@ -3,8 +3,9 @@
   const articles = window.MAPS_NEWS_ARTICLES;
   const categories = ['All', ...new Set(articles.map(article => article.category))];
   const bookmarkKey = 'maps-news-bookmarks-v1';
-  const view = { query:'', category:'All', savedOnly:false, page:1, articleId:null };
-  let bookmarks = new Set(), listScroll = 0, lastArticle = null;
+  const view = { query:'', category:'All', filtersOpen:false, savedOnly:false, page:1, articleId:null, reading:false };
+  const scroll = { list:0, reader:0 };
+  let bookmarks = new Set();
   try { const saved=JSON.parse(localStorage.getItem(bookmarkKey)||'[]'); if(Array.isArray(saved))bookmarks=new Set(saved.filter(id=>articles.some(article=>article.id===id))); } catch { /* Start with no bookmarks if stored data is invalid. */ }
   function selectArticles(options = view, saved = bookmarks) {
     const ids = new Set(saved), query = (options.query||'').trim().toLocaleLowerCase();
@@ -15,57 +16,217 @@
     return { rows:rows.slice((page-1)*10,page*10), total:rows.length, pages, page };
   }
   const validSourceUrl = value => { try { const url=new URL(value); return ['http:','https:'].includes(url.protocol)?url.href:null; } catch { return null; } };
-  const dateLabel = value => Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'}).format(new Date(value))+' WIB' : 'Date unavailable';
+  const formatter = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
+  const dateLabel = value => Number.isFinite(Date.parse(value)) ? formatter.format(new Date(value))+' WIB' : 'Date unavailable';
+  const time = article => `<time datetime="${article.date}">${dateLabel(article.date)}</time>`;
+  const categoryLabel = category => uiText(category==='All'?'All categories':category);
+  const filterLabel = () => view.category==='All'?uiText('Filters'):uiText('Filters')+' ('+categoryLabel(view.category)+')';
+  const badge = article => `<span class="news-category" data-category="${article.category}">${esc(uiText(article.category))}</span>`;
+  const stockTags = article => article.relatedStocks?.length ? `<div class="news-stock-tags" role="group" aria-label="${uiText('Related stocks')}">${article.relatedStocks.map(code=>`
+    <a href="#watchlist/${encodeURIComponent(code)}" data-news-stock="${esc(code)}" title="${esc(uiText('Open stock details')+' · '+code)}">${esc(code)}</a>`).join('')}</div>` : '';
+
+  function bookmarkLabel(article) {
+    return uiText(bookmarks.has(article.id)?'Unsave article':'Save article')+': '+article.title;
+  }
+
   function bookmarkButton(article) {
-    const saved=bookmarks.has(article.id);
-    return `<button class="icon-btn news-bookmark ${saved?'is-saved':''}" data-news-bookmark="${article.id}" aria-pressed="${saved}" aria-label="${saved?'Unsave':'Save'} article: ${esc(article.title)}" title="${saved?'Unsave':'Save'} article">${icon(saved?'bookmark-check':'bookmark')}</button>`;
+    const saved=bookmarks.has(article.id), label=esc(bookmarkLabel(article));
+    return `<button type="button" class="icon-btn news-bookmark" data-news-bookmark="${article.id}" aria-pressed="${saved}" aria-label="${label}" title="${label}">${icon(saved?'bookmark-check':'bookmark')}</button>`;
   }
-  const badge = article => `<span class="news-category" data-category="${article.category}">${article.category}</span>`;
-  const metadata = article => `<div class="news-meta"><time datetime="${article.date}">${icon('clock-3')}${dateLabel(article.date)}</time><span>${esc(article.source)}</span></div>`;
-  const stockTags = article => `<div class="news-stock-tags" aria-label="Related stocks">${article.relatedStocks?.length?article.relatedStocks.map(code=>`<button data-news-stock="${code}" title="Open ${code} details" aria-label="Open ${code} stock details">${code}</button>`).join(''):'<span class="news-market-tag">Market-wide</span>'}</div>`;
-  const thumbnail = article => article.image ? `<img class="news-thumbnail" src="${article.image}" alt="" width="224" height="124" loading="lazy">` : `<div class="news-thumbnail news-image-empty" aria-label="No article image">${icon('newspaper')}</div>`;
-  function feed() {
-    const result=selectArticles();view.page=result.page;
-    const rows=result.rows.map(article=>`<article class="news-row" data-news-open="${article.id}">${thumbnail(article)}<div class="news-row-copy">${badge(article)}<h2><button class="news-headline" data-news-open="${article.id}" id="news-title-${article.id}">${esc(article.title)}</button></h2><p>${esc(article.summary)}</p>${stockTags(article)}${metadata(article)}</div>${bookmarkButton(article)}</article>`).join('');
-    const empty=`<div class="empty news-empty">${icon(view.savedOnly?'bookmark':'newspaper')}<strong>${view.savedOnly?'No saved articles match this view':'No news matches this view'}</strong><p>${view.savedOnly?'Save articles using the bookmark icon, or adjust your search and category.':'Try another keyword or category.'}</p><button class="btn" data-news-reset>Reset filters</button></div>`;
-    return `<section class="panel news-feed" aria-label="News articles">${rows||empty}</section><div class="news-list-footer"><span role="status" aria-live="polite">${result.total?`${(result.page-1)*10+1}–${Math.min(result.page*10,result.total)} of ${result.total} articles`:'0 articles'} · Newest first</span><nav class="news-pagination" aria-label="News pagination"><button class="btn" data-news-page="${result.page-1}" ${result.page===1?'disabled':''}>Previous</button>${Array.from({length:result.pages},(_,i)=>`<button class="btn ${result.page===i+1?'is-current':''}" data-news-page="${i+1}" aria-label="News page ${i+1}" ${result.page===i+1?'aria-current="page"':''}>${i+1}</button>`).join('')}<button class="btn" data-news-page="${result.page+1}" ${result.page===result.pages?'disabled':''}>Next</button></nav></div>`;
+
+  function headline(article) {
+    const selected=article.id===view.articleId;
+    return `<article class="news-row" data-news-open="${article.id}" data-selected="${selected}">
+      <div class="news-row-copy"><div class="news-row-meta">${badge(article)}${time(article)}</div>
+      <h2><button type="button" class="news-headline" id="news-title-${article.id}" aria-controls="news-reader"${selected?' aria-current="true"':''}>${esc(article.title)}</button></h2>
+      ${stockTags(article)}</div>${bookmarkButton(article)}</article>`;
   }
+
+  function emptyMessage() {
+    return uiText(view.savedOnly?'No saved articles match this view':'No news matches this view');
+  }
+
+  function feed(result) {
+    if (!result.total) return `<div class="empty news-empty">
+      <strong>${esc(emptyMessage())}</strong><p>${esc(uiText(view.savedOnly?'Save articles using the bookmark icon, or adjust your search and category.':'Try another keyword or category.'))}</p>
+      <button type="button" class="btn" data-news-reset>${uiText('Reset filters')}</button></div>`;
+    return `<div class="news-feed" aria-label="${uiText('News articles')}">${result.rows.map(headline).join('')}</div>
+      <div class="news-list-footer"><span role="status">${(result.page-1)*10+1}–${Math.min(result.page*10,result.total)} of ${result.total} articles</span>
+      ${result.pages>1?`<nav class="news-pagination" aria-label="${uiText('News pagination')}">
+        <button type="button" class="btn" data-news-page="${result.page-1}" ${result.page===1?'disabled':''}>${uiText('Previous')}</button>
+        ${Array.from({length:result.pages},(_,index)=>index+1).map(number=>`<button type="button" class="btn" data-news-page="${number}" aria-label="${uiText('News page')} ${number}"${result.page===number?' aria-current="page"':''}>${number}</button>`).join('')}
+        <button type="button" class="btn" data-news-page="${result.page+1}" ${result.page===result.pages?'disabled':''}>${uiText('Next')}</button>
+      </nav>`:''}</div>`;
+  }
+
   function detail(article) {
+    if (!article) return `<div class="empty news-empty"><strong>${esc(emptyMessage())}</strong></div>`;
     const url=validSourceUrl(article.sourceUrl), body=Array.isArray(article.body)&&article.body.length?article.body:[article.summary];
-    return `<div class="news-detail-tools"><button class="btn" data-news-back>${icon('arrow-left')}Back to News</button></div><article class="panel news-detail"><div class="news-detail-heading"><div><span class="tag demo">DEMO ARTICLE · FICTIONAL CONTENT</span>${badge(article)}</div>${bookmarkButton(article)}</div><h2 tabindex="-1" id="news-article-title">${esc(article.title)}</h2>${metadata(article)}${stockTags(article)}${article.image?`<figure><img src="${article.image}" alt="Illustrative ${article.category.toLowerCase()} artwork" width="840" height="480"><figcaption>Illustration · sample content</figcaption></figure>`:''}<p class="news-detail-summary">${esc(article.summary)}</p><div class="news-article-body">${body.map(paragraph=>`<p>${esc(paragraph)}</p>`).join('')}</div>${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Read Original Article ${icon('external-link')}</a>`:''}</article>`;
+    return `<header class="news-reader-tools">
+      <button type="button" class="btn news-back" data-news-back>${icon('arrow-left')}${uiText('Back to News')}</button>
+      <span class="tag demo">${uiText('DEMO ARTICLE · FICTIONAL CONTENT')}</span>${bookmarkButton(article)}</header>
+      <article class="news-detail">
+        <h2 tabindex="-1" id="news-article-title">${esc(article.title)}</h2>
+        <p class="news-detail-summary">${esc(article.summary)}</p>
+        <div class="news-meta">${badge(article)}<span>${esc(article.source)}</span>${time(article)}</div>
+        ${article.relatedStocks?.length?`<div class="news-related"><span>${uiText('Related stocks')}</span>${stockTags(article)}</div>`:''}
+        ${article.image?`<figure><img src="${esc(article.image)}" alt="" width="840" height="480"><figcaption>${uiText('Illustration · sample content')}</figcaption></figure>`:''}
+        <div class="news-article-body">${body.map(paragraph=>`<p>${esc(paragraph)}</p>`).join('')}</div>
+        ${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${uiText('Read Original Article')} ${icon('external-link')}</a>`:''}
+      </article>`;
   }
+
+  function selection() {
+    const result=selectArticles();
+    const article=result.rows.find(item=>item.id===view.articleId)||result.rows[0];
+    view.page=result.page;
+    view.articleId=article?.id??null;
+    if (!article) view.reading=false;
+    return {result,article};
+  }
+
   function page() {
-    const article=articles.find(article=>article.id===view.articleId);
-    return `<div class="news-view">${MAPSWidgets.guideTabs()}<div class="content-page news-page" data-keep-scroll="news-${article?article.id:'list'}">${article?detail(article):`<div class="news-toolbar"><div class="news-filters" role="group" aria-label="News categories">${categories.map(category=>`<button data-news-category="${category}" aria-pressed="${view.category===category}" class="${view.category===category?'active':''}">${category}</button>`).join('')}</div><button class="news-saved-filter ${view.savedOnly?'active':''}" data-news-saved aria-pressed="${view.savedOnly}">${icon('bookmark')}Saved</button><label class="news-search">${icon('search')}<input id="news-search" type="search" aria-label="Search news" placeholder="Search news" value="${esc(view.query)}"></label></div><div id="news-results" role="region" aria-label="News results" tabindex="-1">${feed()}</div>`}</div></div>`;
+    const {result,article}=selection();
+    return `<div class="news-view">${MAPSWidgets.guideTabs()}<div class="content-page news-page" data-reading="${view.reading}">
+      <aside class="news-sidebar" aria-label="${uiText('News headlines')}">
+        <div class="news-toolbar"><label class="rp-search news-search">${icon('search')}
+          <input id="news-search" type="search" aria-label="${uiText('Search news')}" placeholder="${uiText('Search news')}" value="${esc(view.query)}">
+        </label>
+          <button type="button" class="btn news-filter-toggle" data-news-filters aria-expanded="${view.filtersOpen}" aria-controls="news-filters" aria-label="${esc(filterLabel())}">${icon('sliders-horizontal')}${uiText('Filters')}<span class="news-filter-count" aria-hidden="true" ${view.category==='All'?'hidden':''}>1</span></button>
+          <button type="button" class="btn news-saved-filter" data-news-saved aria-pressed="${view.savedOnly}">${icon('bookmark')}${uiText('Saved')}</button>
+        </div>
+        <div id="news-filters" class="rp-filters news-filter-panel" ${view.filtersOpen?'':'hidden'}>
+          <label>${uiText('Category')}<select id="news-category">${categories.map(category=>`<option value="${esc(category)}" ${view.category===category?'selected':''}>${esc(categoryLabel(category))}</option>`).join('')}</select></label>
+          <button type="button" class="btn" data-news-reset>${icon('rotate-ccw')}${uiText('Reset filters')}</button>
+        </div>
+        <div id="news-results" role="region" aria-label="${uiText('News results')}" tabindex="0">${feed(result)}</div>
+      </aside>
+      <section id="news-reader" class="news-reader" aria-label="${uiText('News article')}" data-article="${view.articleId??''}">${detail(article)}</section>
+    </div></div>`;
   }
-  function refreshList() {
-    const results=document.getElementById('news-results');if(!results)return;
-    results.innerHTML=feed();
-    document.querySelectorAll('[data-news-category]').forEach(button=>{const active=button.dataset.newsCategory===view.category;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active)});
-    const saved=document.querySelector('[data-news-saved]');saved?.classList.toggle('active',view.savedOnly);saved?.setAttribute('aria-pressed',view.savedOnly);icons();
+
+  function beforeRender() {
+    const list=document.getElementById('news-results');
+    if (!list) return;
+    scroll.list=list.scrollTop;
+    scroll.reader=document.getElementById('news-reader').scrollTop;
   }
-  function toggleBookmark(id) {
-    bookmarks.has(id)?bookmarks.delete(id):bookmarks.add(id);
+
+  function afterRender() {
+    const list=document.getElementById('news-results');
+    if (!list) return;
+    list.scrollTop=scroll.list;
+    document.getElementById('news-reader').scrollTop=scroll.reader;
+  }
+
+  function showReader(reading) {
+    view.reading=reading;
+    document.querySelector('.news-page').dataset.reading=String(reading);
+  }
+
+  function updateReader(article) {
+    const reader=document.getElementById('news-reader'), id=article?.id??'';
+    if (reader.dataset.article===id && article) return;
+    reader.dataset.article=id;
+    reader.innerHTML=detail(article);
+    reader.scrollTop=0;
+  }
+
+  function refreshList(resetScroll) {
+    const list=document.getElementById('news-results'), top=resetScroll?0:list.scrollTop;
+    const {result,article}=selection();
+    list.innerHTML=feed(result);
+    list.scrollTop=top;
+    document.getElementById('news-category').value=view.category;
+    const filters=document.querySelector('[data-news-filters]');
+    filters.setAttribute('aria-label',filterLabel());
+    filters.querySelector('.news-filter-count').hidden=view.category==='All';
+    document.querySelector('[data-news-saved]').setAttribute('aria-pressed',String(view.savedOnly));
+    showReader(view.reading);
+    updateReader(article);
+    icons();
+  }
+
+  function changeFilters(changes) {
+    Object.assign(view,{page:1,articleId:null,reading:false},changes);
+    refreshList(true);
+  }
+
+  function toggleBookmark(button) {
+    const id=button.dataset.newsBookmark, saved=!bookmarks.has(id);
+    saved?bookmarks.add(id):bookmarks.delete(id);
     try { localStorage.setItem(bookmarkKey,JSON.stringify([...bookmarks])); } catch { toast('Bookmark storage is unavailable. Saved articles remain available for this session.'); }
-    if(view.articleId){render();document.querySelector(`[data-news-bookmark="${id}"]`)?.focus({preventScroll:true});}
-    else {refreshList();(document.querySelector(`[data-news-bookmark="${id}"]`)||document.getElementById('news-results'))?.focus({preventScroll:true});}
+    if (view.savedOnly) {
+      const fromReader=button.closest('.news-reader');
+      refreshList(false);
+      const focus=fromReader?document.getElementById('news-article-title'):document.getElementById('news-title-'+view.articleId);
+      (focus||document.getElementById('news-results')).focus({preventScroll:true});
+      return;
+    }
+    const article=articles.find(item=>item.id===id), label=bookmarkLabel(article);
+    document.querySelectorAll(`[data-news-bookmark="${id}"]`).forEach(control=>{
+      control.setAttribute('aria-pressed',String(saved));
+      control.setAttribute('aria-label',label);
+      control.title=label;
+      control.innerHTML=icon(saved?'bookmark-check':'bookmark');
+    });
+    icons();
   }
-  document.addEventListener('click',e=>{
-    // The sidebar returns to the list while retaining its filters and current page.
-    if(e.target.closest('[data-page="news"]'))view.articleId=null;
+
+  function openArticle(row,keyboard) {
+    const id=row.dataset.newsOpen;
+    const previous=document.querySelector('.news-row[data-selected="true"]');
+    if (previous) {
+      previous.dataset.selected='false';
+      previous.querySelector('.news-headline').removeAttribute('aria-current');
+    }
+    view.articleId=id;
+    row.dataset.selected='true';
+    row.querySelector('.news-headline').setAttribute('aria-current','true');
+    showReader(true);
+    updateReader(articles.find(article=>article.id===id));
+    icons();
+    if (keyboard||document.querySelector('[data-news-back]').getClientRects().length) document.getElementById('news-article-title').focus({preventScroll:true});
+  }
+
+  document.addEventListener('click',event=>{
+    if (event.target.closest('[data-page="news"]')) view.reading=false;
   },true);
-  document.addEventListener('click',e=>{
-    const button=e.target.closest('button');
-    if(button?.dataset.newsStock){Object.assign(view,{query:button.dataset.newsStock,category:'All',page:1,articleId:null});render();document.getElementById('news-results')?.focus({preventScroll:true});return;}
-    if(button?.dataset.newsBookmark){e.preventDefault();toggleBookmark(button.dataset.newsBookmark);return;}
-    if(button?.hasAttribute('data-news-back')){view.articleId=null;render();document.getElementById('workspace').scrollTop=listScroll;document.getElementById('news-title-'+lastArticle)?.focus({preventScroll:true});return;}
-    if(button?.dataset.newsCategory){view.category=button.dataset.newsCategory;view.page=1;refreshList();return;}
-    if(button?.hasAttribute('data-news-saved')){view.savedOnly=!view.savedOnly;view.page=1;refreshList();return;}
-    if(button?.hasAttribute('data-news-reset')){Object.assign(view,{query:'',category:'All',savedOnly:false,page:1});document.getElementById('news-search').value='';refreshList();return;}
-    if(button?.dataset.newsPage){view.page=Number(button.dataset.newsPage);refreshList();const results=document.getElementById('news-results');results.focus({preventScroll:true});results.scrollIntoView({block:'start'});return;}
-    const article=e.target.closest('[data-news-open]');if(!article)return;
-    listScroll=document.getElementById('workspace').scrollTop;lastArticle=view.articleId=article.dataset.newsOpen;render();document.getElementById('news-article-title')?.focus();
+  document.addEventListener('click',event=>{
+    if (!event.target.closest('.news-page')) return;
+    const button=event.target.closest('button');
+    if (button?.dataset.newsBookmark) { toggleBookmark(button); return; }
+    if (button?.hasAttribute('data-news-back')) {
+      showReader(false);
+      document.getElementById('news-title-'+view.articleId)?.focus({preventScroll:true});
+      return;
+    }
+    if (button?.hasAttribute('data-news-filters')) {
+      view.filtersOpen=!view.filtersOpen;
+      button.setAttribute('aria-expanded',String(view.filtersOpen));
+      document.getElementById('news-filters').hidden=!view.filtersOpen;
+      return;
+    }
+    if (button?.hasAttribute('data-news-saved')) { changeFilters({savedOnly:!view.savedOnly}); return; }
+    if (button?.hasAttribute('data-news-reset')) {
+      document.getElementById('news-search').value='';
+      changeFilters({query:'',category:'All',savedOnly:false});
+      document.getElementById('news-search').focus({preventScroll:true});
+      return;
+    }
+    if (button?.dataset.newsPage) {
+      changeFilters({page:Number(button.dataset.newsPage)});
+      document.getElementById('news-results').focus({preventScroll:true});
+      return;
+    }
+    const row=event.target.closest('[data-news-open]');
+    if (row&&!event.target.closest('a')) openArticle(row,event.detail===0);
   });
-  document.addEventListener('input',e=>{if(e.target.id==='news-search'){view.query=e.target.value;view.page=1;refreshList()}});
-  window.MAPSNews={page,selectArticles,validSourceUrl,dateLabel};
+  document.addEventListener('input',event=>{
+    if (event.target.id==='news-search') changeFilters({query:event.target.value});
+  });
+  document.addEventListener('change',event=>{
+    if (event.target.id==='news-category') changeFilters({category:event.target.value});
+  });
+  window.MAPSNews={page,beforeRender,afterRender,selectArticles,validSourceUrl,dateLabel};
 })();
