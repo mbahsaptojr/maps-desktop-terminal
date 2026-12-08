@@ -374,7 +374,8 @@
 .wl-px small{font-size:10px}
 .wl-row .stock-code strong{flex-wrap:wrap;row-gap:2px}
 .wl-row .stock-code .wl-ticker{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wl-row .stock-code .wl-name{font-size:11px;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-row .stock-code .wl-name,.ma-holdings .holding-identity>small{font-size:11px}
+.wl-row .stock-code .wl-name{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl-row .mk-board-tag:is(.leverage,.limit) svg{color:inherit}
 .wl-empty{display:flex;min-height:100%;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:32px 16px;color:var(--secondary)}
 .wl-empty>svg{width:30px;height:30px;color:var(--accent-text)}

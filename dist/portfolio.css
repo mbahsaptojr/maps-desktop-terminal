@@ -82,6 +82,7 @@
 .po-stock-name{flex:1;min-width:0}
 .po-stock-name small{display:block;color:var(--secondary);font-size:12px;line-height:18px;margin-top:4px;overflow-wrap:anywhere}
 .po-stock-name [data-po-stock-slot]{display:inline-flex;max-width:100%;min-width:0}
+.po-stock-name .stock-code{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .po-stock-name .wm-symbol-trigger{font-size:16px;min-height:32px;gap:8px;padding:0}
 #ft-dock .po-stock-name .wm-symbol-trigger{padding-inline:4px}
 #ft-dock .po-stock-name .wm-symbol-trigger:focus-visible{outline-offset:-2px}
@@ -579,7 +580,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
  #ft-dock .ft-dock .ft-quick-shortcuts .btn,#ft-dock .ft-dock .ft-quick-shortcuts .icon-btn{height:28px;min-height:28px;padding-block:3px}
 }
 
-#ft-dock :is(th,td,dt,small,em,time){font-size:10px!important;line-height:1.35}
+#ft-dock :is(th,td,dt,small,em,time,[data-action="dock-holding-stock"],[data-dock-order-pick]){font-size:10px!important;line-height:1.35}
 #ft-dock .trade-dock-header{min-height:36px}
 #ft-dock .trade-mode-tabs button{min-height:36px;padding-block:8px}
 #ft-dock .trade-dock-body{padding:8px}
@@ -643,6 +644,8 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .order-list-table .order-list-action{min-height:24px;padding:2px 6px;border:1px solid var(--strong);border-radius:4px;color:var(--text);font-weight:500}
 .order-list-table .order-list-action:hover{background:var(--subtle)}
 .trade-activity-scroll .holding-identity>small{display:none}
+.trade-activity-scroll .holding-symbol{flex-wrap:nowrap}
+#ft-dock .trade-activity-scroll .stock-notation{width:12px;min-width:12px;height:12px;min-height:12px;font-size:8px!important;line-height:1}
 .trade-activity-scroll [data-dock-order-row]{cursor:pointer}
 .trade-activity-scroll [data-dock-order-row][aria-current="true"]>td{background:var(--selection)}
 @container (min-width:750px){
@@ -687,7 +690,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .ma-order-center .ma-order-tabs{padding:8px 14px;border-bottom:1px solid var(--border)}
 .ma-order-center .data :is(th,td){padding:6px 10px;white-space:nowrap}
 .ma-order-center .data thead{background:var(--subtle)}
-.ma-order-center .data .symbol-with-logo .hub-logo{width:24px;height:24px;flex-basis:24px}
+:is(.ma-order-center .data,.trade-activity-scroll .order-list-table) .symbol-with-logo .hub-logo{width:24px;height:24px;flex-basis:24px}
 .ma-order-center .data:has(#select-all-orders) :is(th,td):first-child{width:34px}
 .ma-order-center .data:has(#select-all-orders) :is(th,td):last-child{width:1%}
 .ma-order-layout .ma-account-activity .activity-row{flex-wrap:nowrap;align-items:flex-start}
