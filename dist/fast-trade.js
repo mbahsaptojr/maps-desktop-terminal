@@ -186,7 +186,7 @@
     }
     return `<section id="trade-activity" class="trade-activity" aria-label="Trading activity">
       <div class="trade-activity-header">
-       <div class="trade-mode-tabs" role="tablist" aria-label="Trading activity">${activityTabs.map(([id,label])=>`<button type="button" id="trade-activity-${id}" role="tab" aria-controls="trade-activity-panel" aria-selected="${activityTab===id}" tabindex="${activityTab===id?0:-1}" data-trade-activity-tab="${id}" class="${activityTab===id?'active':''}">${label}</button>`).join('')}</div>
+       <div class="hub-chips" role="tablist" aria-label="Trading activity">${activityTabs.map(([id,label])=>`<button type="button" id="trade-activity-${id}" class="chip" role="tab" aria-controls="trade-activity-panel" aria-selected="${activityTab===id}" tabindex="${activityTab===id?0:-1}" data-trade-activity-tab="${id}">${label}</button>`).join('')}</div>
        <button type="button" class="icon-btn small" data-trade-activity-toggle aria-controls="trade-activity-panel" aria-expanded="${expanded}" aria-label="${expanded?'Collapse':'Expand'} trading activity">${icon(expanded?'chevron-down':'chevron-up')}</button>
       </div>
       <div id="trade-activity-panel" role="tabpanel" aria-labelledby="trade-activity-${activityTab}" ${expanded?'':'hidden'}>

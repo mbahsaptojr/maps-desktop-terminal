@@ -426,7 +426,7 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 
 /* Trading text stays readable at every panel width. */
 #ft-dock,#ft-dock .ft{font-size:12px}
-#ft-dock :is(button,label,input,select,small,th,td,dt,dd,span,p,em,time,b,strong,output){font-size:12px!important;line-height:1.45}
+#ft-dock :is(button,label,input,select,small,th,td,dt,dd,span,p,em,time,b,strong,output):where(:not([data-trade-activity-tab])){font-size:12px!important;line-height:1.45}
 #ft-dock .ft-identity .ft-id>span{display:none}
 #ft-dock .po-stock-name small:empty{display:none}
 #ft-dock .po-funds{border-top:0;padding-top:0;display:flex!important;align-items:center;justify-content:space-between;gap:12px}
@@ -614,8 +614,8 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 .trade-dock-body>:is(.trade-market-toggle,.trade-shared-market){grid-row:2}
 .trade-activity{grid-column:1/-1;grid-row:1;min-width:0;min-height:0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
 .trade-activity-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:8px;border-bottom:1px solid var(--border)}
-.trade-activity-header .trade-mode-tabs{gap:14px}
-#ft-dock .trade-activity-header [role=tab]{min-height:30px;padding-block:5px;white-space:nowrap}
+.trade-activity-header>.hub-chips{padding:4px}
+.trade-activity-header>[data-trade-activity-toggle]{flex:none}
 #trade-activity-panel:not([hidden]){display:flex;flex-direction:column;height:clamp(100px,17dvh,180px);padding-block:4px}
 .order-list-balances{flex:none;padding:4px 12px;border-bottom:1px solid var(--border)}
 .order-list-balances .ticket-balances{max-width:240px}

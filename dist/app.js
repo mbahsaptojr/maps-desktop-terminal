@@ -892,7 +892,18 @@ refresh(){toast('Sample workspace refreshed. No live data source is connected.')
 'new-order'(){state.page='trading';render();document.querySelector('#ticket-price')?.focus()},
 'withdraw-selected'(){withdrawConfirm([...state.selected])},
 'withdraw-one'(){withdrawConfirm([state.detailOrder])},
-'confirm-withdraw'(){let results=[];state.withdrawIds.forEach(id=>{let o=state.orders.find(o=>o.id===id);if(o&&['Open','Partial'].includes(o.status)){o.status='Withdrawn';state.selected.delete(id);results.push({code:o.code,result:'Remaining quantity withdrawn'})}else results.push({code:id,result:'Skipped — no longer actionable'})});persist();closeModal();render();modal('Withdrawal results',results.map(r=>`<div class="batch-result"><strong>${r.code}</strong><span>${r.result}</span></div>`).join(''),btn('Done','close','primary'))},
+'confirm-withdraw'(){
+ let withdrawn=0;
+ for(const id of state.withdrawIds){
+  const order=state.orders.find(o=>o.id===id);
+  if(!order||!['Open','Partial'].includes(order.status))continue;
+  order.status='Withdrawn';state.selected.delete(id);withdrawn++;
+ }
+ const skipped=state.withdrawIds.length-withdrawn;
+ persist();closeModal();render();
+ const message=withdrawn?`Orders withdrawn: ${fmt(withdrawn)}.`:'No orders were still open.';
+ toast(withdrawn&&skipped?`${message} Skipped: ${fmt(skipped)}.`:message);
+},
 'amend-order'(){const o=state.orders.find(x=>x.id===state.detailOrder);if(!o)return;modal('Amend '+o.code,`<p>${o.id} · ${o.filled} lots already filled. Enter the revised total quantity, including fills.</p><div class="form-field"><label for="amend-price">New price · IDR</label><input id="amend-price" type="number" min="1" value="${o.price}"></div><div class="form-field"><label for="amend-lot">Total quantity · lot</label><input id="amend-lot" type="number" min="${Math.max(1,o.filled)}" value="${o.lot}"></div><p id="amend-error" class="ticket-error" role="alert"></p>`,btn('Back','back-order','')+btn('Review changes','review-amend','primary'))},
 'back-order'(){orderDetail(state.detailOrder)},
 'review-amend'(){const o=state.orders.find(x=>x.id===state.detailOrder);reviewAmend(o,Number(overlay.querySelector('#amend-price').value),Number(overlay.querySelector('#amend-lot').value),overlay.querySelector('#amend-error'),'amend-order')},
