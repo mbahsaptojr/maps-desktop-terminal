@@ -338,6 +338,7 @@ function bindWorkspaceTabOverflow(scroller){
 }
 function render(){
  window.MAPSResearch?.clearRoute();
+ window.MAPSNews?.beforeRender();
  const previous=document.getElementById('workspace'),canvas=previous?.querySelector('[data-workspace-id]');
  const tabScroll=app.querySelector('.wm-tab-scroll');
  const panelScrollBody=panel=>panel.querySelector('.orderbook .book-rows')||panel.querySelector('.wm-widget-body');
@@ -354,6 +355,7 @@ function render(){
  if(window.MAPSWidgets)MAPSWidgets.afterRender();if(window.MAPSGuide)MAPSGuide.afterRender();
  window.MAPSTradingView?.afterRender();window.MAPSStockDetail?.afterRender();
  window.MAPSResearch?.afterRender();
+ window.MAPSNews?.afterRender();
  const next=document.getElementById('workspace');
  const nextTabs=app.querySelector('.wm-tab-scroll');
  if(nextTabs)nextTabs.scrollLeft=tabScroll?.scrollLeft||0;
