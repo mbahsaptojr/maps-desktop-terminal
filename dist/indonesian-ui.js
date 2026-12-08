@@ -264,6 +264,7 @@ Select=Pilih
 Select a Stock=Pilih saham
 Select a stock=Pilih saham
 Select Broker=Pilih broker
+Select date=Pilih tanggal
 Selected shape=Pola dipilih
 Selected-period totals=Total periode terpilih
 Sell Val=Nilai jual

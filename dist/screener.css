@@ -8,11 +8,10 @@
 .sc-page .dim{color:var(--secondary)}
 .sc-page kbd{font:10px var(--mono,ui-monospace,monospace);border:1px solid var(--border);border-radius:3px;padding:0 4px;color:var(--secondary);background:var(--subtle)}
 /* tabs */
-.sc-tabs{display:flex;align-items:end;gap:2px;height:36px;padding:0 var(--sc-inline-padding);border:1px solid var(--border);border-radius:var(--sc-panel-radius) var(--sc-panel-radius) 0 0;background:var(--surface);flex:none;position:relative}
-.sc-tabs>button,.sc-saved-wrap>button{height:var(--sc-control-height);padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--secondary);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sc-tabs{display:flex;align-items:center;gap:2px;padding:0 var(--sc-inline-padding);border:1px solid var(--border);border-radius:var(--sc-panel-radius) var(--sc-panel-radius) 0 0;background:var(--surface);flex:none;position:relative}
+.sc-tabs>button,.sc-saved-wrap>button{background:none;color:var(--secondary);cursor:pointer}
 .sc-tabs>.sc-back,.sc-tabs>.sc-session,.sc-tabs>.sc-clock{align-self:center}
 .sc-tabs>button:hover,.sc-saved-wrap>button:hover{color:var(--text)}
-.sc-tabs>button.on,.sc-saved-wrap>button.on{color:var(--orange);border-bottom-color:var(--orange)}
 .sc-count{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--subtle);color:var(--secondary);font-size:10px;text-align:center}
 .sc-saved-wrap{position:relative}
 .sc-session{font-size:11px;color:var(--secondary);display:flex;align-items:center;gap:6px;margin-right:12px}

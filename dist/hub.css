@@ -884,6 +884,14 @@
   #workspace .page-tabs button,#workspace .ba-main-tabs .tab,#workspace .cm-main-tabs .tab,#workspace .discovery-tabs>button{font-size:13px;font-weight:500}
   #workspace .page-tabs button.active,#workspace .ba-main-tabs .tab.active,#workspace .cm-main-tabs .tab.active{font-weight:600}
 }
+#workspace :is(.ma-portfolio-nav .page-tabs>button,.ba-header-card .ba-main-tabs>.tab,.sc-tabs [role=tab],.rp-top .rp-main-tabs>button){
+  position:relative;box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;
+  height:40px;min-height:40px;padding:0 12px;border:0;border-radius:0;font-family:var(--font-family);font-size:13px;font-weight:500;line-height:1.2;white-space:nowrap;
+}
+#workspace :is(.ma-portfolio-nav .page-tabs>button,.ba-header-card .ba-main-tabs>.tab,.sc-tabs [role=tab],.rp-top .rp-main-tabs>button):is(.active,[aria-selected=true]){color:var(--orange);font-weight:600}
+#workspace :is(.ma-portfolio-nav .page-tabs>button,.ba-header-card .ba-main-tabs>.tab,.sc-tabs [role=tab],.rp-top .rp-main-tabs>button):is(.active,[aria-selected=true])::after{
+  content:'';position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--orange);
+}
 /* Sidebar: keep Guide/Settings/theme visible; the menu list scrolls on short screens */
 .rail{overflow:hidden}
 .rail-nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}

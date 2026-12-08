@@ -378,7 +378,7 @@
   return {tools,filters:filterPanel()};
  }
  function filterPanel() {
-  return `<div class="rp-filters panel" id="rp-filters" ${view.filtersOpen?'':'hidden'}>
+  return `<div class="rp-filters" id="rp-filters" ${view.filtersOpen?'':'hidden'}>
    ${selectFilter('category',tr('Category','Kategori'),[any(),...reportCategories.map(key=>[key,category(key)])])}
    ${selectFilter('sector',tr('Sector','Sektor'),[any(),...Object.keys(D.sectors).map(key=>[key,sector(key)])])}
    ${selectFilter('analyst',tr('Analyst','Analis'),[any(),...D.analysts.map(person=>[person.id,person.name])])}
@@ -425,8 +425,8 @@
   const {tools,filters}=toolbar();
   const nav=primaryNav();
   const hasMore=moreValue();
-  return `<div class="rp-top panel">${nav}${tools}</div>
-   ${filters}<div id="rp-tab-content" class="rp-content" role="tabpanel" aria-labelledby="${hasMore?'rp-tab-overview':'rp-tab-'+(view.tab==='personal'?view.personal:'overview')}">${resultPanel()}</div>`;
+  return `<div class="rp-header-card panel"><div class="rp-top">${nav}${tools}</div>${filters}</div>
+   <div id="rp-tab-content" class="rp-content" role="tabpanel" aria-labelledby="${hasMore?'rp-tab-overview':'rp-tab-'+(view.tab==='personal'?view.personal:'overview')}">${resultPanel()}</div>`;
  }
  const readerTabs = {summary:['Summary','Ringkasan'],pdf:['Full Report (PDF)','Laporan Lengkap (PDF)'],related:['Related Research','Riset Terkait']};
  function related(report) {

@@ -208,16 +208,16 @@
 .rp-portal { display: grid; gap: var(--panel-gap); align-items: start; overflow-x: clip; }
 .rp-portal.has-detail { grid-template-columns: clamp(340px,30%,420px) minmax(0,1fr); }
 .rp-main { display: grid; gap: var(--panel-gap); min-width: 0; align-content: start; container: rp / inline-size; }
-.rp-top { display: flex; align-items: center; gap: 14px; padding: 0 12px; min-height: 38px; min-width: 0; }
-.rp-top .rp-main-tabs { flex: 0 1 auto; min-width: 0; border-bottom: 0; gap: 18px; }
-.rp-top .rp-main-tabs button { display: inline-flex; align-items: center; gap: 5px; padding: 0; height: 38px; font-size: 12px; }
+.rp-top { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 40px; min-width: 0; }
+.rp-top .rp-main-tabs { flex: 1 1 auto; min-width: 0; border-bottom: 0; gap: 2px; }
+.rp-header-card > .rp-filters { border-top: 1px solid var(--border); }
 .rp-tabs button[aria-selected=true] { color: var(--orange); font-weight: 600; }
 .rp-tab-short { display: none; }
 .rp-count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
-.rp-top .rp-tools { flex: 1 1 auto; justify-content: flex-end; flex-wrap: nowrap; margin-inline-start: auto; }
-.rp-top .rp-search { flex: 1 1 200px; min-width: 120px; max-width: 260px; background: var(--subtle); }
-.rp-top .rp-search input { min-height: 28px; font-size: 12px; }
-.rp-top .rp-tools .btn { min-height: 28px; padding: 3px 10px; font-size: 11px; }
+.rp-top .rp-tools { flex: 0 1 auto; justify-content: flex-end; flex-wrap: nowrap; margin-inline-start: auto; }
+.rp-top .rp-search { flex: 1 1 200px; width: 260px; min-width: 120px; max-width: 100%; height: 28px; border-radius: 6px; background: var(--subtle); }
+.rp-top .rp-search input { min-height: 0; height: 100%; padding-block: 0; font-size: 12px; }
+.rp-top .rp-tools .btn { height: 28px; min-height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; }
 .rp-top .rp-tools .rp-field { white-space: nowrap; }
 
 .rp-category-badge {
@@ -290,7 +290,6 @@
 .rp-portal.has-detail .rp-tab-full { display: none; }
 .rp-portal.has-detail .rp-tab-short { display: inline; }
 .rp-portal.has-detail .rp-filter-btn span { display: none; }
-.rp-portal.has-detail .rp-main-tabs { gap: 12px; }
 
 @container rp (max-width: 720px) {
   .rp-row { grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px; }

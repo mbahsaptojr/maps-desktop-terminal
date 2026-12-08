@@ -149,7 +149,7 @@
   }
   function dateControl(day) {
     const key = H.isoDay(day), latest = H.isoDay(latestDay()), first = H.isoDay(firstDay());
-    return `<div class="hub-row mk-date ba-date-nav"><button class="icon-btn" data-ba-step="-1" aria-label="Previous trading day" ${key <= first ? 'disabled' : ''}>${icon('chevron-left')}</button><label class="ba-date-field"><span class="sr-only">Transaction date</span><input type="date" data-ba-date="day" aria-label="Transaction date" value="${key}" min="${first}" max="${latest}"></label><button class="icon-btn" data-ba-step="1" aria-label="Next trading day" ${key >= latest ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
+    return `<div class="hub-row mk-date ba-date-nav"><button class="icon-btn" data-ba-step="-1" aria-label="Previous trading day" ${key <= first ? 'disabled' : ''}>${icon('chevron-left')}</button><label class="ba-date-field"><span class="sr-only">Transaction date</span><input type="date" id="ba-trading-date" data-ba-date="day" aria-label="Transaction date" value="${key}" min="${first}" max="${latest}"></label><button class="icon-btn" data-ba-step="1" aria-label="Next trading day" ${key >= latest ? 'disabled' : ''}>${icon('chevron-right')}</button></div>`;
   }
   function dateField(action, label, value, max = H.isoDay(latestDay()), min = H.isoDay(firstDay())) {
     return `<label class="ba-date-field"><span>${label}</span><input type="date" data-ba-date="${action}" value="${value}" min="${min}" max="${max}"></label>`;
@@ -157,7 +157,7 @@
   const investorLabel = option => uiText(option === 'All Investor' ? 'All Investors' : option);
   function filterBar() {
     const stock = v.tab === 'Stock Activity', transaction = v.tab === 'Broker Transaction';
-    return `<div class="ba-filters"><div class="hub-row ba-period">${stock ? dateField('from', 'From', v.from || H.isoDay(activeDay()), H.isoDay(activeDay())) + '<span class="ba-date-label">To</span>' : ''}${dateControl(activeDay())}</div>
+    return `<div class="ba-filters"><div class="hub-row ba-period">${stock ? dateField('from', 'From', v.from || H.isoDay(activeDay()), H.isoDay(activeDay())) + '<span class="ba-date-label">To</span>' : `<label class="ba-date-label" for="ba-trading-date">${uiText('Select date')}</label>`}${dateControl(activeDay())}</div>
       <div class="hub-row ba-filter-options">${!transaction && !stock ? seg('ba.basis', ['Value', 'Volume'], v.basis, 'aria-label="Chart unit"') : ''}
       ${select('ba.investor', H.INVESTORS, v.investor, 'Investor', investorLabel)}${select('ba.market', H.MARKETS, v.market, 'Market', orderMarketLabel)}</div></div>`;
   }
@@ -192,7 +192,7 @@
   }
   function brokerPicker(kind, chips = '', showInput = true) {
     const open = v.pickerOpen === kind, id = kind === 'broker' ? 'ba-broker-q' : 'ba-' + kind + '-q';
-    const input = `<label class="pf-search ba-search">${icon('search')}<input id="${id}" data-ba-broker-input="${kind}" type="search" placeholder="${uiText('Search Broker')}" autocomplete="off" value="${open ? esc(v.brokerQuery) : ''}" role="combobox" aria-expanded="${open}" ${open ? 'aria-controls="ba-broker-list"' : ''} aria-autocomplete="list" aria-label="Search broker by code or name"></label>`;
+    const input = `<label class="pf-search ba-search">${icon('plus')}<input id="${id}" data-ba-broker-input="${kind}" type="search" placeholder="${uiText('Search Broker')}" autocomplete="off" value="${open ? esc(v.brokerQuery) : ''}" role="combobox" aria-expanded="${open}" ${open ? 'aria-controls="ba-broker-list"' : ''} aria-autocomplete="list" aria-label="Search broker by code or name"></label>`;
     const pop = open ? `<div class="ba-pop"><div class="hub-row ba-pop-head"><strong>${uiText('Select Broker')}</strong><div class="hub-seg" aria-label="Broker category">${['All', 'Local', 'BUMN', 'Foreign'].map(f => `<button type="button" data-ba-bfilter="${f}" class="${f === v.brokerFilter ? 'active' : ''}" aria-pressed="${f === v.brokerFilter}">${uiText(f)}</button>`).join('')}</div></div><ul class="ba-pop-list" role="listbox" id="ba-broker-list" aria-label="Brokers">${brokerList()}</ul></div>` : '';
     const add = `<button class="btn small" data-ba-picker="${kind}" aria-expanded="${open}" ${destinations(kind).length >= 5 ? 'disabled title="Maximum 5 brokers"' : ''}>${icon('plus')}${uiText('Add broker')}</button>`;
     return `<div class="ba-picker">${chips}<div class="ba-picker-anchor">${showInput || open ? input : add}${pop}</div></div>`;
@@ -230,7 +230,7 @@
       <button class="ba-chip-x" data-ba-activity-remove="${code}" aria-label="Remove ${code} from Broker Activity">${icon('x')}</button>
     </span>`).join('');
     const picker = `<div class="ba-activity-brokers" role="group" aria-label="Broker Activity selection">${brokerPicker('broker', chips, brokers.length < 5)}</div>`;
-    if (!brokers.length) return picker + empty('Select a broker', 'Search by code or name to see its activity.', 'users');
+    if (!brokers.length) return { controls: picker, content: empty('Select a broker', 'Search by code or name to see its activity.', 'users') };
     const day = activeDay(), { rows, defaults } = activityRows(day);
     const symbols = v.series === null ? defaults : codes(v.series, H.stockBy);
     const days = chartDays(v.activityRange, day), frame = timeline(days, v.activityRange === '1D');
@@ -257,7 +257,7 @@
       <div class="ba-legends">${legend}<span class="ba-chart-actions">${add}${v.series !== null ? '<button class="btn small" data-ba-reset-series>Reset chart</button>' : ''}</span></div>`;
     const chart = card('Broker Activity Chart', chartBody, 'ba-chart-panel',
       seg('ba.activityRange', Object.keys(periods), v.activityRange, 'aria-label="Chart range"'), 'chart', ' · ' + brokers.join(', '));
-    return `${picker}${chart}<div class="ba-table-controls hub-row">${seg('ba.net', ['Net', 'Gross'], v.net, 'aria-label="Table mode"')}<span class="ba-panel-note">${brokers.length > 1 ? 'Combined transactions' : 'Transactions'} · ${stamp(day)}</span></div><div class="ba-two ${H.anyMax('ba') ? 'hub-maxed' : ''}">${sideTable('b')}${sideTable('s')}</div>`;
+    return { controls: picker, content: `${chart}<div class="ba-table-controls hub-row">${seg('ba.net', ['Net', 'Gross'], v.net, 'aria-label="Table mode"')}<span class="ba-panel-note">${brokers.length > 1 ? 'Combined transactions' : 'Transactions'} · ${stamp(day)}</span></div><div class="ba-two ${H.anyMax('ba') ? 'hub-maxed' : ''}">${sideTable('b')}${sideTable('s')}</div>` };
   }
 
   function openStockSearch(add) {
@@ -706,26 +706,26 @@
     const shown = selected.includes(v.transactionBroker) ? v.transactionBroker : selected[0];
     const chips = selected.map((code, i) => `<span class="ba-legend"><span title="${esc(H.broker(code).name)}"><i style="background:${colors[i]}"></i><b>${code}</b>${i === 0 ? esc(H.broker(code).name) : ''}</span><button class="ba-chip-x" data-ba-tx-remove="${code}" aria-label="Remove ${code} from comparison">${icon('x')}</button></span>`).join('');
     const controls = `<div class="ba-transaction-controls">${brokerPicker('transaction', chips, !selected.length)}<div class="hub-row">${select('ba.top', ['20', '50'], v.top, 'Top stocks', n => 'Top ' + n)}<label class="ba-shared" title="${selected.length < 2 ? 'Select at least two brokers to compare shared stocks' : 'Only stocks in the Top N of all selected brokers'}"><input type="checkbox" data-ba-shared ${v.shared ? 'checked' : ''} ${selected.length < 2 ? 'disabled' : ''}> Shared Stock</label></div></div>`;
-    if (!selected.length) return controls + empty('Select a broker', 'Search by code or name to map its transactions.', 'users');
+    if (!selected.length) return { controls, content: empty('Select a broker', 'Search by code or name to map its transactions.', 'users') };
     const info = `<button class="icon-btn" data-ba-tx-info title="How to read the chart" aria-label="How to read the chart">${icon('info')}</button>`;
     const body = groups.some(list => list.length) ? transactionPlot(groups, selected, colors)
       : v.shared ? empty('No shared stocks', 'Try a larger Top N or turn off Shared Stock.') : noTrade();
-    return `${controls}<div class="ba-tx-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">${card('Transaction Map', `<div class="ba-tx-stamps"><span>Transaction date · ${stamp(activeDay())}</span></div><div data-ba-tx-chart>${body}</div>`, '', info, 'transaction-map')}${card('Broker Transactions', transactionTable(groups, selected, shown), '', '', 'transaction-table')}</div>`;
+    return { controls, content: `<div class="ba-tx-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">${card('Transaction Map', `<div class="ba-tx-stamps"><span>Transaction date · ${stamp(activeDay())}</span></div><div data-ba-tx-chart>${body}</div>`, '', info, 'transaction-map')}${card('Broker Transactions', transactionTable(groups, selected, shown), '', '', 'transaction-table')}</div>` };
   }
 
   let routed = false;
   function stockActivity() {
     const s = H.stockBy(v.stock);
-    if (!s) return stockHeader() + empty('Select a stock', 'Search by stock code or company name.', 'search');
-    return `${stockHeader()}<div class="ba-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">
-      ${brokerFlow(s, flowScope())}${brokerSummary(s, panelScope('summary'))}${distribution(s, panelScope('distribution'))}${daily(s)}${insider(s)}</div>`;
+    if (!s) return { controls: stockHeader(), content: empty('Select a stock', 'Search by stock code or company name.', 'search') };
+    return { controls: stockHeader(), content: `<div class="ba-grid ${H.anyMax('ba') ? 'hub-maxed' : ''}">
+      ${brokerFlow(s, flowScope())}${brokerSummary(s, panelScope('summary'))}${distribution(s, panelScope('distribution'))}${daily(s)}${insider(s)}</div>` };
   }
   function page() {
     if (!routed && !document.querySelector('.ba-page')) { v.day = ''; v.from = ''; }
     routed = false;
     const nav = tabs.map(tab => `<button role="tab" aria-selected="${tab === v.tab}" class="tab ${tab === v.tab ? 'active' : ''}" data-hub-set="ba.tab" data-value="${tab}" tabindex="${tab === v.tab ? 0 : -1}">${uiText(tab)}${tab === 'Broker Transaction' ? '<span class="tag ba-new" aria-hidden="true">New</span>' : ''}</button>`).join('');
     const view = v.tab === 'Broker Activity' ? brokerActivity() : v.tab === 'Stock Activity' ? stockActivity() : brokerTransaction();
-    return `<div class="hub-page ba-page">${MAPSWidgets.guideTabs()}<div class="content-page"><div class="tabs hub-tabs ba-main-tabs" role="tablist" aria-label="Broker Analysis">${nav}</div>${filterBar()}${view}</div></div>`;
+    return `<div class="hub-page ba-page">${MAPSWidgets.guideTabs()}<div class="content-page"><div class="ba-header-card"><div class="tabs hub-tabs ba-main-tabs" role="tablist" aria-label="Broker Analysis">${nav}</div>${filterBar()}<div class="ba-header-selection">${view.controls}</div></div>${view.content}</div></div>`;
   }
   function setDay(day, keepFrom = true) {
     v.day = day === H.isoDay(latestDay()) ? '' : day;
