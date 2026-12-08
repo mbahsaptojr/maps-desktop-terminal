@@ -94,7 +94,7 @@
  const summaryOf=(k,c)=>{
   const tf=c.frame,target=targetName(c.universe);
   if(k==='ez')return `${c.picked.length} preset${c.picked.length===1?'':'s'} · ${c.logic} · ${tf}`;
-  if(k==='candle')return `${c.selectedPatterns.join(' + ')||c.sequence.length+' candles'} · searched ${nowClock()}`;
+  if(k==='candle')return `${c.selectedPatterns.join(' + ')||c.sequence.filter(Boolean).length+' candles'} · searched ${nowClock()}`;
   if(k==='graphic')return `${c.pattern} · ${c.lookback} candles · sim ≥ ${c.similarity}%`;
   if(k==='signal')return `base date ${isoDate(c.baseDate||calendar().at(-1))} · ${tf} · ${target}`;
   return '';
@@ -115,9 +115,10 @@
    return {rows};
   }
   if(k==='candle'){
-   if(!c.sequence.length)return {rows:[],empty:'candle-none'};
-   const rows=Scan.scan({...settings,tab:'Candle',sequence:c.sequence},list)
-    .map(({f})=>row(f,{match:70+hash(f.stock.code+c.sequence.length+c.frame)%30}));
+   const sequence=c.sequence.filter(Boolean);
+   if(!sequence.length)return {rows:[],empty:'candle-none'};
+   const rows=Scan.scan({...settings,tab:'Candle',sequence},list)
+    .map(({f})=>row(f,{match:70+hash(f.stock.code+sequence.length+c.frame)%30}));
    return {rows};
   }
   if(k==='graphic'){
@@ -291,8 +292,8 @@
  });
  document.addEventListener('pointerup',()=>{dragging=null});
  function candleLeft(){
-  const c=S.candle,n=c.sequence.length;
-  const slot=i=>{const cd=c.sequence[i];return `<button type="button" class="sc-slot ${cd?'':'empty'} ${c.slot===i?'sel':''} ${ui.fresh.has(i)?'pop':''}" style="--d:${[...ui.fresh].indexOf(i)*70}ms" data-candle-slot="${i}" aria-label="${cd?'Edit candle':'Draw candle'} ${i+1}"><b>${i+1}</b>${cd?candleSvg(cd):'<span class="sc-plus">+</span>'}<small>${cd?esc(cd.name):i===n?'Draw':''}</small></button>`};
+  const c=S.candle,n=c.sequence.filter(Boolean).length;
+  const slot=i=>{const cd=c.sequence[i];return `<button type="button" class="sc-slot ${cd?'':'empty'} ${c.slot===i?'sel':''} ${ui.fresh.has(i)?'pop':''}" style="--d:${[...ui.fresh].indexOf(i)*70}ms" data-candle-slot="${i}" aria-label="${cd?'Edit candle':'Draw candle'} ${i+1}"><b>${i+1}</b>${cd?candleSvg(cd):'<span class="sc-plus">+</span>'}<small>${cd?esc(cd.name):'Draw'}</small></button>`};
   const d=ui.draft,editing=d&&c.sequence[c.slot];
   const editor=d?`<div class="sc-draw" data-candle-editor><div class="sc-between"><h3>${editing?'Edit':'Draw'} candle ${c.slot+1}</h3><span class="sc-grow"></span><span class="sc-hint">Drag H · O · C · L</span></div>
    <div class="sc-draw-row">${draftSvg(d)}<div class="sc-draw-side"><div class="sc-hint">Quick shape</div><div class="sc-quick">${Object.keys(QUICK).map(q=>`<button type="button" class="sc-chip" data-candle-quick="${q}">${q}</button>`).join('')}</div>
@@ -407,7 +408,7 @@
 
  // ---------- saved screens ----------
  const critText=(type,c)=>({ez:()=>`${c.picked.slice(0,2).join(' · ')||'No presets'}${c.picked.length>2?' +'+(c.picked.length-2):''} · ${c.logic}`,
-  candle:()=>c.selectedPatterns.join(' + ')||`${c.sequence.length} candles`,graphic:()=>`${c.pattern} · ${c.lookback} candles · ≥${c.similarity}%`,
+  candle:()=>c.selectedPatterns.join(' + ')||`${c.sequence.filter(Boolean).length} candles`,graphic:()=>`${c.pattern} · ${c.lookback} candles · ≥${c.similarity}%`,
   signal:()=>`${c.picked.length}/${signalNames.length} signals`,tech:()=>c.scope==='Code'?`Code ${c.code.toUpperCase()}`:c.scope==='All stocks'?'All stocks':targetName(c.universe)})[type]();
  const snapshot=()=>({type:key(),config:structuredClone(cfg())});
  function openSave(){
@@ -497,10 +498,12 @@
  }
  function placeCandle(p){
   const c=S.candle,seq=fromPattern(p);
-  if(c.selectedPatterns.includes(p.name)){c.sequence=c.sequence.filter(x=>x.pattern!==p.name);c.selectedPatterns=c.selectedPatterns.filter(n=>n!==p.name);c.slot=null;return}
-  if(c.sequence.length+seq.length>5){toast('Maximum five candles. Remove a candle before adding another.');return}
-  ui.fresh=new Set(seq.map((_,i)=>c.sequence.length+i));ui.justPicked=p.name;
-  c.sequence.push(...seq);c.selectedPatterns.push(p.name);c.slot=null;
+  if(c.selectedPatterns.includes(p.name)){c.sequence=c.sequence.map(candle=>candle?.pattern===p.name?null:candle);c.selectedPatterns=c.selectedPatterns.filter(n=>n!==p.name);c.slot=null;return}
+  const freeSlots=Array.from({length:5},(_,index)=>index).filter(index=>!c.sequence[index]);
+  if(freeSlots.length<seq.length){toast('Maximum five candles. Remove a candle before adding another.');return}
+  const slots=freeSlots.slice(0,seq.length);
+  ui.fresh=new Set(slots);ui.justPicked=p.name;
+  seq.forEach((candle,index)=>{c.sequence[slots[index]]=candle});c.selectedPatterns.push(p.name);c.slot=null;
  }
  const exportList=rows=>{
   let added=0;
@@ -527,7 +530,7 @@
   }
  }
  Object.assign(actions,{
-  'search-run'(){if(key()!=='candle'||!S.candle.sequence.length)return;load('candle',true);paintResults();document.getElementById('sc-results')?.focus?.()},
+  'search-run'(){if(key()!=='candle'||!S.candle.sequence.some(Boolean))return;load('candle',true);paintResults();document.getElementById('sc-results')?.focus?.()},
   'search-save':openSave,
   'search-save-confirm'(){
    const name=overlay.querySelector('#sc-save-name')?.value.trim();if(!name)return;
@@ -552,8 +555,8 @@
   },
   'candle-clear'(){ui.draft=null;S.candle.sequence=[];S.candle.selectedPatterns=[];S.candle.slot=null;delete results.candle;paint()},
   'candle-draw-cancel'(){ui.draft=null;S.candle.slot=null;paint()},
-  'candle-draw-apply'(){const c=S.candle;if(!ui.draft||c.slot===null)return;ui.fresh=new Set([c.slot]);const old=c.sequence[c.slot];c.sequence[c.slot]={...ui.draft,name:old&&old.open===ui.draft.open&&old.close===ui.draft.close&&old.high===ui.draft.high&&old.low===ui.draft.low?old.name:'Custom candle',pattern:old?.pattern};if(old?.pattern&&c.sequence[c.slot].name==='Custom candle'){delete c.sequence[c.slot].pattern;c.selectedPatterns=c.selectedPatterns.filter(n=>c.sequence.some(x=>x.pattern===n))}ui.draft=null;c.slot=null;delete results.candle;paint()},
-  'candle-remove'(){ui.draft=null;const c=S.candle;if(c.slot===null||!c.sequence[c.slot])return;const gone=c.sequence.splice(c.slot,1)[0];c.selectedPatterns=c.selectedPatterns.filter(n=>c.sequence.some(x=>x.pattern===n)&&n!==gone.pattern);c.slot=null;paint()},
+  'candle-draw-apply'(){const c=S.candle;if(!ui.draft||c.slot===null)return;ui.fresh=new Set([c.slot]);const old=c.sequence[c.slot];c.sequence[c.slot]={...ui.draft,name:old&&old.open===ui.draft.open&&old.close===ui.draft.close&&old.high===ui.draft.high&&old.low===ui.draft.low?old.name:'Custom candle',pattern:old?.pattern};if(old?.pattern&&c.sequence[c.slot].name==='Custom candle'){delete c.sequence[c.slot].pattern;c.selectedPatterns=c.selectedPatterns.filter(n=>c.sequence.some(x=>x?.pattern===n))}ui.draft=null;c.slot=null;delete results.candle;paint()},
+  'candle-remove'(){ui.draft=null;const c=S.candle;if(c.slot===null||!c.sequence[c.slot])return;c.sequence[c.slot]=null;c.selectedPatterns=c.selectedPatterns.filter(n=>c.sequence.some(x=>x?.pattern===n));c.slot=null;paint()},
   'ez-watchlist'(){exportList(results.ez?.rows?.map(r=>r.code)||[])},
   'discovery-workspace-return'(){if(workspaceOrigin){const origin=workspaceOrigin;workspaceOrigin=null;MAPSWidgets.returnToDiscoveryWidget(origin)}},
  });
@@ -576,7 +579,7 @@
   if(d.ezLogic){S.ez.logic=d.ezLogic;changed();return}
   if(d.ezCategory!==undefined){const i=Number(d.ezCategory);S.ez.open=S.ez.open===i?-1:i;paint();return}
   if(d.ezRemove){S.ez.picked=S.ez.picked.filter(n=>n!==d.ezRemove);changed();return}
-  if(d.candleSlot!==undefined){const c=S.candle,i=Math.min(Number(d.candleSlot),c.sequence.length);if(i>4)return;if(ui.draft&&c.slot===i){ui.draft=null;c.slot=null}else{c.slot=i;ui.draft={...(c.sequence[i]||{open:40,close:65,high:78,low:28}),name:c.sequence[i]?.name||'Custom candle'}}paint();return}
+  if(d.candleSlot!==undefined){const c=S.candle,i=Number(d.candleSlot);if(!Number.isInteger(i)||i<0||i>4)return;if(ui.draft&&c.slot===i){ui.draft=null;c.slot=null}else{c.slot=i;ui.draft={...(c.sequence[i]||{open:40,close:65,high:78,low:28}),name:c.sequence[i]?.name||'Custom candle'}}paint();return}
   if(d.candleQuick){Object.assign(ui.draft,QUICK[d.candleQuick]);refreshDraft();return}
   if(d.candlePattern){placeCandle(candles.find(p=>p.name===d.candlePattern));delete results.candle;paint();return}
   if(d.graphicPattern){S.graphic.pattern=d.graphicPattern;changed();return}
