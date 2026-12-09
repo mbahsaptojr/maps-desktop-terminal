@@ -82,7 +82,6 @@
   handle.addEventListener('pointerdown',e=>{
    if(e.button!==0||pointer)return;
    e.preventDefault();
-   handle.focus({preventScroll:true});
    pointer={id:e.pointerId,y:e.clientY,height:height(),original:section.style.getPropertyValue(key)};
    handle.setPointerCapture(e.pointerId);
    section.classList.add('sd-resizing');

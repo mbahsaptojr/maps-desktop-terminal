@@ -119,7 +119,7 @@
   const body=!view.code?`<div class="sd-favorite-placeholder">${H.empty('No stock selected','','list')}</div>`
    :orderbook?book(by(view.code),key+'-orderbook-rows'):runningTrade(view);
   return `<section class="panel sd-market-panel">
-   <header class="sd-market-heading">${tabbar('Market',marketTabs,view.marketTab,key,label)}${view.code?`<span class="sd-market-symbol">${view.code}</span>`:''}</header>
+   <header class="sd-market-heading">${tabbar('Market',marketTabs,view.marketTab,key,label)}${view.code?`<span class="sd-market-identity">${H.logo(by(view.code))}<span class="sd-market-symbol">${esc(view.code)}</span></span>`:''}</header>
    <div class="${orderbook?'sd-market-content is-orderbook':'sd-activity-content'}" role="tabpanel" aria-label="${uiText(view.marketTab)}"${orderbook&&view.code?` data-sd-market="${view.code}"`:''}>${body}</div>
   </section>`;
  }
