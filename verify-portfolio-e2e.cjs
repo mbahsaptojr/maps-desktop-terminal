@@ -30,6 +30,19 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
  assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets +','Stocks','ETF','Bonds','Mutual Funds']);
  assert.equal(await page.locator('[data-ma-section]').count(),4);
  await section('etfs').locator('[data-holding-row="XCEG"]').waitFor();
+ const settlement = page.getByRole('region', {name:'Projected settlement cash'});
+ assert.deepEqual(await settlement.locator('dt').evaluateAll(items => items.map(item => item.firstChild.textContent.trim())), ['T+0','T+1','T+2']);
+ const projection = await page.evaluate(() => MAPSMultiAssetPortfolio.settlementBalances({
+  cash: 1000000,
+  executions: [
+   {side:'Buy', market:'Regular', price:1000, lot:1, fee:150, time:'2026-11-13T08:00:00Z'},
+   {side:'Sell', market:'Regular', price:2000, lot:1, fee:500, time:'2026-11-16T03:00:00Z'},
+   {side:'Sell', market:'Tunai', price:1000, lot:1, fee:250, time:'2026-11-16T03:00:00Z'}
+  ]
+ }, new Date('2026-11-16T05:00:00Z')));
+ assert.deepEqual(projection.map(({date,balance}) => [date,balance]), [
+  ['2026-11-16',900650], ['2026-11-17',800500], ['2026-11-18',1000000]
+ ]);
  const pnl = page.locator('[data-ma-kpi="pnl"]');
  const pnlSizes = await pnl.locator('.pnl-amount, .pnl-unit, .pnl-percent').evaluateAll(parts =>
   Object.fromEntries(parts.map(part => [part.className, parseFloat(getComputedStyle(part).fontSize)])));
@@ -51,6 +64,7 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
  assert.equal(await page.locator('[data-ma-kpi="value"] strong + #ma-values-toggle').count(), 1);
  await page.getByRole('button', {name:'Hide portfolio values'}).click();
  assert.equal(await pnl.locator('strong').textContent(), '•••');
+ assert.deepEqual(await settlement.locator('dd').allTextContents(), ['•••','•••','•••']);
  for (const kind of ['stocks','etfs','bonds','funds']) {
   assert.equal(await section(kind).locator('.holding-pnl').first().textContent(), '•••');
  }

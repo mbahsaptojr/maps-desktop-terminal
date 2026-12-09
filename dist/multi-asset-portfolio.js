@@ -50,8 +50,48 @@
       total: totals(Object.values(rows).flat()), availableCash: Math.max(0, account.cash - MAPSDemoTrading.reserved(account)),
       realized: includeStocks ? account.realized : 0, nominal: sum(rows.bonds, 'nominal'), couponYtd: sum(rows.bonds, 'couponYtd') };
   }
+  function settlementBalances(account = state, now = new Date()) {
+    const { isoDay, isTradingDay } = window.MAPSHub;
+    const today = isoDay(now);
+    function advance(date, days) {
+      const day = new Date(date + 'T12:00:00+07:00');
+      while (days > 0) {
+        day.setUTCDate(day.getUTCDate() + 1);
+        if (isTradingDay(day)) days--;
+      }
+      return isoDay(day);
+    }
+    const dates = [today, advance(today, 1), advance(today, 2)];
+    const upcoming = new Map();
+    let balance = account.cash;
+    for (const trade of account.executions || []) {
+      const executed = new Date(trade.time);
+      if (!Number.isFinite(+executed) || executed > now || trade.market === 'Tunai') continue;
+      const due = advance(isoDay(executed), 2);
+      if (due <= today) continue;
+      const gross = trade.price * trade.lot * 100;
+      const fee = trade.fee ?? gross * MAPSDemoTrading.fee(trade.side);
+      const net = (trade.side === 'Buy' ? -gross : gross) - fee;
+      // Demo fills already update cash. Back out the amounts that have yet to settle.
+      balance -= net;
+      upcoming.set(due, (upcoming.get(due) || 0) + net);
+    }
+    return dates.map((date, i) => {
+      balance += upcoming.get(date) || 0;
+      return { label: `T+${i}`, date, balance, hasSettlement: upcoming.has(date) };
+    });
+  }
+  function settlementSummary() {
+    const entries = settlementBalances();
+    const dates = new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta'
+    });
+    return `<section class="ma-settlement" aria-label="${uiText('Projected settlement cash')}">
+      <dl>${entries.map(({label, date, balance, hasSettlement}) => `<div><dt>${label} <time datetime="${date}">(${dates.format(new Date(date + 'T12:00:00+07:00'))})</time></dt><dd>${displayValue(label === 'T+2' && !hasSettlement ? '-' : summaryMoney(balance))}</dd></div>`).join('')}</dl>
+    </section>`;
+  }
   const pnlMoney = value => `${value >= 0 ? '+' : '−'}${money(Math.abs(value))}`;
-  const summaryMoney = value => `<span class="pnl-unit">Rp</span>${fmt(value)}`;
+  const summaryMoney = value => `<span class="pnl-unit">Rp</span><span class="ma-value-amount">${fmt(value)}</span>`;
   function card(label, value, note = '', tone = '', key = '', action = '') {
     return `<div class="summary-item" ${key ? `data-ma-kpi="${key}"` : ''}><label>${uiText(label)}</label>${action ? '<div class="ma-value-with-action">' : ''}<strong class="${valuesHidden ? '' : tone}">${displayValue(value)}</strong>${action ? action + '</div>' : ''}${note ? `<small>${note}</small>` : ''}</div>`;
   }
@@ -123,7 +163,7 @@
     const toolbar = `<div class="ma-holdings-toolbar"><div class="hub-chips ma-asset-tabs" role="tablist" aria-label="Portfolio asset classes">${tabs.map(t => `<button role="tab" aria-selected="${t === assetTab}" id="ma-tab-${tabs.indexOf(t)}" tabindex="${t === assetTab ? '0' : '-1'}" data-ma-tab="${t}" class="${t === assetTab ? 'active' : ''}">${uiText(t)}${t === tabs[0] ? ' +' : ''}</button>`).join('')}</div>${kind ? assetMetrics(data, kind) : ''}</div>`;
     const kinds = kind ? [kind] : Object.keys(assetNames).filter(k => data.rows[k].length);
     const holdings = kinds.map((k, i) => holdingsSection(data, k, i === 0 ? toolbar : '')).join('');
-    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="ma-portfolio-toolbar"><div class="ma-portfolio-nav"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${uiText(portfolioTabLabels[t] || t)}</button>`).join('')}</div><label class="ma-scenario" for="ma-scenario">${uiText('Portfolio Scenario')}<select id="ma-scenario">${scenarios.map(s => `<option value="${esc(s)}" ${s === scenario ? 'selected' : ''}>${uiText(s)}</option>`).join('')}</select></label></div>${consolidated(data, history ? '' : visibilityButton)}</div>${history || `<div class="ma-asset-view"><div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel ma-holdings"><div class="panel-header"><h2>Holdings</h2></div>${toolbar}<div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, ETFs, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${window.MAPSPerformance?.recentExecutions(10, valuesHidden) || activity(10)}</aside></div></div>`}</div>`;
+    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="ma-portfolio-toolbar"><div class="ma-portfolio-nav"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${uiText(portfolioTabLabels[t] || t)}</button>`).join('')}</div><label class="ma-scenario" for="ma-scenario">${uiText('Portfolio Scenario')}<select id="ma-scenario">${scenarios.map(s => `<option value="${esc(s)}" ${s === scenario ? 'selected' : ''}>${uiText(s)}</option>`).join('')}</select></label></div>${consolidated(data, history ? '' : visibilityButton)}${history ? '' : settlementSummary()}</div>${history || `<div class="ma-asset-view"><div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel ma-holdings"><div class="panel-header"><h2>Holdings</h2></div>${toolbar}<div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, ETFs, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${window.MAPSPerformance?.recentExecutions(10, valuesHidden) || activity(10)}</aside></div></div>`}</div>`;
   }
   function detail(kind, id) {
     const r = snapshot().rows[kind]?.find(r => r.id === id); if (!r || kind === 'stocks') return;
@@ -177,5 +217,5 @@
     assetTab = tabs[e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
     render(); document.querySelector(`[data-ma-tab="${assetTab}"]`)?.focus();
   });
-  window.MAPSMultiAssetPortfolio = { render: renderPortfolio, snapshot, valuesHidden: () => valuesHidden };
+  window.MAPSMultiAssetPortfolio = { render: renderPortfolio, snapshot, settlementBalances, valuesHidden: () => valuesHidden };
 })();

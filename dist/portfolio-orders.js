@@ -40,7 +40,7 @@
       <div class="ticket-total">
        <div class="between"><span class="muted">${draft.type==='Market'?'Estimated order value':'Order value'}</span><span id="portfolio-value"></span></div>
        <div class="between"><span class="muted">${feeLabel(draft.side)}</span><span id="portfolio-fee"></span></div>
-       ${draft.side==='Sell'?`<div class="between"><span class="muted">Estimated profit / loss</span><strong id="portfolio-profit"></strong></div>`:''}
+       ${draft.side==='Sell'?`<div class="between"><span class="muted">Estimated profit / loss</span><span id="portfolio-profit"></span></div>`:''}
        <div class="between grand"><span>${draft.side==='Buy'?'Estimated total':'Estimated proceeds'}</span><strong id="portfolio-total"></strong></div>
       </div>
       <p id="portfolio-error" class="ticket-error" role="alert"></p>
