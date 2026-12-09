@@ -20,6 +20,13 @@ for(const category of ['Market','Company','Economy','Industry','Regulation'])ass
 assert.equal(select({query:'  IHSG  '}).rows[0].id,'maps-demo-news-001');assert.equal(select({query:'CUSTOMER VERIFICATION'}).rows[0].id,'maps-demo-news-002');
 assert.equal(select({query:'credit monitoring'}).total,0,'Search uses title/summary, not article body');
 assert(select({query:'BBCA'}).total>1);assert(select({query:'bbca'}).rows.every(article=>article.relatedStocks.includes('BBCA')),'Search includes related-stock tags');assert.deepEqual([...articles[0].relatedStocks],['BBCA','BBRI','BMRI']);assert(articles.some(article=>article.relatedStocks.length===0),'Market-wide stories do not invent issuer tags');
+for(const code of ['BBCA','TLKM','BRPT']){
+ const related=articles.filter(article=>article.relatedStocks.includes(code));
+ assert.equal(select({code}).total,related.length);
+ assert(select({code}).rows.every(article=>article.relatedStocks.includes(code)));
+ assert(select({code,category:'Company'}).rows.every(article=>article.category==='Company'&&article.relatedStocks.includes(code)));
+}
+assert.equal(select({code:'BRPT',query:'BBCA'}).total,0,'Search cannot escape the issuer filter');
 const saved=['maps-demo-news-001','maps-demo-news-002','maps-demo-news-006'];
 assert.equal(select({savedOnly:true},saved).total,3);assert.equal(select({savedOnly:true,category:'Market',query:'bond'},saved).rows[0].id,'maps-demo-news-006');
 assert.equal(select({savedOnly:true,category:'Economy'},saved).total,0);assert.equal(select({query:'no matching article',page:3}).page,1);

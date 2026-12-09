@@ -47,7 +47,7 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   const tabsIn=panel=>panel.locator('.sd-favorite-chart > .sd-tabbar');
   const detailPanel=panel=>panel.locator('.sd-favorite-chart > [role="tabpanel"]');
   const selected=panel=>tabsIn(panel).locator('[aria-selected="true"]').getAttribute('data-value');
-  const tabs=['Chart','Key Stats','Trade Book','Broker Summary','Technical','Financial','Comparison','Corporate Action','Analyst Recommendations','Insider','News','Historical Price','Profile','Seasonality'];
+  const tabs=['Chart','Key Stats','Trade Book','Broker Summary','Technical','Financial','Comparison','Corporate Action','Analyst','Insider','News','Historical Price','Profile','Seasonality'];
   const mainTabs=main.getByRole('tablist',{name:'Details',exact:true});
   const mainBody=main.locator('.sd-detail-content');
   const pillGroups={

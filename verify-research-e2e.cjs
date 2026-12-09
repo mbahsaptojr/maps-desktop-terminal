@@ -562,7 +562,7 @@ async function verify() {
   await text('#rp-reader-content h2',/Ringkasan eksekutif/);
   await click('.rp-reader .rp-ticker[href="#watchlist/BBCA"]');
   await visible('[data-sd-page][data-detail-code=BBCA]');
-  await stockTab('Analyst Recommendations');
+  await stockTab('Analyst');
   await visible('.rp-stock .rp-rating');
   await text('.rp-stock .rp-rating-values',/Rp9\.900/);
   assert.equal(await page.locator('.rp-stock [data-rp-save], .rp-stock [data-rp-report]').count(),0);

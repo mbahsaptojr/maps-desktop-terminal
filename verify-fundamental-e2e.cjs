@@ -104,7 +104,7 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     await details.getByRole('tab',{name:'Key Stats',exact:true}).click();
     await page.locator('[data-keystats-code="BBCA"]').waitFor();
     await details.getByRole('tab',{name:'Comparison',exact:true}).click();
-    await page.locator('.sd-detail-panel .sc-table').waitFor();
+    await page.locator('.sd-detail-panel .comparison-table').waitFor();
 
     await details.getByRole('tab',{name:'Technical',exact:true}).click();
     const technicalQuote=page.locator('.sd-detail-content .technical-price');

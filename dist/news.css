@@ -72,7 +72,7 @@
   color: var(--accent-text);
   background: var(--selection);
 }
-#news-results {
+.news-results {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -80,7 +80,7 @@
   scrollbar-width: thin;
   overflow-anchor: none;
 }
-#news-results:focus-visible { outline: 2px solid var(--accent-interaction); outline-offset: -2px; }
+.news-results:focus-visible { outline: 2px solid var(--accent-interaction); outline-offset: -2px; }
 .news-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -237,4 +237,15 @@ body[data-theme=dark] .news-category[data-category=Regulation] { color: #dfc784;
 @media (max-height: 700px) {
   .rail-nav { min-height: 0; overflow-y: auto; }
   .rail-bottom { flex-shrink: 0; }
+}
+
+/* Reuse the News feed inside issuer panels, responding to the panel width. */
+.sd-detail-content:has(>.stock-news-view) {display:flex;flex-direction:column;overflow:hidden;padding:0}
+.stock-news-view {flex:1;min-width:0;container-type:inline-size;container-name:stock-news}
+.stock-news-view .news-page {padding:0;min-width:0}
+@container stock-news (max-width: 760px) {
+ .news-page {grid-template-columns:minmax(0,1fr)}
+ .news-sidebar,.news-reader {grid-area:1 / 1;border:1px solid var(--border);border-radius:var(--radius)}
+ .news-page[data-reading=false] .news-reader,.news-page[data-reading=true] .news-sidebar {visibility:hidden}
+ .news-reader-tools .news-back {display:inline-flex}
 }

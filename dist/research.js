@@ -481,17 +481,20 @@
  }
 
  function stockResearch(ticker) {
-  const item = recommendations.get(ticker);
-  if (!item) return '';
-  const coverage=tr('Research Portal coverage','Cakupan Portal Riset');
   const issuer=MAPSHub.stockBy(ticker)||{code:ticker};
+  const seed=[...ticker].reduce((sum,letter)=>(sum*31+letter.charCodeAt(0))%10000,0);
+  const reference=500+(seed%200)*50;
+  const rating=['Buy','Hold','Sell'][seed%3];
+  const target=Math.round(reference*({Buy:1.18,Hold:1.03,Sell:.89}[rating])/5)*5;
+  const item = recommendations.get(ticker)||{rating,price:reference,target,upside:(target/reference-1)*100};
+  const coverage='Analyst';
   return `<section class="rp-stock" aria-label="${coverage}">
-   ${sectionHead(coverage)}
+   ${sectionHead(coverage)}<p class="muted">${tr('Simulated data','Data simulasi')}</p>
    <article class="panel rp-issuer-rec" data-rp-recommendation="${ticker}">
     <header class="rp-issuer-rec-head">
      <div class="rp-issuer-identity">${MAPSHub.logo(issuer)}<div>
       <strong class="rp-issuer-ticker">${esc(ticker)}</strong>
-      <h3>${esc(D.companies[ticker][0])}</h3>
+      <h3>${esc(D.companies[ticker]?.[0]||issuer.name||ticker)}</h3>
      </div></div>
      ${ratingBadge(item.rating)}
     </header>

@@ -71,7 +71,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const details=page.getByRole('tablist',{name:'Details',exact:true});
  const detailBody=page.locator('.sd-detail-panel .sd-detail-content');
  assert.equal(await page.locator('.topbar-stock [data-fund-analyst]').count(),0);
- for(const label of ['Trade Book','Broker Summary','Technical','Corporate Action','Analyst Recommendations','News','Profile','Historical Price','Financial']){
+ for(const label of ['Trade Book','Broker Summary','Technical','Corporate Action','Analyst','News','Profile','Historical Price','Financial']){
   await details.getByRole('tab',{name:label,exact:true}).click();
   assert((await detailBody.innerText()).trim().length>0,label);
  }

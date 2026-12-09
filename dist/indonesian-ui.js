@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const labels = new Map(`
+No related news=Belum ada berita terkait
+No articles are tagged with this stock yet.=Belum ada berita yang terkait dengan saham ini.
 Action=Tindakan
 Actions=Tindakan
 Action Type=Jenis transaksi

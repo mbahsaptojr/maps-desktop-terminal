@@ -6,7 +6,7 @@
    ['yield', 'Earnings Yield (TTM)', '%'], ['ps', 'Current Price to Sales (TTM)'],
    ['pb', 'Current Price to Book Value'], ['evEbit', 'EV to EBIT (TTM)'],
    ['evEbitda', 'EV to EBITDA (TTM)'], ['cap', 'Market Cap', 'B'],
-   ['ev', 'Enterprise Value', 'B'], ['shares', 'Current Share Outstanding', 'B']
+   ['ev', 'Enterprise Value', 'B'], ['shares', 'Current Shares Outstanding', 'B']
   ]],
   ['Profitability', [
    ['gross', 'Gross Profit Margin (Quarter)', '%'], ['operating', 'Operating Profit Margin (Quarter)', '%'],
@@ -16,7 +16,7 @@
    ['roa', 'Return on Assets (TTM)', '%'], ['roe', 'Return on Equity (TTM)', '%'],
    ['roce', 'Return on Capital Employed (TTM)', '%'], ['roic', 'Return on Invested Capital (TTM)', '%'],
    ['dso', 'Days Sales Outstanding (Quarter)', 'days'], ['assetTurnover', 'Asset Turnover (TTM)'],
-   ['dio', 'Days Inventory (Quarter)', 'days'], ['dpo', 'Days Payables Outstanding (Quarter)', 'days'],
+   ['dio', 'Days Inventory Outstanding (Quarter)', 'days'], ['dpo', 'Days Payable Outstanding (Quarter)', 'days'],
    ['cycle', 'Cash Conversion Cycle (Quarter)', 'days'], ['receivablesTurnover', 'Receivables Turnover (Quarter)']
   ]],
   ['Solvency', [['currentRatio', 'Current Ratio (Quarter)']]]
@@ -71,10 +71,10 @@
   const input = records[code] || {};
   const seed = [...code].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 0) % 100;
   const variation = seed / 100;
-  const reference = input.price || stockQuotes.get(code)?.prev || 1000;
-  const pick = (key, sample) => value(input[key]) || value(sample, true);
-  const financial = input.financial || /bank|financial services|perbankan|asuransi/i.test(String(stockQuotes.get(code)?.sector || ''));
-  const current = value(price || input.price);
+  const reference = stockQuotes.get(code)?.livePivot || stockQuotes.get(code)?.prev || 1000;
+  const pick = (key, sample) => value(sample, true);
+  const financial = /bank|insurance|financial services|perbankan|asuransi/i.test([input.industry, input.sector, stockQuotes.get(code)?.sector].join(' '));
+  const current = value(price > 0 ? price : reference, true);
   const shares = pick('shares', (1.2 + variation * 22) * 1e9);
   const cap = calculate((p, units) => p * units, current, shares);
   const referenceCap = reference * shares.number;
@@ -100,8 +100,8 @@
    roce: pick('roce', .038 + .15 * variation), roic: pick('roic', .046 + .17 * variation),
    assetTurnover: pick('assetTurnover', .16 + .93 * variation),
    dso: financial ? null : dso, dio: financial ? null : dio, dpo: financial ? null : dpo,
-   cycle: financial ? null : value(input.cycle) || calculate((ds, di, dp) => ds + di - dp, dso, dio, dpo),
-   receivablesTurnover: financial ? null : value(input.receivablesTurnover) || calculate(d => quotient(90, d), dso),
+   cycle: financial ? null : calculate((ds, di, dp) => ds + di - dp, dso, dio, dpo),
+   receivablesTurnover: financial ? null : calculate(d => quotient(90, d), dso),
    currentRatio: financial ? null : pick('currentRatio', .9 + 1.6 * variation)
   };
  }
@@ -147,7 +147,7 @@
   if (unit === '%') text = ratio.format(cell.number * 100) + '%';
   if (unit === 'B') text = (Math.abs(cell.number) >= 1e12 ? whole : ratio).format(cell.number / 1e9) + ' B';
   if (unit === 'days') text = whole.format(cell.number);
-  return text + (cell.sample ? '<sup class="sc-sample" title="Simulasi" aria-label="Simulasi">*</sup>' : '');
+  return text;
  }
 
  function addButton() {
@@ -165,11 +165,11 @@
   const data = columns(code, settings.peers);
   const slots = Array.from({ length: totalSlots }, (_, i) => i ? settings.peers[i - 1] : code);
   const headers = slots.map((symbol, i) => {
-   if (!symbol) return '<th scope="col" class="sc-slot sc-slot-' + i + '">' + addButton() + '</th>';
+   if (!symbol) return '<th scope="col" class="comparison-slot comparison-slot-' + i + '">' + addButton() + '</th>';
    const stock = stockBy(symbol);
    const remove = i ? '<button type="button" class="sc-remove" data-sc-remove="' + esc(symbol) +
     '" aria-label="Remove ' + esc(symbol) + '" title="Remove ' + esc(symbol) + '">' + icon('x') + '</button>' : '';
-   return '<th scope="col" class="sc-slot sc-slot-' + i + '">' + remove + '<span class="sc-symbol">' +
+   return '<th scope="col" class="comparison-slot comparison-slot-' + i + '">' + remove + '<span class="sc-symbol">' +
     (stock ? MAPSHub.logo(stock) : '') + '<strong>' + esc(symbol) + '</strong></span></th>';
   }).join('');
   const body = groups.map(([group, rows], i) => {
@@ -179,8 +179,8 @@
    return section + (open ? rows.map(([metric, label, unit]) => {
     const cells = Array.from({ length: 7 }, (_, j) => {
      const slot = j - 2;
-     if (slot >= 0 && !slots[slot]) return '<td class="sc-slot sc-slot-' + slot + '"></td>';
-     return '<td' + (slot >= 0 ? ' class="sc-slot sc-slot-' + slot + '"' : '') +
+     if (slot >= 0 && !slots[slot]) return '<td class="comparison-slot comparison-slot-' + slot + '"></td>';
+     return '<td' + (slot >= 0 ? ' class="comparison-slot comparison-slot-' + slot + '"' : '') +
       ' data-sc-metric="' + metric + '" data-sc-column="' + j + '">' + format(data[j]?.[metric], unit) + '</td>';
     }).join('');
     return '<tr><th scope="row">' + label + '</th>' + cells + '</tr>';
@@ -190,11 +190,11 @@
   const groupHeader = (title, label) => '<th scope="col"' + (label ? ' title="' + esc(label) + '"' : '') +
    '>' + title + '</th>';
   return '<section class="sd-comparison" data-sc-view="' + esc(id) + '">' +
-   '<div class="sc-toolbar"><span class="sc-legend">* Simulasi</span><div class="sc-search-slot"></div>' +
+   '<div class="sc-toolbar"><span class="sc-legend">Data simulasi</span><div class="sc-search-slot"></div>' +
    (loadState === 'error' ? '<button type="button" class="btn small" data-sc-retry>Coba lagi</button>' : '') + '</div>' +
    '<div class="sc-stage"><button type="button" class="icon-btn sc-nav" data-sc-tab="-1" aria-label="Previous issuer tab">' +
    icon('chevron-left') + '</button><div class="sc-scroll" tabindex="0" role="region" aria-label="Stock comparison" data-keep-scroll="' +
-   esc(id + '-comparison') + '"><table class="sc-table" aria-label="Comparison ' + esc(code) +
+   esc(id + '-comparison') + '"><table class="comparison-table" aria-label="Comparison ' + esc(code) +
    '"><thead><tr><th scope="col">Symbol</th>' + groupHeader('Industry', selected?.industry) +
    groupHeader('Sector', selected?.sector) + headers + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
    '<button type="button" class="icon-btn sc-nav" data-sc-tab="1" aria-label="Next issuer tab">' + icon('chevron-right') +

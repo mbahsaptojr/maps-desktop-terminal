@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const marketTabs=['Orderbook','Running Trade'];
- const H=MAPSHub, tabs=['Chart','Key Stats','Trade Book','Broker Summary','Technical','Financial','Comparison','Corporate Action','Analyst Recommendations','Insider','News','Historical Price','Profile','Seasonality'];
+ const H=MAPSHub, tabs=['Chart','Key Stats','Trade Book','Broker Summary','Technical','Financial','Comparison','Corporate Action','Analyst','Insider','News','Historical Price','Profile','Seasonality'];
  const detailTabLabels={'Order Queue':'Stock Order Detail','Done Details':'Stock Trade History','Profile':'Company Profile','Corp Action':'Corporate Action','Financial':'Financial Statements','News':'Stock News','Insider':'Insider Activity'};
  const sections={
   'Trade Book':['Trade Book','Order Queue','Done Details'],
@@ -44,7 +44,6 @@
  }
  function company(view){return MAPSStockProfile.panel(by(view.code),view.profile,refreshProfiles)}
  const chips=(label,values,selected,attr)=>`<div class="sd-filter-chips mk-category-chips" role="group" aria-label="${label}" data-keep-scroll="sd-chips-${attr}">${values.map(v=>`<button class="chip ${String(v)===String(selected)?'active':''}" aria-pressed="${String(v)===String(selected)}" ${attr}="${v}">${typeof v==='number'?v+' Years':v}</button>`).join('')}</div>`;
- function news(view){const rows=(window.MAPS_NEWS_ARTICLES||[]).filter(a=>a.relatedStocks?.includes(view.code));return (rows.length?rows.map(a=>`<article class="sd-event"><small>${MAPSNews.dateLabel(a.date)} · ${esc(a.category)}</small><h3><button class="sd-news-title" data-sd-article="${a.id}">${esc(a.title)}</button></h3><p>${esc(a.summary)}</p></article>`).join(''):H.empty('No related news','No demo article is tagged with '+view.code,'newspaper'))}
  function historicalPrice(view){
   const frame=view.history||'Daily',frames=['Hourly','Daily','Weekly','Monthly'];
   let rows;
@@ -67,7 +66,7 @@
   const options=section?tabbar(view.tab+' views',section,active,key):'';
   let body='';
   switch(active||view.tab){
-   case 'Analyst Recommendations':body=window.MAPSResearch?.stockResearch(view.code)||MAPSFundamentals.analystPanel(view.code);break;
+   case 'Analyst':body=window.MAPSResearch?.stockResearch(view.code)||MAPSFundamentals.analystPanel(view.code);break;
    case 'Chart':
     if(MAPSInstruments.get(view.code)?.underlying)return MAPSInstruments.derivativeChart(view.code);
     return `<div class="wm-tv-slot sd-chart" data-tv-chart="${key||'stock-detail'}" data-code="${view.code}"></div>`;
@@ -76,7 +75,7 @@
    case 'Insider':body=MAPSStockInsider.panel(by(view.code),key);break;
    case 'Order Queue':body=queue(view);break;
    case 'Done Details':body=tapeTable(true,view);break;
-   case 'News':body=news(view);break;
+   case 'News':body=MAPSNews.stockPanel(view.code,key||'main');break;
    case 'Company Profile':body=company(view);break;
    case 'Shareholders':body=`<div data-sh-code="${esc(view.code)}">${MAPSShareholders.panel(view.code,{showSource:false})}</div>`;break;
    case 'Corporate Action':body=MAPSStockCorporateActions.panel(view.code,view.corporateType,key||'sd-main');break;
@@ -96,6 +95,7 @@
  }
  function openSection(code,tab){
   const locations={
+   'Analyst Recommendations':['Analyst'],
    'Fundamental':['Financial','income'],'Key Stats':['Key Stats'],'Laporan keuangan':['Financial','income'],
    'Compare Financial Statements':['Financial','income'],
    'Pemegang saham':['Profile','Shareholders'],'Profil':['Profile','Company Profile']
@@ -436,7 +436,6 @@
   }
   if(d.sdAlert!==undefined){modal('Price alert · '+ui.code,`<p class="tiny muted">Local reminder only · no live monitoring.</p><div class="form-field"><label for="sd-alert-price">Target price · IDR</label><input id="sd-alert-price" type="number" min="1" value="${by(ui.code).price}"></div>`,`<button class="btn primary" data-sd-alert-save>Save alert</button>`);return}
   if(d.sdAlertSave!==undefined){const price=Number(document.querySelector('#sd-alert-price').value);if(!(price>0)){toast('Enter a positive price');return}state.alerts.push({code:ui.code,price});closeModal();toast('Local price alert saved');return}
-  if(d.sdArticle){const a=MAPS_NEWS_ARTICLES.find(a=>a.id===d.sdArticle);if(a)modal(a.title,`<span class="tag demo">FICTIONAL ARTICLE</span>${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}`,btn('Close','close',''));return} 
  });
  document.addEventListener('input',e=>{
   if(!e.target.matches('[data-sd-sector-query]'))return;
