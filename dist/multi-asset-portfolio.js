@@ -19,7 +19,10 @@
     { id: 'MOUA', name: 'Manulife Obligasi Unggulan · A', category: 'Fixed Income', manager: 'Manulife Aset Manajemen Indonesia', units: 15000, avg: 2800, nav: 2916.40 },
     { id: 'BDS', name: 'Batavia Dana Saham', category: 'Equity', manager: 'Batavia Prosperindo Aset Manajemen', units: 12000, avg: 2100, nav: 2018.75 }
   ];
-  let scenario = scenarios[0], assetTab = tabs[0];
+  const visibilityKey = 'maps-portfolio-values-hidden';
+  let scenario = scenarios[0], assetTab = tabs[0], valuesHidden = false;
+  try { valuesHidden = sessionStorage.getItem(visibilityKey) === 'true'; } catch { /* Use the in-memory setting. */ }
+  const displayValue = value => valuesHidden ? '•••' : value;
   try { const stored = sessionStorage.getItem(scenarioKey); if (scenarios.includes(stored)) scenario = stored; } catch { /* Session-only fallback when storage is unavailable. */ }
   const controls = Object.fromEntries(Object.keys(assetNames).map(k => [k, { query: '', sort: '', direction: 1, page: 1, size: k === 'stocks' ? 10 : 5 }]));
   const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
@@ -48,11 +51,12 @@
       realized: includeStocks ? account.realized : 0, nominal: sum(rows.bonds, 'nominal'), couponYtd: sum(rows.bonds, 'couponYtd') };
   }
   const pnlMoney = value => `${value >= 0 ? '+' : '−'}${money(Math.abs(value))}`;
-  function card(label, value, note = '', tone = '', key = '') {
-    return `<div class="summary-item" ${key ? `data-ma-kpi="${key}"` : ''}><label>${uiText(label)}</label><strong class="${tone}">${value}</strong>${note ? `<small>${note}</small>` : ''}</div>`;
+  const summaryMoney = value => `<span class="pnl-unit">Rp</span>${fmt(value)}`;
+  function card(label, value, note = '', tone = '', key = '', action = '') {
+    return `<div class="summary-item" ${key ? `data-ma-kpi="${key}"` : ''}><label>${uiText(label)}</label>${action ? '<div class="ma-value-with-action">' : ''}<strong class="${valuesHidden ? '' : tone}">${displayValue(value)}</strong>${action ? action + '</div>' : ''}${note ? `<small>${note}</small>` : ''}</div>`;
   }
-  function consolidated(data) {
-    return `<div class="summary-band ma-consolidated" aria-label="Consolidated portfolio metrics">${card('Portfolio Value', money(data.total.marketValue), '', '', 'value')}${card('Total Investment', money(data.total.investedCost), '', '', 'cost')}${card('Unrealized P&L', unrealizedPnl(data.total.pnl,data.total.returnPct), '', cls(data.total.pnl), 'pnl')}${card('Available Cash', money(data.availableCash), '', '', 'cash')}</div>`;
+  function consolidated(data, visibilityButton) {
+    return `<div class="summary-band ma-consolidated" aria-label="Consolidated portfolio metrics">${card('Portfolio Value', summaryMoney(data.total.marketValue), '', '', 'value', visibilityButton)}${card('Total Investment', summaryMoney(data.total.investedCost), '', '', 'cost')}${card('Unrealized P&L', unrealizedPnl(data.total.pnl, data.total.returnPct), '', cls(data.total.pnl), 'pnl')}${card('Available Cash', summaryMoney(data.availableCash), '', '', 'cash')}</div>`;
   }
   function assetMetrics(data, kind) {
     const t = data.assets[kind];
@@ -72,7 +76,7 @@
       const circle = `<circle cx="80" cy="80" r="58" fill="none" stroke="${colors[i % colors.length]}" stroke-width="18" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)"><title>${esc(e.label)}: ${fmt(e.value / total * 100, 1)}%</title></circle>`;
       offset += length; return circle;
     }).join('');
-    return `<section class="panel ma-allocation"><div class="panel-header"><h2>${uiText('Portfolio allocation')}</h2>${icon('chart-pie')}</div><div class="allocation"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(assetTab)} allocation by market value"><circle cx="80" cy="80" r="58" fill="none" stroke="var(--border)" stroke-width="18"/>${segments}<text x="80" y="79" text-anchor="middle" fill="var(--text)" font-size="22">${total ? '100%' : '—'}</text><text x="80" y="98" text-anchor="middle" fill="var(--secondary)" font-size="10">${total ? 'invested assets' : 'no holdings'}</text></svg></div><div class="allocation-list">${positive.map((e, i) => `<div class="ma-allocation-row" data-ma-allocation-value="${e.value}"><span><span class="swatch" style="background:${colors[i % colors.length]}"></span>${esc(e.label)}</span><strong>${fmt(e.value / total * 100, 1)}%</strong><small>${money(e.value)}</small></div>`).join('') || '<p class="muted">No holdings to allocate in this view.</p>'}</div></section>`;
+    return `<section class="panel ma-allocation"><div class="panel-header"><h2>${uiText('Portfolio allocation')}</h2>${icon('chart-pie')}</div><div class="allocation"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(assetTab)} allocation by market value"><circle cx="80" cy="80" r="58" fill="none" stroke="var(--border)" stroke-width="18"/>${valuesHidden ? '' : segments}<text x="80" y="79" text-anchor="middle" fill="var(--text)" font-size="22">${displayValue(total ? '100%' : '—')}</text><text x="80" y="98" text-anchor="middle" fill="var(--secondary)" font-size="10">${total ? 'invested assets' : 'no holdings'}</text></svg></div><div class="allocation-list">${positive.map((e, i) => `<div class="ma-allocation-row" ${valuesHidden ? '' : `data-ma-allocation-value="${e.value}"`}><span><span class="swatch" style="background:${colors[i % colors.length]}"></span>${esc(e.label)}</span><strong>${displayValue(fmt(e.value / total * 100, 1) + '%')}</strong><small>${displayValue(money(e.value))}</small></div>`).join('') || '<p class="muted">No holdings to allocate in this view.</p>'}</div></section>`;
   }
   const columns = {
     stocks: [['Stock', 'id'], ['Last', 'price'], ['Avg. price', 'avg'], ['Balance lot', 'lot'], ['Market value', 'marketValue'], ['Invested', 'investedCost'], ['Unrealized P&L', 'pnl'], ['', '']],
@@ -85,9 +89,14 @@
     return `<th scope="col" ${label?'':'aria-label="Actions"'} ${active ? `aria-sort="${c.direction === 1 ? 'ascending' : 'descending'}"` : ''}>${key ? `<button id="ma-${kind}-sort-${key}" data-ma-sort="${kind}:${key}">${label}<span aria-hidden="true">${active ? c.direction === 1 ? '↑' : '↓' : '↕'}</span></button>` : label}</th>`;
   }
   function nonStockTable(kind, rows) {
-    const cells = r => kind === 'bonds'
-      ? `<td>${money(r.nominal)}</td><td>${fmt(r.purchase, 2)}%</td><td>${fmt(r.price, 2)}%</td><td>${fmt(r.coupon, 3)}%</td><td>${r.maturity}</td><td>${money(r.marketValue)}</td><td class="holding-pnl ${cls(r.pnl)}">${unrealizedPnl(r.pnl,r.returnPct)}</td>`
-      : `<td>${esc(r.category)}</td><td>${fmt(r.units, 2)}</td><td>${money(r.avg)}</td><td>Rp${fmt(r.nav, 2)}</td><td>${money(r.marketValue)}</td><td class="holding-pnl ${cls(r.pnl)}">${unrealizedPnl(r.pnl,r.returnPct)}</td>`;
+    const cells = r => {
+      const values = kind === 'bonds'
+        ? [money(r.nominal), fmt(r.purchase, 2) + '%', fmt(r.price, 2) + '%', fmt(r.coupon, 3) + '%', r.maturity, money(r.marketValue)]
+        : [esc(r.category), fmt(r.units, 2), money(r.avg), 'Rp' + fmt(r.nav, 2), money(r.marketValue)];
+      const visibleColumn = kind === 'bonds' ? 4 : 0;
+      const details = values.map((value, index) => `<td>${index === visibleColumn ? value : displayValue(value)}</td>`).join('');
+      return `${details}<td class="holding-pnl ${valuesHidden ? '' : cls(r.pnl)}">${displayValue(unrealizedPnl(r.pnl,r.returnPct))}</td>`;
+    };
     return `<table class="data holdings-table"><thead><tr>${columns[kind].map(([label, key]) => header(kind, label, key)).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="clickable" data-ma-row="${kind}:${r.id}"><td>${kind === 'stocks' && window.MAPSHub ? `<div class="ma-holding-name">${MAPSHub.logo({ code: r.id })}<div>` : ''}<button class="ma-holding-link" data-ma-detail="${kind}:${r.id}">${esc(r.name)}</button><small class="ma-holding-id">${r.id}</small>${kind === 'stocks' && window.MAPSHub ? '</div></div>' : ''}</td>${cells(r)}</tr>`).join('')}</tbody></table>`;
   }
   function holdingsSection(data, kind, toolbar = '') {
@@ -101,25 +110,27 @@
     if (kind === 'stocks' || kind === 'etfs') {
       // Reuse the shared holdings cells with sortable headers.
       let column = 0;
-      table = positionsTable(false, visible.map(r => r.source)).replace(/<th(?: aria-label="Actions")?>(.*?)<\/th>/g, () => header(kind, ...columns[kind][column++]));
+      table = positionsTable(false, visible.map(r => r.source), false, valuesHidden).replace(/<th(?: aria-label="Actions")?>(.*?)<\/th>/g, () => header(kind, ...columns[kind][column++]));
     } else table = nonStockTable(kind, visible);
     const empty = !all.length ? `No ${title.toLowerCase()} holdings in this scenario` : `No ${title.toLowerCase()} match your search`;
-    return `<section class="panel ma-holdings" data-ma-section="${kind}" aria-label="${title} holdings"><div class="panel-header"><h2>${uiText(toolbar ? 'Holdings' : title)} <span class="ma-holding-count">${all.length}</span></h2><label class="ma-search">${icon('search')}<input id="ma-${kind}-search" type="search" data-ma-search="${kind}" aria-label="Search ${title}" placeholder="Search ${title.toLowerCase()}" value="${esc(c.query)}"></label></div>${toolbar}<div class="table-wrap">${visible.length ? table : `<div class="empty">${icon('briefcase-business')}<strong>${empty}</strong><p>${all.length ? 'Try another name, symbol or category.' : 'Choose another asset tab or Portfolio Scenario to explore demo holdings.'}</p></div>`}</div><div class="ma-table-footer"><span>${filtered.length ? `${start + 1}–${Math.min(start + c.size, filtered.length)}` : '0'} of ${filtered.length} holdings</span><div class="ma-pagination"><label>Rows <select data-ma-size="${kind}" aria-label="${title} rows per page">${[2, 5, 10].map(n => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="icon-btn small" id="ma-${kind}-previous" aria-label="Previous ${title} page" data-ma-page="${kind}:-1" ${c.page === 1 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Page ${c.page} of ${pages}</span><button class="icon-btn small" id="ma-${kind}-next" aria-label="Next ${title} page" data-ma-page="${kind}:1" ${c.page === pages ? 'disabled' : ''}>${icon('chevron-right')}</button></div></div><div class="ma-subtotal"><span>${title} subtotal <small>· all ${all.length} holdings</small></span><strong>${money(t.marketValue)}</strong><span class="${cls(t.pnl)}">${unrealizedPnl(t.pnl,t.returnPct)}</span></div>${kind === 'stocks' ? '' : ''}</section>`;
+    return `<section class="panel ma-holdings" data-ma-section="${kind}" aria-label="${title} holdings"><div class="panel-header"><h2>${uiText(toolbar ? 'Holdings' : title)} <span class="ma-holding-count">${all.length}</span></h2><label class="ma-search">${icon('search')}<input id="ma-${kind}-search" type="search" data-ma-search="${kind}" aria-label="Search ${title}" placeholder="Search ${title.toLowerCase()}" value="${esc(c.query)}"></label></div>${toolbar}<div class="table-wrap">${visible.length ? table : `<div class="empty">${icon('briefcase-business')}<strong>${empty}</strong><p>${all.length ? 'Try another name, symbol or category.' : 'Choose another asset tab or Portfolio Scenario to explore demo holdings.'}</p></div>`}</div><div class="ma-table-footer"><span>${filtered.length ? `${start + 1}–${Math.min(start + c.size, filtered.length)}` : '0'} of ${filtered.length} holdings</span><div class="ma-pagination"><label>Rows <select data-ma-size="${kind}" aria-label="${title} rows per page">${[2, 5, 10].map(n => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="icon-btn small" id="ma-${kind}-previous" aria-label="Previous ${title} page" data-ma-page="${kind}:-1" ${c.page === 1 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Page ${c.page} of ${pages}</span><button class="icon-btn small" id="ma-${kind}-next" aria-label="Next ${title} page" data-ma-page="${kind}:1" ${c.page === pages ? 'disabled' : ''}>${icon('chevron-right')}</button></div></div><div class="ma-subtotal"><span>${title} subtotal <small>· all ${all.length} holdings</small></span><strong>${displayValue(money(t.marketValue))}</strong><span class="${valuesHidden ? '' : cls(t.pnl)}">${displayValue(unrealizedPnl(t.pnl,t.returnPct))}</span></div>${kind === 'stocks' ? '' : ''}</section>`;
   }
   const portfolioTabLabels = {'History':'Transaction History', 'Performance':'Portfolio Return'};
   function renderPortfolio(history = '') {
     const data = snapshot(), kind = Object.keys(assetNames).find(k => assetNames[k] === assetTab);
-    const toolbar = `<div class="ma-holdings-toolbar"><div class="hub-chips ma-asset-tabs" role="tablist" aria-label="Portfolio asset classes">${tabs.map(t => `<button role="tab" aria-selected="${t === assetTab}" id="ma-tab-${tabs.indexOf(t)}" tabindex="${t === assetTab ? '0' : '-1'}" data-ma-tab="${t}" class="${t === assetTab ? 'active' : ''}">${uiText(t)}</button>`).join('')}</div>${kind ? assetMetrics(data, kind) : ''}</div>`;
+    const visibilityLabel = uiText(valuesHidden ? 'Show portfolio values' : 'Hide portfolio values');
+    const visibilityButton = `<button type="button" class="icon-btn" id="ma-values-toggle" aria-label="${visibilityLabel}" title="${visibilityLabel}">${icon(valuesHidden ? 'eye-off' : 'eye')}</button>`;
+    const toolbar = `<div class="ma-holdings-toolbar"><div class="hub-chips ma-asset-tabs" role="tablist" aria-label="Portfolio asset classes">${tabs.map(t => `<button role="tab" aria-selected="${t === assetTab}" id="ma-tab-${tabs.indexOf(t)}" tabindex="${t === assetTab ? '0' : '-1'}" data-ma-tab="${t}" class="${t === assetTab ? 'active' : ''}">${uiText(t)}${t === tabs[0] ? ' +' : ''}</button>`).join('')}</div>${kind ? assetMetrics(data, kind) : ''}</div>`;
     const kinds = kind ? [kind] : Object.keys(assetNames).filter(k => data.rows[k].length);
     const holdings = kinds.map((k, i) => holdingsSection(data, k, i === 0 ? toolbar : '')).join('');
-    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="ma-portfolio-toolbar"><div class="ma-portfolio-nav"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${uiText(portfolioTabLabels[t] || t)}</button>`).join('')}</div><label class="ma-scenario" for="ma-scenario">${uiText('Portfolio Scenario')}<select id="ma-scenario">${scenarios.map(s => `<option value="${esc(s)}" ${s === scenario ? 'selected' : ''}>${uiText(s)}</option>`).join('')}</select></label></div>${consolidated(data)}</div>${history || `<div class="ma-asset-view"><div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel ma-holdings"><div class="panel-header"><h2>Holdings</h2></div>${toolbar}<div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, ETFs, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${window.MAPSPerformance?.recentExecutions(10) || activity(10)}</aside></div></div>`}</div>`;
+    return `${window.MAPSWidgets?.guideTabs()||''}<div class="content-page ma-portfolio" data-keep-scroll="portfolio-${state.portfolioTab}"><div class="ma-portfolio-toolbar"><div class="ma-portfolio-nav"><div class="page-tabs tabs">${['My Portfolio', 'Orders & history', 'History', 'Performance'].map(t => `<button class="${state.portfolioTab === t ? 'active' : ''}" data-portfolio-tab="${t}">${uiText(portfolioTabLabels[t] || t)}</button>`).join('')}</div><label class="ma-scenario" for="ma-scenario">${uiText('Portfolio Scenario')}<select id="ma-scenario">${scenarios.map(s => `<option value="${esc(s)}" ${s === scenario ? 'selected' : ''}>${uiText(s)}</option>`).join('')}</select></label></div>${consolidated(data, history ? '' : visibilityButton)}</div>${history || `<div class="ma-asset-view"><div class="portfolio-layout ma-layout"><div class="ma-holdings-stack">${holdings || `<section class="panel ma-holdings"><div class="panel-header"><h2>Holdings</h2></div>${toolbar}<div class="empty ma-empty">${icon('briefcase-business')}<strong>Your portfolio is empty</strong><p>Select a different Portfolio Scenario to explore stocks, ETFs, bonds and mutual funds.</p></div></section>`}</div><aside class="portfolio-side">${allocation(data)}${window.MAPSPerformance?.recentExecutions(10, valuesHidden) || activity(10)}</aside></div></div>`}</div>`;
   }
   function detail(kind, id) {
     const r = snapshot().rows[kind]?.find(r => r.id === id); if (!r || kind === 'stocks') return;
     const product = kind === 'bonds'
-      ? detailLine('Issuer', esc(r.issuer)) + detailLine('Nominal value', money(r.nominal)) + detailLine('Purchase price (% of nominal)', fmt(r.purchase, 2) + '%') + detailLine('Market price (% of nominal)', fmt(r.price, 2) + '%') + detailLine('Coupon rate (annual)', fmt(r.coupon, 3) + '%') + detailLine('Maturity', r.maturity) + detailLine('Coupon income (YTD)', money(r.couponYtd))
-      : detailLine('Category', esc(r.category)) + detailLine('Investment manager', esc(r.manager)) + detailLine('Units held', fmt(r.units, 2)) + detailLine('Average NAV / unit', 'Rp' + fmt(r.avg, 2)) + detailLine('Latest NAV / unit', 'Rp' + fmt(r.nav, 2));
-    portfolioDrawer(`${assetNames[kind]} holding`, `<div class="ma-detail-intro"><span class="tag demo">DEMO DATA · READ ONLY</span><h3>${esc(r.name)}</h3><p class="muted">${r.id} · IDR</p></div><h3>Product information</h3><div class="modal-details">${product}</div><h3>Valuation</h3><div class="modal-details">${detailLine('Valuation date', valuationLabel)}${detailLine('Market value', money(r.marketValue))}${detailLine('Investment', money(r.investedCost))}${detailLine('Unrealized P&L', `<span class="${cls(r.pnl)}">${unrealizedPnl(r.pnl,r.returnPct)}</span>`)}</div><div class="notice">Illustrative product and valuation information. ${kind === 'bonds' ? 'Market value = nominal × market price / 100. Coupons are shown separately.' : 'Market value = units × latest NAV.'} No transactions are available for this holding.</div>`);
+      ? detailLine('Issuer', esc(r.issuer)) + detailLine('Nominal value', displayValue(money(r.nominal))) + detailLine('Purchase price (% of nominal)', displayValue(fmt(r.purchase, 2) + '%')) + detailLine('Market price (% of nominal)', displayValue(fmt(r.price, 2) + '%')) + detailLine('Coupon rate (annual)', displayValue(fmt(r.coupon, 3) + '%')) + detailLine('Maturity', r.maturity) + detailLine('Coupon income (YTD)', displayValue(money(r.couponYtd)))
+      : detailLine('Category', esc(r.category)) + detailLine('Investment manager', esc(r.manager)) + detailLine('Units held', displayValue(fmt(r.units, 2))) + detailLine('Average NAV / unit', displayValue('Rp' + fmt(r.avg, 2))) + detailLine('Latest NAV / unit', displayValue('Rp' + fmt(r.nav, 2)));
+    portfolioDrawer(`${assetNames[kind]} holding`, `<div class="ma-detail-intro"><span class="tag demo">DEMO DATA · READ ONLY</span><h3>${esc(r.name)}</h3><p class="muted">${r.id} · IDR</p></div><h3>Product information</h3><div class="modal-details">${product}</div><h3>Valuation</h3><div class="modal-details">${detailLine('Valuation date', valuationLabel)}${detailLine('Market value', displayValue(money(r.marketValue)))}${detailLine('Investment', displayValue(money(r.investedCost)))}${detailLine('Unrealized P&L', displayValue(`<span class="${cls(r.pnl)}">${unrealizedPnl(r.pnl,r.returnPct)}</span>`))}</div><div class="notice">Illustrative product and valuation information. ${kind === 'bonds' ? 'Market value = nominal × market price / 100. Coupons are shown separately.' : 'Market value = units × latest NAV.'} No transactions are available for this holding.</div>`);
   }
   function refreshTable(kind, focusId, cursor) {
     const section = document.querySelector(`[data-ma-section="${kind}"]`);
@@ -145,6 +156,12 @@
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
+    if (b?.id === 'ma-values-toggle') {
+      valuesHidden = !valuesHidden;
+      try { sessionStorage.setItem(visibilityKey, String(valuesHidden)); } catch { /* Keep the in-memory setting. */ }
+      render();
+      document.getElementById('ma-values-toggle')?.focus();
+    }
     if (b?.dataset.maTab) { assetTab = b.dataset.maTab; render(); document.querySelector(`[data-ma-tab="${assetTab}"]`)?.focus(); }
     if (b?.dataset.maSort) {
       const [kind, key] = b.dataset.maSort.split(':'), c = controls[kind];
@@ -160,5 +177,5 @@
     assetTab = tabs[e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
     render(); document.querySelector(`[data-ma-tab="${assetTab}"]`)?.focus();
   });
-  window.MAPSMultiAssetPortfolio = { render: renderPortfolio, snapshot };
+  window.MAPSMultiAssetPortfolio = { render: renderPortfolio, snapshot, valuesHidden: () => valuesHidden };
 })();

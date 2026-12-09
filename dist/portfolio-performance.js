@@ -149,10 +149,10 @@
     return `<div class="pf-wrap"><section class="panel pf-history"><div class="panel-header"><h2 class="panel-title">${uiText('Transaction History')}</h2></div><div class="pf-body">${tools}${body}</div></section></div>`;
   }
 
-  function recentExecutions(limit) {
+  function recentExecutions(limit, hideValues = false) {
     const rows = historyTrades().slice(0, limit);
     return `<section class="panel pf-recent"><div class="panel-header"><h2>${uiText('Recent executions')}</h2>${icon('history')}</div>${rows.map(x =>
-      `<div class="activity-row"><div class="grow">${tradeButton(x)}<small>${historyDate(x.date)} · ${fmt(x.qty)} lot at ${fmtTradePrice(x.price)}</small></div><strong>${tradeAmount(x)}</strong></div>`).join('') || H.empty('No transactions', '')}</section>`;
+      `<div class="activity-row"><div class="grow">${tradeButton(x)}<small>${historyDate(x.date)} · ${hideValues ? '•••' : `${fmt(x.qty)} lot at ${fmtTradePrice(x.price)}`}</small></div><strong>${hideValues ? '•••' : tradeAmount(x)}</strong></div>`).join('') || H.empty('No transactions', '')}</section>`;
   }
 
   function openTradeDetail(x) {

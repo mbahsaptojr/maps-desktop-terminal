@@ -16,6 +16,13 @@
 .ma-portfolio .ma-consolidated>.summary-item{padding-inline:clamp(16px,1.35vw,20px)}
 .ma-consolidated .summary-item strong{font-weight:400;line-height:1.2}
 .ma-consolidated [data-ma-kpi="value"] strong{font-weight:700}
+.ma-value-with-action{display:flex;align-items:center;gap:4px}
+.ma-value-with-action strong{min-width:0}
+.ma-value-with-action .icon-btn{flex:0 0 auto;width:26px;height:26px}
+.ma-value-with-action .icon-btn svg{width:15px;height:15px}
+.ma-portfolio .pnl-amount,.ma-drawer .pnl-amount{font-weight:700}
+.ma-portfolio :is(.pnl-unit,.pnl-percent),.ma-drawer :is(.pnl-unit,.pnl-percent){font-size:.85em;font-weight:400}
+.ma-portfolio .pnl-percent,.ma-drawer .pnl-percent{white-space:nowrap}
 
 .ma-portfolio .ma-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(250px,1fr);gap:12px;align-items:start}
 .ma-holdings-stack{display:grid;gap:18px;min-width:0}

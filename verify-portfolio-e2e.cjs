@@ -27,14 +27,44 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
  await page.goto(base);await page.locator('[data-page=trading]').click();await page.locator('.widget-canvas').waitFor();
  await page.locator('[data-page="portfolio"]').click();
  assert.equal(await page.locator('#ma-scenario').inputValue(),'All Assets');
- assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets','Stocks','ETF','Bonds','Mutual Funds']);
+ assert.deepEqual(await page.locator('[data-ma-tab]').allTextContents(),['All Assets +','Stocks','ETF','Bonds','Mutual Funds']);
  assert.equal(await page.locator('[data-ma-section]').count(),4);
  await section('etfs').locator('[data-holding-row="XCEG"]').waitFor();
+ const pnl = page.locator('[data-ma-kpi="pnl"]');
+ const pnlSizes = await pnl.locator('.pnl-amount, .pnl-unit, .pnl-percent').evaluateAll(parts =>
+  Object.fromEntries(parts.map(part => [part.className, parseFloat(getComputedStyle(part).fontSize)])));
+ assert(pnlSizes['pnl-amount'] > pnlSizes['pnl-unit'] && pnlSizes['pnl-amount'] > pnlSizes['pnl-percent']);
+ const openingPortfolio = await model();
+ assert(openingPortfolio.total.pnl > 0);
+ assert.equal(openingPortfolio.total.pnl, Object.values(openingPortfolio.rows).flat().reduce((total, row) => total + row.pnl, 0));
+ assert.equal(await pnl.locator('strong').getAttribute('class'), 'up');
+ const stockPnlCells = section('stocks').locator('.holding-pnl.up');
+ assert.equal(await stockPnlCells.count(), openingPortfolio.rows.stocks.length);
+ assert.equal((await stockPnlCells.allTextContents()).reduce((total, value) => total + numeric(value.split(' (')[0]), 0), openingPortfolio.assets.stocks.pnl);
+ const visiblePnl = await pnl.locator('strong').textContent();
+ assert.match(visiblePnl,/^\+?Rp[\d,]+ \(\+[\d.]+%\)$/);
+ for (const key of ['value','cost','pnl','cash']) {
+  const smallerCurrency = await page.locator(`[data-ma-kpi="${key}"] .pnl-unit`).evaluate(unit =>
+   parseFloat(getComputedStyle(unit).fontSize) < parseFloat(getComputedStyle(unit.parentElement).fontSize));
+  assert(smallerCurrency);
+ }
+ assert.equal(await page.locator('[data-ma-kpi="value"] strong + #ma-values-toggle').count(), 1);
+ await page.getByRole('button', {name:'Hide portfolio values'}).click();
+ assert.equal(await pnl.locator('strong').textContent(), '•••');
+ for (const kind of ['stocks','etfs','bonds','funds']) {
+  assert.equal(await section(kind).locator('.holding-pnl').first().textContent(), '•••');
+ }
+ await page.reload();
+ await page.locator('[data-page="portfolio"]').click();
+ assert.equal(await pnl.locator('strong').textContent(), '•••');
+ await page.getByRole('button', {name:'Show portfolio values'}).click();
+ assert.equal(await pnl.locator('strong').textContent(), visiblePnl);
+
  assert.deepEqual(await section('stocks').locator('thead th').allTextContents(),['Stock↕','Last↕','Avg. price↕','Balance lot↕','Market value↕','Invested↕','Unrealized P&L↕','']);
  assert.equal(await page.locator('.holdings-table [data-action="portfolio-buy"],.holdings-table [data-action="portfolio-sell"]').count(),0);
  for(const kind of ['stocks','bonds','funds']){
   const row=section(kind).locator('tbody tr').first(),cells=row.locator('td');
-  assert.match(await row.locator('.holding-pnl').textContent(),/Rp-?[\d,]+ \([+-][\d.]+%\)/);
+  assert.match(await row.locator('.holding-pnl').textContent(),/^[+-]?Rp[\d,]+ \([+-][\d.]+%\)$/);
   const before=await cells.first().evaluate(el=>getComputedStyle(el).backgroundColor);
   await row.hover();
   const backgrounds=await cells.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
@@ -66,7 +96,7 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
    await tab(name).click();assert.equal(await page.locator('.ma-asset-metrics .summary-item').count(),['etfs','funds'].includes(kind)?3:4);assert.equal(await section(kind).count(),1);await reconcile();
    const data=await model();assert.equal(await section(kind).locator('tbody tr').count(),data.rows[kind].length);
   }
-  await tab('All Assets').click();
+  await tab('All Assets +').click();
  }
  assert.equal(await page.evaluate(()=>JSON.stringify({holdings:state.holdings,orders:state.orders,cash:state.cash})),beforeAccount);
  await page.reload();await page.locator('[data-page="portfolio"]').click();assert.equal(await page.locator('#ma-scenario').inputValue(),'Empty Portfolio');
@@ -106,9 +136,9 @@ const base=process.env.MAPS_TEST_URL||'http://127.0.0.1:4173';
  await page.evaluate(()=>MAPSPortfolio.open('BMRI','Sell'));await page.locator('#portfolio-lot').fill('100000');await page.locator('[data-action="portfolio-review"]').click();assert.match(await page.locator('#portfolio-error').textContent(),/Insufficient/);await page.locator('[data-trade-close]').click();
  assert((await page.locator('.portfolio-side').textContent()).includes('Recent executions'));
  await page.locator('[data-portfolio-tab="Orders & history"]').click();assert.equal(await page.locator('[data-action="amend-direct"][data-id="MP-10479"]').count(),1);await page.locator('[data-order-tab="Executions"]').click();assert((await page.locator('.content-page table tbody tr').count())>0);assert.equal(await page.locator('.ma-consolidated .summary-item').count(),4);
- await page.locator('[data-order-tab="Orders"]').click();await page.locator('[data-portfolio-tab="My Portfolio"]').click();await tab('All Assets').click();
+ await page.locator('[data-order-tab="Orders"]').click();await page.locator('[data-portfolio-tab="My Portfolio"]').click();await tab('All Assets +').click();
  // Arrow keys expose all asset tabs, including tabs whose scenario has no holdings.
- await tab('All Assets').focus();await page.keyboard.press('ArrowRight');assert.equal(await tab('Stocks').getAttribute('aria-selected'),'true');await page.keyboard.press('End');assert.equal(await tab('Mutual Funds').getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
+ await tab('All Assets +').focus();await page.keyboard.press('ArrowRight');assert.equal(await tab('Stocks').getAttribute('aria-selected'),'true');await page.keyboard.press('End');assert.equal(await tab('Mutual Funds').getAttribute('aria-selected'),'true');await page.keyboard.press('Home');
  await snap('portfolio-multi-asset-dark');await page.locator('[data-action="theme"]').click();assert.equal(await page.locator('body').getAttribute('data-theme'),'light');await snap('portfolio-multi-asset-light');
  for(const width of [1200,760,390,320]){
   await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No page-level horizontal overflow');await reconcile();
