@@ -305,6 +305,7 @@ body[data-theme=dark] .sd-insider-sell {--insider-tone:#f27678}
 .sc-add {width:24px;height:24px;border:1px solid color-mix(in srgb,var(--slot) 70%,var(--border));border-radius:50%}
 .sc-remove {position:absolute;top:3px;right:3px;width:18px;height:18px;color:var(--secondary);border-radius:4px}
 .sc-add:hover,.sc-remove:hover {background:var(--control-hover)}
+.sc-symbol[tabindex="-1"]:focus {outline:none}
 .sc-add svg,.sc-remove svg {width:12px;height:12px}
 .comparison-table .sc-section th {padding:0;background:var(--subtle)}
 .sc-section button {position:sticky;left:0;display:flex;align-items:center;justify-content:space-between;width:100cqw;max-width:100%;min-height:31px;padding:5px 9px;border:0;background:none;color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer}

@@ -169,7 +169,7 @@
    const stock = stockBy(symbol);
    const remove = i ? '<button type="button" class="sc-remove" data-sc-remove="' + esc(symbol) +
     '" aria-label="Remove ' + esc(symbol) + '" title="Remove ' + esc(symbol) + '">' + icon('x') + '</button>' : '';
-   return '<th scope="col" class="comparison-slot comparison-slot-' + i + '">' + remove + '<span class="sc-symbol">' +
+   return '<th scope="col" class="comparison-slot comparison-slot-' + i + '">' + remove + '<span class="sc-symbol" tabindex="-1" data-sc-symbol="' + esc(symbol) + '">' +
     (stock ? MAPSHub.logo(stock) : '') + '<strong>' + esc(symbol) + '</strong></span></th>';
   }).join('');
   const body = groups.map(([group, rows], i) => {
@@ -239,7 +239,7 @@
      if (settings.peers.length >= totalSlots - 1) return;
      settings.peers.push(symbol);
      remember();
-     redraw('[data-sc-remove="' + CSS.escape(symbol) + '"]');
+     redraw('[data-sc-symbol="' + CSS.escape(symbol) + '"]');
     }
    });
   } else if (scRemove) {

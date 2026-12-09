@@ -629,10 +629,10 @@ body.ft-dock-open #ft-dock{box-shadow:-8px 0 24px rgba(0,0,0,.12)}
 :is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta+.ticket-meta{padding-inline-start:12px;border-inline-start:1px solid var(--border)}
 :is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta:first-child>:last-child{font-weight:500}
 :is(.trade-activity .order-list-balances,.po-order-dock .po-form-content)>.ticket-balances .ticket-meta:last-child>:last-child{color:var(--secondary)}
-.trade-activity-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-inline:8px}
-.trade-activity-scroll .data{min-width:540px}
+.trade-activity-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain none;padding-inline:8px;isolation:isolate}
+.trade-activity-scroll .data{min-width:540px;border-collapse:separate;border-spacing:0}
 .trade-activity-scroll .data :is(th,td){padding:3px 6px;white-space:nowrap}
-.trade-activity-scroll .data th{padding-block:4px}
+.trade-activity-scroll .data thead th{position:sticky;top:0;z-index:2;background:var(--surface);padding-block:4px}
 .trade-activity-scroll .data tbody td{height:36px}
 #ft-dock .trade-activity-scroll .data:not(.order-list-table) .status{font-size:9px!important;padding-inline:5px}
 .trade-activity-scroll .data :is(th,td):first-child{text-align:left}

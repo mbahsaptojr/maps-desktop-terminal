@@ -1000,3 +1000,21 @@ body[data-theme="light"] .status.Withdrawn{--order-status-color:#7737ba}
  .discovery-page .candle-slot small{overflow-wrap:anywhere}
  .discovery-page .visual-selection{gap:10px;padding:12px}
 }
+
+/* Keep panel headers steady at the vertical scroll limits. */
+#workspace,
+:is(#workspace, #ft-dock, #overlay) :is(.wm-widget-body, .watch-rows, .book-rows, .ft-ladder-scroll, .trade-activity-scroll, :has(> table > thead)) {
+  overscroll-behavior-y: none;
+}
+:where(.wm-widget, .panel, #ft-dock, #overlay) table > thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--surface);
+}
+:where(.panel) > .panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--surface);
+}
