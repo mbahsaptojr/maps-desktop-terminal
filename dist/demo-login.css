@@ -52,7 +52,7 @@ body.demo-login-open>:not(#app):not(svg):not(#toast){display:none!important}
 .login-id-field>label{display:block;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--login-text)}
 .login-input-wrap{display:flex;align-items:center;gap:12px;min-height:52px;border:1px solid var(--login-border);border-radius:var(--button-radius);padding:0 16px;background:var(--login-card);transition:border-color 160ms}
 
-.login-input-wrap:focus-within{border-color:var(--orange)}
+.login-input-wrap:focus-within:not(:has(input[placeholder]:focus)){border-color:var(--orange)}
 .login-input-wrap:has([aria-invalid=true]){border-color:var(--error)}
 .login-input-wrap>svg{width:18px;height:18px;flex:none;color:var(--login-muted)}
 .login-input-wrap>input{width:100%;min-width:0;padding:15px 0;background:transparent;border:0;border-radius:0;color:var(--login-text);font:var(--type-body);outline:none;box-shadow:none}

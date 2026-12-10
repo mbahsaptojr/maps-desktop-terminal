@@ -43,7 +43,7 @@ const sideMenuPages=new Map([
  ['trading',['panels-top-left','Workspace']],
  ['markets',['chart-candlestick','Markets']],
  ['portfolio',['briefcase-business','Portfolio']],
- ['screener',['list-filter','Screener']],
+ ['screener',['search-check','Screener']],
  ['broker',['chart-network','Broker']],
  ['research',['file-search','Research']],
  ['stream',['messages-square','Stream']],
@@ -227,7 +227,12 @@ const demoAccount=Object.freeze({name:'Demo portfolio',clientId:'DEMO-0001',emai
 function accountOverview(){return `<div class="modal-summary"><h3>Regular account</h3><p class="tiny muted">Design preview · browser-local account</p></div><div class="modal-details">${detailLine('Cash',money(state.cash))}${detailLine('Reserved buy value',money(reserved()))}${detailLine('Buying power',money(buyingPower()))}</div><div class="notice">No credentials or real financial account are connected.</div>`}
 function persist(){try{localStorage.setItem('maps-studio-v1',JSON.stringify({sideMenuOrder:state.sideMenuOrder,reloadToSideMenuHome:state.reloadToSideMenuHome,sidebarCollapsed:state.sidebarCollapsed,trending:state.trending,language:state.language,theme:state.theme,orders:state.orders,holdings:state.holdings,instrumentDemoSeeded:true,exercises:state.exercises,cash:state.cash,executions:state.executions,realized:state.realized,layout:state.layout,compact:state.compact,conditional:state.conditional}))}catch{toast('Browser storage is unavailable. Changes last for this session.')}}
 function toast(msg){const el=document.querySelector('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3600)}
-function icons(){if(window.lucide){const registry=window.mapsIconRegistry ||= {...lucide.icons,LayoutGridPlus:lucide.icons.Grid2X2Plus};lucide.createIcons({icons:registry,attrs:{'stroke-width':1.7}})}}
+function icons() {
+ if (!window.lucide) return;
+ const registry = window.mapsIconRegistry ||= {...lucide.icons, LayoutGridPlus: lucide.icons.Grid2X2Plus};
+ lucide.createIcons({icons: registry, attrs: {'stroke-width': 1.7}});
+ MAPSMaterialSharp(state.page);
+}
 function closeModal(){overlay.innerHTML='';document.removeEventListener('keydown',trapFocus);if(window.lastFocus?.isConnected)window.lastFocus.focus({preventScroll:true})}
 function trapFocus(e){if(e.key==='Escape'){closeModal();return}if(e.key!=='Tab')return;const els=[...overlay.querySelectorAll('button,input,select,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length);if(!els.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
 function modal(title,body,actions='',wide=false){window.lastFocus=document.activeElement;overlay.innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><h2 id="modal-title">${title}</h2>${ib('x','close',uiText('Close dialog'))}</header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}</section></div>`;icons();overlay.querySelector('input,button,select')?.focus();document.addEventListener('keydown',trapFocus);bindChart()}

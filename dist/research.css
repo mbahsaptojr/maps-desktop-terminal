@@ -18,7 +18,7 @@
   color: var(--secondary); padding-inline: 10px; background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--button-radius);
 }
-.rp-search:focus-within { border-color: var(--strong); }
+.rp-search:focus-within:not(:has(input[placeholder]:focus)) { border-color: var(--strong); }
 .rp-search input { min-width: 0; width: 100%; min-height: 34px; border: 0; background: transparent; padding: 4px 0; }
 .rp-search input:focus-visible { outline: 0; }
 .rp-tools svg, .rp-inline svg, .rp-section-head svg, .rp-reader-actions svg, .rp-detail-tools svg, .rp-pdf svg { width: 15px; height: 15px; }

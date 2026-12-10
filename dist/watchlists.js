@@ -162,8 +162,9 @@
       const pinned = g?.pinned.includes(s.code), chg = s.price - s.prev;
       const inPortfolio = holding(s.code)?.lot > 0;
       const portfolioIcon = inPortfolio ? `<span class="stock-icon-tag wl-portfolio-icon" title="In your portfolio" aria-hidden="true">${icon('chart-pie')}</span>` : '';
+      const corporateIcon = window.MAPSMarkets?.corporateBadge(s.code) || '';
       const tags = window.MAPSMarkets?.listStockTags(s) || '';
-      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}${inPortfolio ? ', in your portfolio' : ''}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${portfolioIcon}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small>${tags?`<span class="wl-tags">${tags}</span>`:''}</span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
+      return `<button class="stock-row wl-row ${selectedCode === s.code ? 'active' : ''}" ${selection} data-wl-row="${s.code}" aria-label="Select ${s.code}, ${esc(s.name)}${inPortfolio ? ', in your portfolio' : ''}"><span class="stock-code">${H.logo(s)}<span><strong>${pinned ? icon('pin') : ''}<span class="wl-ticker">${s.code}</span>${portfolioIcon}${corporateIcon}</strong><small class="wl-name" title="${esc(s.name)}">${esc(s.name)}</small>${tags?`<span class="wl-tags">${tags}</span>`:''}</span></span>${H.sparkline(H.closes(s.code).slice(-20),{w:54,h:20,reference:s.prev,cls:H.tone(chg)})}<span class="wl-px"><b>${fmt(s.price)}</b><small class="${H.tone(chg)}">${H.signed(chg, 0)} (${H.signedPct(pct(s))})</small></span></button>`;
   }
   function favoriteRows(list,rows,selectedCode,slot){
     const g=group(list.id);

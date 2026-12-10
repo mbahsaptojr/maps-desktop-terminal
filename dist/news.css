@@ -45,7 +45,7 @@
   background: var(--subtle);
 }
 .news-search svg, .news-filter-toggle svg, .news-saved-filter svg, .news-filter-panel svg, .news-back svg { width: 14px; height: 14px; }
-.news-search:focus-within { outline: 2px solid var(--accent-interaction); outline-offset: 1px; }
+.news-search:focus-within:not(:has(input[placeholder]:focus)) { outline: 2px solid var(--accent-interaction); outline-offset: 1px; }
 .news-toolbar .news-search input { min-height: 30px; font: var(--type-caption); }
 .news-toolbar .btn, .news-filter-panel .btn, .news-reader-tools .news-back {
   flex-shrink: 0;

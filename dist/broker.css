@@ -37,7 +37,7 @@ body[data-theme=light] .ba-page { color-scheme: light }
 .ba-activity-brokers, .ba-stock-selection { margin-bottom: 10px }
 .ba-page .ba-activity-brokers .ba-picker { width: fit-content; max-width: 100%; padding: 4px; margin: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface) }
 .ba-page .ba-activity-brokers .ba-search { height: 29px; background: transparent; border-color: transparent }
-.ba-page .ba-activity-brokers .ba-search:focus-within { border-color: var(--orange) }
+.ba-page .ba-activity-brokers .ba-search:focus-within:not(:has(input[placeholder]:focus)) { border-color: var(--orange) }
 .ba-stock-selection-slot { width: fit-content; max-width: 100%; min-height: 34px; display: flex; align-items: center; padding: 2px 3px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface) }
 .ba-stock-selection-slot .ba-one-stock { min-width: 0; gap: 7px; padding-inline: 6px }
 .ba-one-stock-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--secondary) }

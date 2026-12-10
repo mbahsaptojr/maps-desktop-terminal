@@ -398,7 +398,7 @@ function gallery(){
 function launcherTrigger(){return `<button class="icon-btn wm-launcher-trigger" data-action="layout-launcher" aria-label="Workspaces and widgets" aria-haspopup="dialog" title="Templates and widgets">${icon('layout-grid-plus')}</button>`}
 function workspaceSearch(){return `<div class="wm-search">${icon('search')}<input id="layout-search" type="search" value="${esc(librarySearch)}" placeholder="Search workspaces" aria-label="Search workspaces"></div>`}
 function library(){return `${store.open.length?tabs():''}<div class="workspace-bar wm-library-header"><div class="workspace-title">${launcherTrigger()}<h1>Choose a workspace</h1></div><div class="wm-library-actions">${workspaceSearch()}<button class="btn primary" data-wm-action="new-canvas">${icon('plus')}New workspace</button></div></div><div class="content-page">${gallery()}</div>`}
-function tabs(layout){return `<div class="workspace-tabs${layout?' wm-workspace-bar':''}"><div class="wm-tab-navigation"><div class="wm-tab-scroll"><div class="wm-tab-list" role="tablist" aria-label="Open workspaces">${store.open.map(id=>{const l=store.layouts.find(l=>l.id===id);const isActive=state.page==='trading'&&!store.browsing&&store.active===id;const tabIcon=l.newTab?'panels-top-left':l.template==='multi-chart'||l.template==='swing-multi-chart'?'boxes':l.template==='single-stock'?'chart-no-axes-column-increasing':'panels-top-left';return `<div class="workspace-tab ${isActive?'active':''}"><button role="tab" aria-label="${esc(l.name)}" aria-selected="${isActive}" data-wm-open="${id}">${icon(tabIcon)}<span class="workspace-tab-name">${esc(l.name)}</span>${l.newTab&&isActive?'<span class="unsaved-mark" aria-hidden="true" title="New workspace tab"></span>':''}</button>${layout&&isActive?`<button class="wm-tab-rename icon-btn" data-wm-action="rename" aria-label="Rename workspace" title="Rename workspace">${icon('pen')}</button>`:''}<button class="tab-close" data-wm-close="${id}" aria-label="Close ${esc(l.name)} tab">${icon('x')}</button></div>`}).join('')}</div></div><button type="button" class="icon-btn wm-tab-overflow" aria-label="More workspace tabs" aria-haspopup="true" aria-expanded="false" aria-controls="wm-overflow-tabs" hidden><span></span>${icon('chevron-down')}</button><button class="icon-btn wm-new-tab" data-wm-action="new" aria-label="New workspace tab" title="New workspace tab">${icon('plus')}</button><div class="wm-tab-popover" id="wm-overflow-tabs" popover="auto"></div></div><div class="wm-tab-actions${layout?' workspace-actions':''}">${layout?workspaceTabActions(layout):workspaceLibraryButton()}${window.MAPSHub?MAPSHub.fullscreenButton(true):''}</div></div>`}
+function tabs(layout){return `<div class="workspace-tabs${layout?' wm-workspace-bar':''}"><div class="wm-tab-navigation"><div class="wm-tab-scroll"><div class="wm-tab-list" role="tablist" aria-label="Open workspaces">${store.open.map(id=>{const l=store.layouts.find(l=>l.id===id);const isActive=state.page==='trading'&&!store.browsing&&store.active===id;return `<div class="workspace-tab ${isActive?'active':''}"><button role="tab" aria-label="${esc(l.name)}" aria-selected="${isActive}" data-wm-open="${id}"${isActive?' title="Click to rename workspace"':''}><span class="workspace-tab-name">${esc(l.name)}</span></button><button class="tab-close" data-wm-close="${id}" aria-label="Close ${esc(l.name)} tab">${icon('x')}</button></div>`}).join('')}</div></div><button type="button" class="icon-btn wm-tab-overflow" aria-label="More workspace tabs" aria-haspopup="true" aria-expanded="false" aria-controls="wm-overflow-tabs" hidden><span></span>${icon('chevron-down')}</button><button class="icon-btn wm-new-tab" data-wm-action="new" aria-label="New workspace tab" title="New workspace tab">${icon('plus')}</button><div class="wm-tab-popover" id="wm-overflow-tabs" popover="auto"></div></div><div class="wm-tab-actions${layout?' workspace-actions':''}">${layout?workspaceTabActions(layout):workspaceLibraryButton()}${window.MAPSHub?MAPSHub.fullscreenButton(true):''}</div></div>`}
 function workspaceLibraryButton(){
  const label=esc(uiText('Workspaces'));
  return `<button type="button" class="icon-btn wm-workspaces-trigger" data-wm-action="library" aria-label="${label}" title="${label}">${icon('layout-grid-plus')}</button>`;
@@ -853,7 +853,6 @@ function keyboardGeometry(e,handle){
 }
 const wmActions={
  library(){closeModal();store.browsing=true;maximized=null;state.page='trading';persistLayouts();render()},new:()=>newLayout(),'new-canvas':()=>newLayout(true),catalog:openCatalog,save,
- rename(){editName()},
  'create-canvas'(){const l=active();if(!l)return;l.picker=false;l.blankCanvas=true;l.templateDraft=true;l.dirty=false;store.browsing=false;persistLayouts();render()},
  'skip-workspace-save'(){const pending=pendingWorkspaceSave;pendingWorkspaceSave=null;if(!pending)return;const l=store.layouts.find(l=>l.id===pending.id);if(l){const baseline=store.snapshots[l.id]||store.baselines[l.id];if(baseline)Object.assign(l,clone(baseline));else{l.widgets=clone(history.get(l.id)?.[0]?.widgets||templates.find(t=>t.id===l.template)?.make()||[]);populateStocks(l)}l.dirty=false;history.delete(l.id);future.delete(l.id);delete sessions[l.id];if(l.id===store.active)restoreTicket(l);persistLayouts()}closeModal();pending.next()},
  'save-workspace-continue'(){const name=overlay.querySelector('#workspace-name')?.value.trim(),pending=pendingWorkspaceSave,l=pending&&store.layouts.find(l=>l.id===pending.id);if(!name){overlay.querySelector('#workspace-name')?.focus();return}if(!l)return;saveWorkspace(l,name);pendingWorkspaceSave=null;closeModal();pending.next()},
@@ -940,7 +939,16 @@ document.addEventListener('click',e=>{
  if(data.wmSearch){openPanelSearch(data.wmSearch);return}
  if(data.wmAction){wmActions[data.wmAction]?.();return}
  if(data.wmTemplate){applyTemplate(data.wmTemplate);return}
- if(data.wmOpen){closeModal();if(active()?.templateDraft&&store.active!==data.wmOpen)beforeWorkspaceSwitch(()=>launch(data.wmOpen));else launch(data.wmOpen);return}
+ if(data.wmOpen){
+  if(el.matches('.workspace-tab [role="tab"][aria-selected="true"]')){
+   editName(data.wmOpen);
+   return;
+  }
+  closeModal();
+  if(active()?.templateDraft&&store.active!==data.wmOpen)beforeWorkspaceSwitch(()=>launch(data.wmOpen));
+  else launch(data.wmOpen);
+  return;
+ }
  if(data.wmDupWidget){MAPSWidgets.duplicateWidget(data.wmDupWidget);return}if(data.wmClose){
   const l=store.layouts.find(l=>l.id===data.wmClose),close=()=>closeWorkspace(data.wmClose);
   if(l?.templateDraft&&!l.picker&&(l.widgets.length||l.blankCanvas))workspaceSaveDialog(l,close);

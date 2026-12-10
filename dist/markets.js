@@ -361,7 +361,7 @@
   }
   function listStockTags(s){
     if(MAPSInstruments.get(s.code))return '';
-    return listSectorTag(s)+issuerTags(s,['Day Trade','Trading Limit','Suspended'])+listNotationBadge(s)+corporateBadge(s.code);
+    return listSectorTag(s)+issuerTags(s,['Day Trade','Trading Limit','Suspended'])+listNotationBadge(s);
   }
   const discoverSymbol = (s, badge = '') => symbolCell(s, `<small class="mk-discover-name">${esc(s.name)}</small>`, badge+corporateBadge(s.code));
 
@@ -630,9 +630,9 @@
     Currencies: [['USD/IDR', 'Spot', 15890, 'IDR'], ['EUR/IDR', 'Spot', 16740, 'IDR'], ['SGD/IDR', 'Spot', 11820, 'IDR'], ['JPY/IDR', 'Spot', 103.2, 'IDR'], ['CNY/IDR', 'Spot', 2196, 'IDR'], ['AUD/IDR', 'Spot', 10360, 'IDR'], ['GBP/IDR', 'Spot', 20110, 'IDR']]
   };
   function globalRows() {
-    if (GM && v.global === 'Index') return GM.indices.filter(x => x.ticker !== 'IDX:COMPOSITE').map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `${x.region} · ${x.ticker.split(':').pop()}`, base: x.value, prev: x.prevClose, high52: x.high52, low52: x.low52, icon: 'landmark', group: x.region }));
-    if (GM && v.global === 'Commodities') return GM.commodities.map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `Proxy ${x.ticker.split(':').pop()} · USD per unit`, base: x.price, prev: x.prevClose, high52: x.high52, low52: x.low52, icon: 'package', group: x.category, title: x.instrument }));
-    return (GLOBAL[v.global] || []).map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8); return { key: 'gl' + n, name: n, sub: `${src} · ${unit}`, base: val, prev: val / (1 + c / 100), icon: 'banknote', demo: true }; });
+    if (GM && v.global === 'Index') return GM.indices.filter(x => x.ticker !== 'IDX:COMPOSITE').map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `${x.region} · ${x.ticker.split(':').pop()}`, base: x.value, prev: x.prevClose, high52: x.high52, low52: x.low52, group: x.region }));
+    if (GM && v.global === 'Commodities') return GM.commodities.map(x => ({ key: 'gl:' + x.ticker, name: x.name, sub: `Proxy ${x.ticker.split(':').pop()} · USD per unit`, base: x.price, prev: x.prevClose, high52: x.high52, low52: x.low52, group: x.category, title: x.instrument }));
+    return (GLOBAL[v.global] || []).map(([n, src, val, unit]) => { const c = rand('gl' + n, -1.8, 1.8); return { key: 'gl' + n, name: n, sub: `${src} · ${unit}`, base: val, prev: val / (1 + c / 100), demo: true }; });
   }
   const quoteDirection = change => change > 0 ? '▲' : change < 0 ? '▼' : '–';
   function global() {
@@ -647,7 +647,7 @@
         <strong class="mk-global-price ${tone(ch)}"><span data-mk-quote-value>${fmt(val, dp)}</span><span data-mk-quote-direction aria-hidden="true">${quoteDirection(ch)}</span></strong>
         <small class="${tone(ch)}">${H.signed(ch, dp)} (${signedPct(pctCh)})</small>
       </span>`;
-      return `${head}<li ${r.title ? `title="${esc(r.title)}"` : ''}><span class="hub-glyph" aria-hidden="true">${icon(r.icon)}</span><span class="grow"><strong>${esc(r.name)}</strong><small>${esc(r.sub)}</small>${pos === null || v.global==='Index' ? '' : `<span class="mk-52w" title="52-week range ${fmt(r.low52, dp)} – ${fmt(r.high52, dp)}" aria-label="${Math.round(pos)}% of 52-week range"><i style="left:${pos}%"></i></span>`}</span>${quote}</li>`;
+      return `${head}<li ${r.title ? `title="${esc(r.title)}"` : ''}><span class="grow"><strong>${esc(r.name)}</strong><small>${esc(r.sub)}</small>${pos === null || v.global==='Index' ? '' : `<span class="mk-52w" title="52-week range ${fmt(r.low52, dp)} – ${fmt(r.high52, dp)}" aria-label="${Math.round(pos)}% of 52-week range"><i style="left:${pos}%"></i></span>`}</span>${quote}</li>`;
     }).join('');
     return panel('global', 'World Market Data', tabRow('global', ['Index', 'Commodities', 'Currencies'], v.global), `<ul class="hub-list mk-global-list">${items}</ul>`);
   }

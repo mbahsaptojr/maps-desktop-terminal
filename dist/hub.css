@@ -87,6 +87,7 @@
 .mk-body table.data td,.mk-body table.data th{padding:7px 6px}
 .mk-body table.data thead th,.wm-widget-body table.data thead th{z-index:2}
 .mk-actors .hub-trunc{max-width:118px}
+.mk-actors table.data:has([data-mk-broker]) :is(th,td):nth-child(3){text-align:left}
 .mk-rt td{padding:6px 6px!important}
 .mk-rt th{padding:8px 6px!important}
 .mk-rt tr.mk-big td{background:color-mix(in srgb,var(--surface),var(--muted) 60%);font-weight:600}
