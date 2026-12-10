@@ -99,10 +99,10 @@
    {...options,overview});
  }
 
- function financialPanel(code,financialView,widgetId){
-  const options=widgetId?{comparisonOnly:true}:{statementsOnly:true};
+ function financialPanel(code,financialView,widgetId,override){
+  const options=override||(widgetId?{comparisonOnly:true}:{statementsOnly:true});
   if(widgetId)financialWidgets.set(widgetId,{view:financialView,options});
-  const widgetLabel=widgetId?`<h3 class="financial-comparison-title">${uiText('Compare Financial Statements')}</h3>`:'';
+  const widgetLabel=widgetId&&!override?`<h3 class="financial-comparison-title">${uiText('Compare Financial Statements')}</h3>`:'';
   return `<div class="financial-panel" data-fund-code="${esc(code)}" data-financial-code="${esc(code)}" ${widgetId?`data-financial-widget="${esc(widgetId)}"`:''}>${widgetLabel}${financialContent(code,financialView,options)}</div>`;
  }
 
