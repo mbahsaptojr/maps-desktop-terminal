@@ -68,23 +68,14 @@
   }
   function rows(s, k) {
     const mine = myOrders(s.code), bestAsk = T().stepPrice(s.price, 1);
-    const done = new Map();
-    for (const trade of window.MAPSLive?.tape(s.code, 100)||[]) {
-      const sides=done.get(trade.price)||{Buy:0,Sell:0};
-      sides[trade.side]+=trade.lot;
-      done.set(trade.price,sides);
-    }
-    const doneCell=(p,side)=>{
-      const lots=done.get(p)?.[side];
-      return `<td class="ft-done ${p>s.price?'above':p<s.price?'below':''}">${lots?fmt(lots):'—'}</td>`;
-    };
+    const done=bookDoneLots(s.code);
     return levels(s, k).map((p, i) => {
       const buys = mine.filter(o => o.side === 'Buy' && o.price === p), sells = mine.filter(o => o.side === 'Sell' && o.price === p);
       const bid = p <= s.price ? depth(s, p, i) : null, ask = p >= bestAsk ? depth(s, p, i) : null;
       const last = p === s.price, sel = k.sel?.price === p, tone = bookPriceTone(s,p);
       const act = (side, mini) => `<button class="ft-act ${mini ? 'mini' : ''}" data-ft-act="${side}" data-ft-price="${p}" ${disabled() ? 'disabled' : ''} aria-label="${side} at ${fmt(p)}" title="${mini ? 'Add an order at this price' : ''}">${mini ? '+' : side === 'Buy' ? 'B' : 'S'}</button>`;
       const cell = (side, orders) => orders.length ? `<span class="ft-cell">${side === 'Sell' ? act(side, true) : ''}${marker(side, p, orders, k)}${side === 'Buy' ? act(side, true) : ''}</span>` : act(side);
-      const row = `<tr class="ft-row ${last ? 'last' : ''} ${sel ? 'sel ' + k.sel.side.toLowerCase() : ''}" data-ft-row="${p}"><td class="ft-buy">${cell('Buy', buys)}</td>${doneCell(p,'Buy')}<td class="ft-bid">${bid === null ? '' : bookLot(s,p,bid,'Buy',bid/45,k.market||'Regular')}</td><td class="ft-price ${tone}">${last ? '<i class="ft-last" aria-label="Last price">▸</i>' : ''}${fmt(p)}</td><td class="ft-ask">${ask === null ? '' : bookLot(s,p,ask,'Sell',ask/45,k.market||'Regular')}</td>${doneCell(p,'Sell')}<td class="ft-sell">${cell('Sell', sells)}</td></tr>`;
+      const row = `<tr class="ft-row ${last ? 'last' : ''} ${sel ? 'sel ' + k.sel.side.toLowerCase() : ''}" data-ft-row="${p}"><td class="ft-buy">${cell('Buy', buys)}</td>${bookDoneCell(done,p,'Buy')}<td class="ft-bid">${bid === null && !bookOwnOrders(s.code,p,'Buy',k.market||'Regular').length ? '' : bookLot(s,p,bid||buys.reduce((n,o)=>n+o.lot-(o.filled||0),0),'Buy',(bid||0)/45,k.market||'Regular')}</td><td class="ft-price ${tone}">${last ? '<i class="ft-last" aria-label="Last price">▸</i>' : ''}${fmt(p)}</td><td class="ft-ask">${ask === null && !bookOwnOrders(s.code,p,'Sell',k.market||'Regular').length ? '' : bookLot(s,p,ask||sells.reduce((n,o)=>n+o.lot-(o.filled||0),0),'Sell',(ask||0)/45,k.market||'Regular')}</td>${bookDoneCell(done,p,'Sell')}<td class="ft-sell">${cell('Sell', sells)}</td></tr>`;
       return row + (sel ? confirmRow(s, k) : '');
     }).join('');
   }
@@ -134,7 +125,7 @@
     const msg = lotBad ? { tone: 'err', text: 'Enter the order quantity.' } : k.msg;
     const body = !k.loaded
       ? `<div class="ft-skeleton" aria-busy="true" aria-label="Loading…">${Array.from({ length: 10 }, () => '<i></i>').join('')}</div>`
-      : `<div class="ft-main"><div class="ft-main-l"><div class="ft-ladder-wrap"><div class="ft-ladder-scroll" data-ft-scroll><table class="ft-ladder" aria-label="Price ladder ${s.code}"><thead><tr><th class="ft-buy">Buy</th><th title="Buyer-initiated matched lots (HAKA), recent trades">Done Buy</th><th>Bid Vol</th><th>Price</th><th>Offer Vol</th><th title="Seller-initiated matched lots (HAKI), recent trades">Done Sell</th><th class="ft-sell">Sell</th></tr></thead><tbody data-ft-rows>${rows(s, k)}</tbody><tfoot data-ft-totals>${totals(s, k)}</tfoot></table></div><button class="ft-golast" data-ft-golast hidden>${icon('crosshair')}Go to Last Price</button></div>
+      : `<div class="ft-main"><div class="ft-main-l"><div class="ft-ladder-wrap"><div class="ft-ladder-scroll" data-ft-scroll><table class="ft-ladder" aria-label="Price ladder ${s.code}"><thead><tr><th class="ft-buy">Buy</th><th title="Buyer-initiated matched lots (HAKA), recent trades">B. Done</th><th>B. Lot</th><th>Price</th><th>S. Lot</th><th title="Seller-initiated matched lots (HAKI), recent trades">S. Done</th><th class="ft-sell">Sell</th></tr></thead><tbody data-ft-rows>${rows(s, k)}</tbody><tfoot data-ft-totals>${totals(s, k)}</tfoot></table></div><button class="ft-golast" data-ft-golast hidden>${icon('crosshair')}Go to Last Price</button></div>
         <div class="ft-bulk">${[['Buy','Withdraw All Buy','W. Buy'],['All','Withdraw All','Withdraw All'],['Sell','Withdraw All Sell','W. Sell']].map(([side,label,short])=>`<button class="btn small ${side==='All'?'ft-withdraw-both':''}" data-ft-withdraw-all="${side}" aria-label="${label}" title="${label}" ${myOrders(code).some(o=>side==='All'||o.side===side)&&!settings.offline?'':'disabled'}><span class="ft-bulk-long">${label}</span><span class="ft-bulk-short" aria-hidden="true">${short}</span></button>`).join('')}</div></div>
         <div class="ft-main-r">${variant !== 'mobile' ? activeList(s, k) : ''}
         ${variant !== 'mobile' ? `<div class="ft-rt"><button class="ft-rt-head" data-ft-rt aria-expanded="${k.rt}">${icon('activity')}Running Trade ${s.code}${icon(k.rt ? 'chevron-up' : 'chevron-down')}</button>${k.rt ? `<ul class="ft-rt-list" data-ft-rt-list>${tape(s)}</ul>` : ''}</div>` : ''}</div></div>`;
@@ -351,7 +342,7 @@
     if (error) { sh.err = /buying power/i.test(error) ? 'Insufficient buying power to amend this order.' : /filled lots/.test(error) ? 'Quantity must be at least the filled quantity.' : /increment/.test(error) ? `Enter a price in increments of Rp${T().tick(price)}.` : error; refresh(); return; }
     k.busy = { kind: 'amend', ids: [o.id], label: 'Submitting amendment…' }; refresh();
     later(600, () => {
-      o.price = price; o.lot = lot; o.amended = true;
+      Object.assign(o,bookQueuePriority(o,price,lot)); o.price = price; o.lot = lot; o.amended = true;
       if (T().executable(stocks, o)) T().fill(state, stocks, o);
       persist(); k.busy = null; k.sheet = null;
       k.msg = { tone: 'ok', text: o.status === 'Filled' ? `Order amended and filled at ${rp(price)}.` : `Order amended · ${fmt(lot - o.filled)} lots remaining at ${rp(price)}.` }; toast(k.msg.text); refresh();

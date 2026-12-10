@@ -447,7 +447,7 @@ function orderBookLevels(s,side,count,sparse){
   const lot=isBid
    ? window.MAPSLive?.lot(s.code,i,1280+i*361)??1280+i*361
    : window.MAPSLive?.lot(s.code,i+9,810+i*479)??810+i*479;
-  levels.push({price,lot});
+  levels.push({price,lot:Math.max(lot,bookOwnOrders(s.code,price,isBid?'Buy':'Sell').reduce((sum,o)=>sum+o.lot-(o.filled||0),0))});
  }
  return levels;
 }
@@ -530,8 +530,26 @@ function bookSummary(s){
  const stats=[['Open',format(s.open),'book-open-price'],['Prev',format(s.prev)],['Lot',s.volumeRaw==null?'—':MAPSMarketData.compact(Math.floor(s.volumeRaw/100))],['High',format(s.high)],['ARA',limit('ARA'),'up'],['Val',format(s.value)],['Low',format(s.low)],['ARB',limit('ARB'),'down'],['Avg',format(avg)]];
  return `<div class="book-summary" role="group" aria-label="Order Book summary">${[0,1,2].map(column=>`<dl>${stats.filter((_,index)=>index%3===column).map(([label,value,tone])=>`<dt>${label}</dt><dd class="${tone||''}">${value}</dd>`).join('')}</dl>`).join('')}</div>`;
 }
+function bookOwnOrders(code,price,side,market='Regular'){
+ return state.orders.filter(o=>o.code===code&&o.price===price&&o.side===side&&(o.market||'Regular')===market&&['Open','Partial'].includes(o.status)&&o.lot>(o.filled||0));
+}
+function bookDoneLots(code){
+ const done=new Map();
+ for(const t of window.MAPSLive?.tape(code,100)||[]){
+  const sides=done.get(t.price)||{Buy:0,Sell:0};sides[t.side]+=t.lot;done.set(t.price,sides);
+ }
+ return done;
+}
+function bookDoneCell(done,price,side){
+ const lot=done.get(price)?.[side]||0;
+ return `<td class="book-done ${side==='Buy'?'up':'down'}">${lot?`<span title="Recent matched ${side.toLowerCase()} lots">${fmt(lot)}</span>`:'<span class="muted">—</span>'}</td>`;
+}
+function bookHead(){return '<tr><th>Freq</th><th>B. Done</th><th>B. Lot</th><th>Bid</th><th>Offer</th><th>S. Lot</th><th>S. Done</th><th>Freq</th></tr>'}
 function bookLot(s,price,lot,side,depth,market='Regular'){
- return `<span class="book-lot-level"><span class="book-level-line ${side==='Buy'?'up':'down'}" style="width:${Math.min(100,depth)}%" aria-hidden="true"></span><button type="button" class="book-lot-link" data-book-queue="${s.code}" data-queue-price="${price}" data-queue-lot="${lot}" data-queue-side="${side}" data-queue-market="${market}" aria-label="View ${s.code} ${side} queue at ${fmt(price)}, ${fmt(lot)} lots">${fmt(lot)}</button></span>`;
+ const own=bookOwnOrders(s.code,price,side,market), ownLots=own.reduce((sum,o)=>sum+o.lot-(o.filled||0),0);
+ lot=Math.max(lot,ownLots);
+ const dot=own.length?`<span class="book-own-dot" title="My order · ${fmt(ownLots)} lots" aria-label="My order, ${fmt(ownLots)} lots"></span>`:'';
+ return `<span class="book-lot-level ${side==='Buy'?'book-buy-lot':'book-sell-lot'}"><span class="book-level-line ${side==='Buy'?'up':'down'}" style="width:${Math.min(100,depth)}%" aria-hidden="true"></span><button type="button" class="book-lot-link" data-book-queue="${s.code}" data-queue-price="${price}" data-queue-lot="${lot}" data-queue-side="${side}" data-queue-market="${market}" ${own.length?'title="My order · '+fmt(ownLots)+' lots"':''} aria-label="View ${s.code} ${side} queue at ${fmt(price)}, ${fmt(lot)} lots${own.length?'; My order: '+fmt(ownLots)+' lots':''}">${dot}${fmt(lot)}</button></span>`;
 }
 document.addEventListener('wheel',event=>{
  if(event.ctrlKey||event.shiftKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
@@ -544,24 +562,51 @@ document.addEventListener('wheel',event=>{
 },{capture:true,passive:false});
 let bookQueuePanel,bookQueueTrigger,bookQueueLevel,bookQueueRecent=[];
 const bookQueueClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+// The simulated market queue belongs to a price level, not to the popup.
+const bookQueueEpochs=new Map();
+function bookQueueTimestamp(order,now){
+ const recorded=Date.parse(order.queuePriorityAt||order.submittedAt||'');
+ if(Number.isFinite(recorded))return recorded;
+ // Legacy demo orders only have WIB HH:mm:ss; anchor them to the most recent day.
+ const seconds=value=>String(value).split(':').reduce((n,v)=>n*60+Number(v),0);
+ const orderSeconds=seconds(order.time),nowSeconds=seconds(bookQueueClock.format(now));
+ if(!Number.isFinite(orderSeconds))return now;
+ const difference=(nowSeconds-orderSeconds+86400)%86400;
+ return Math.floor(now/1000)*1000-difference*1000;
+}
+function bookQueuePriority(old,price,lot){
+ // Increasing size or changing the price loses priority; reducing size at the same price retains it.
+ if(price===old.price&&lot<=old.lot)return {};
+ return {queuePriorityAt:new Date().toISOString()};
+}
 function bookQueueRows({code,price,lot,side,market,time}){
- const own=state.orders.filter(o=>o.code===code&&o.price===price&&o.side===side&&(o.market||'Regular')===market&&['Open','Partial'].includes(o.status));
+ const own=bookOwnOrders(code,price,side,market);
+ const now=Number.isFinite(time)?time:Date.now();
+ const key=JSON.stringify([code,price,side,market]);
+ const historical=state.orders.filter(o=>o.code===code&&o.price===price&&o.side===side&&(o.market||'Regular')===market);
+ const earliest=historical.length?Math.min(...historical.map(o=>bookQueueTimestamp(o,now))):now;
+ const epoch=Math.min(bookQueueEpochs.get(key)??earliest,earliest);
+ bookQueueEpochs.set(key,epoch);
  let remaining=Math.max(0,lot-own.reduce((sum,o)=>sum+o.lot-(o.filled||0),0));
  const seed=[...code].reduce((sum,c)=>sum+c.charCodeAt(0),price);
  const orders=[];
- for(let i=0;remaining>0&&i<10;i++){
-  const open=i===9?remaining:Math.min(remaining,Math.max(1,Math.floor(remaining*(9+(seed+i*7)%19)/100)));
+ // Existing market orders precede the first local order; subsequent demo arrivals
+ // join later and keep their timestamps when depth changes or the popup is reopened.
+ const existingCount=5+seed%6;
+ const marketTimes=Array.from({length:existingCount+3},(_,i)=>epoch+(i<existingCount?-(existingCount-i)*11000:(i-existingCount+1)*15000)).filter(t=>t<=now);
+ for(let i=0;remaining>0&&i<marketTimes.length;i++){
+  const open=i===marketTimes.length-1?remaining:Math.min(remaining,Math.max(1,Math.floor(remaining*(9+(seed+i*7)%19)/100)));
   const filled=i===0&&open>10?Math.floor(open/3):0;
-  orders.push({id:345000+seed+i,time:bookQueueClock.format(time-(9-i)*1000),lot:open+filled,filled});
+  orders.push({id:345000+seed+i,timestamp:marketTimes[i],time:bookQueueClock.format(marketTimes[i]),lot:open+filled,filled});
   remaining-=open;
  }
- orders.push(...own.map(o=>({...o,own:true})));
- orders.sort((a,b)=>a.time.localeCompare(b.time));
+ orders.push(...own.map(o=>{const timestamp=bookQueueTimestamp(o,now);return {...o,timestamp,time:bookQueueClock.format(timestamp),own:true}}));
+ orders.sort((a,b)=>a.timestamp-b.timestamp||Number(!!a.own)-Number(!!b.own));
  let queued=0;
  return orders.map((o,index)=>{
   const open=o.lot-(o.filled||0),before=queued;
   queued+=open;
-  return `<tr${o.own?' class="book-queue-own"':''}><td>${index+1}</td><td>${esc(o.time)}</td><td class="book-queue-action ${side==='Buy'?'is-buy':'is-sell'}">${side}</td><td>${fmt(price)}</td><td>${o.filled?'Partial Match':'Open'}</td><td>${fmt(open)}</td><td>${fmt(o.lot)}</td><td>${fmt(before)}</td><td>${esc(MAPSDemoTrading.marketCodes[market]||'RG')}</td><td>${esc(o.id)}${o.own?' <span class="book-queue-own-tag">My order</span>':''}</td></tr>`;
+  return `<tr${o.own?' class="book-queue-own"':''}><td>${index+1}${o.own?' <span class="book-queue-own-tag">My order</span>':''}</td><td>${esc(o.time)}</td><td class="book-queue-action ${side==='Buy'?'is-buy':'is-sell'}">${side}</td><td>${fmt(price)}</td><td>${o.filled?'Partial Match':'Open'}</td><td>${fmt(open)}</td><td>${fmt(o.lot)}</td><td>${fmt(before)}</td><td>${esc(MAPSDemoTrading.marketCodes[market]||'RG')}</td><td>${esc(o.id)}</td></tr>`;
  }).join('')||'<tr><td colspan="10">No open orders at this price.</td></tr>';
 }
 function refreshBookQueue(){
@@ -571,7 +616,8 @@ function refreshBookQueue(){
  const selector=`[data-book-queue="${CSS.escape(code)}"][data-queue-price="${price}"][data-queue-side="${side}"][data-queue-market="${CSS.escape(market)}"]`;
  const trigger=bookQueueTrigger?.matches(selector)&&bookQueueTrigger.isConnected?bookQueueTrigger:document.querySelector(selector);
  const lot=trigger?Number(trigger.dataset.queueLot):level.lot;
- if(lot!==level.lot){level.lot=lot;level.time=Date.now()}
+ if(lot!==level.lot)level.lot=lot;
+ level.time=Date.now();
  const scroll=bookQueuePanel.querySelector('.book-queue-scroll');
  const follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<8;
  const rows=bookQueueRows(level);
@@ -695,19 +741,20 @@ document.addEventListener('click',event=>{
 },true);
 function bookLadder(s,priceButton,{rowCount=20,sparse=false}={}){
  const bids=orderBookLevels(s,'bid',rowCount,sparse),asks=orderBookLevels(s,'ask',rowCount,sparse);
+ const done=bookDoneLots(s.code);
  const peak=Math.max(1,...bids.map(level=>level.lot),...asks.map(level=>level.lot));
  const buyLots=bids.reduce((sum,level)=>sum+level.lot,0),sellLots=asks.reduce((sum,level)=>sum+level.lot,0);
  const rows=Array.from({length:Math.max(bids.length,asks.length)},(_,i)=>{
   const bid=bids[i],ask=asks[i];
-  const left=bid?`<td class="book-frequency">${bookFrequency(bid.lot,i===0)}</td><td>${bookLot(s,bid.price,bid.lot,'Buy',bid.lot/peak*100)}</td><td class="${bookPriceTone(s,bid.price)}">${priceButton(bid.price,'bid')}</td>`:'<td></td><td></td><td></td>';
-  const right=ask?`<td class="${bookPriceTone(s,ask.price)}">${priceButton(ask.price,'ask')}</td><td>${bookLot(s,ask.price,ask.lot,'Sell',ask.lot/peak*100)}</td><td class="book-frequency">${bookFrequency(ask.lot,i===0)}</td>`:'<td></td><td></td><td></td>';
+  const left=bid?`<td class="book-frequency">${bookFrequency(bid.lot,i===0)}</td>${bookDoneCell(done,bid.price,'Buy')}<td>${bookLot(s,bid.price,bid.lot,'Buy',bid.lot/peak*100)}</td><td class="${bookPriceTone(s,bid.price)}">${priceButton(bid.price,'bid')}</td>` :'<td></td><td></td><td></td><td></td>';
+  const right=ask?`<td class="${bookPriceTone(s,ask.price)}">${priceButton(ask.price,'ask')}</td><td>${bookLot(s,ask.price,ask.lot,'Sell',ask.lot/peak*100)}</td>${bookDoneCell(done,ask.price,'Sell')}<td class="book-frequency">${bookFrequency(ask.lot,i===0)}</td>` :'<td></td><td></td><td></td><td></td>';
   return `<tr>${left}${right}</tr>`;
  }).join('');
- return {rows,bids,asks,buyLots,sellLots,peak,depth:Math.round(buyLots/(buyLots+sellLots)*100)};
+ return {rows,bids,asks,buyLots,sellLots,peak,done,depth:Math.round(buyLots/(buyLots+sellLots)*100)};
 }
 function orderbook(widgetId='',options={}){
  const s=stock(),{rows,depth}=bookLadder(s,(price,side)=>`<button data-price="${price}" data-book-order-side="${side==='bid'?'Sell':'Buy'}">${fmt(price)}</button>`,options);
- return `<section class="panel orderbook"><div class="panel-header"><h2 class="panel-title">Orderbook</h2><div class="flex"><span class="tiny muted">RG</span></div></div>${bookSummary(s)}<div class="book-rows"${widgetId?` data-keep-scroll="wm-book-${widgetId}"`:''}><table class="book-table"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>Offer</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table></div>${bookDepth(depth)}</section>`;
+ return `<section class="panel orderbook"><div class="panel-header"><h2 class="panel-title">Orderbook</h2><div class="flex"><span class="tiny muted">RG</span></div></div>${bookSummary(s)}<div class="book-rows"${widgetId?` data-keep-scroll="wm-book-${widgetId}"`:''}><table class="book-table"><thead>${bookHead()}</thead><tbody>${rows}</tbody></table></div>${bookDepth(depth)}</section>`;
 }
 const orderMarketLabels={'All Market':'All Markets',Regular:'Regular Board',Nego:'Negotiated Board',Tunai:'Cash Market'};
 const orderMarketLabel=(market='Regular')=>uiText(orderMarketLabels[market]||market);
@@ -933,7 +980,7 @@ refresh(){toast('Sample workspace refreshed. No live data source is connected.')
 'amend-order'(){const o=state.orders.find(x=>x.id===state.detailOrder);if(!o)return;modal('Amend '+o.code,`<p>${o.id} · ${o.filled} lots already filled. Enter the revised total quantity, including fills.</p><div class="form-field"><label for="amend-price">New price · IDR</label><input id="amend-price" type="number" min="1" value="${o.price}"></div><div class="form-field"><label for="amend-lot">Total quantity · lot</label><input id="amend-lot" type="number" min="${Math.max(1,o.filled)}" value="${o.lot}"></div><p id="amend-error" class="ticket-error" role="alert"></p>`,btn('Back','back-order','')+btn('Review changes','review-amend','primary'))},
 'back-order'(){orderDetail(state.detailOrder)},
 'review-amend'(){const o=state.orders.find(x=>x.id===state.detailOrder);reviewAmend(o,Number(overlay.querySelector('#amend-price').value),Number(overlay.querySelector('#amend-lot').value),overlay.querySelector('#amend-error'),'amend-order')},
-'confirm-amend'(){let old=state.orders.find(x=>x.id===state.detailOrder);if(!old||!['Open','Partial'].includes(old.status)){toast('This order is no longer actionable.');return}const replacement={...old,...state.pendingAmend,id:'MP-'+crypto.randomUUID().slice(0,8),status:state.pendingAmend.lot===old.filled?'Filled':old.filled?'Partial':'Open',replaces:old.id};const err=validateOrder({...old,...state.pendingAmend},old.id);if(err){toast(err);return}old.status='Amended';state.orders.unshift(replacement);if(MAPSDemoTrading.executable(stocks,replacement))MAPSDemoTrading.fill(state,stocks,replacement);persist();closeModal();window.MAPSFastTrade?.finishAmend(old.id);render();toast('Amendment accepted. Replacement order '+replacement.id)},
+'confirm-amend'(){let old=state.orders.find(x=>x.id===state.detailOrder);if(!old||!['Open','Partial'].includes(old.status)){toast('This order is no longer actionable.');return}const replacement={...old,...state.pendingAmend,...bookQueuePriority(old,state.pendingAmend.price,state.pendingAmend.lot),id:'MP-'+crypto.randomUUID().slice(0,8),status:state.pendingAmend.lot===old.filled?'Filled':old.filled?'Partial':'Open',replaces:old.id};const err=validateOrder({...old,...state.pendingAmend},old.id);if(err){toast(err);return}old.status='Amended';state.orders.unshift(replacement);if(MAPSDemoTrading.executable(stocks,replacement))MAPSDemoTrading.fill(state,stocks,replacement);persist();closeModal();window.MAPSFastTrade?.finishAmend(old.id);render();toast('Amendment accepted. Replacement order '+replacement.id)},
 
 'new-conditional'(){ruleEditor()},
 'save-rule'(){const direction=overlay.querySelector('#rule-direction').value,code=overlay.querySelector('#rule-symbol').value,side=overlay.querySelector('#rule-side').value,lot=Number(overlay.querySelector('#rule-lot').value),trigger=Number(overlay.querySelector('#rule-price').value);if(!Number.isInteger(lot)||lot<1||!Number.isFinite(trigger)||trigger<=0){let e=overlay.querySelector('#rule-error');e.textContent='Enter a positive trigger price and whole-lot quantity.';e.classList.add('visible');return}let existing=state.conditional.find(x=>x.id===state.editRule);if(existing)Object.assign(existing,{code,side,lot,trigger,direction});else state.conditional.push({id:'CR-'+(210+state.conditional.length),code,side,lot,trigger,direction,status:'Paused'});persist();closeModal();render();toast(existing?'Conditional rule amended.':'Conditional rule created in Paused state.')},

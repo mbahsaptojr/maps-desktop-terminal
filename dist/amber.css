@@ -97,9 +97,11 @@ body[data-theme] #workspace td{font-size:12px}
 body[data-theme] #workspace :is(.book-table,.orderbook,.sd-book) :is(td,th){font-size:11px}
 /* Inputs and selects: 12px, 28px tall, 2px radius, input-well ground. */
 body[data-theme] #workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){font-size:12px;border-radius:2px;min-height:28px}
-/* Page-level tabs (first row of a page): 13px/600, 40px, amber underline when active. Same on every page. */
-body[data-theme] #workspace :is(.page-tabs,.sc-tabs,.rp-main-tabs,.ba-main-tabs)>button{font-size:13px;line-height:16px;font-weight:600!important;min-height:40px;color:var(--at-ink-muted);border-radius:0}
-body[data-theme] #workspace :is(.page-tabs,.sc-tabs,.rp-main-tabs,.ba-main-tabs)>button:is(.active,.on,[aria-selected=true]){color:var(--at-amber);box-shadow:inset 0 -2px var(--at-amber)}
+/* Page-level navigation: compact, square tabs; one flat amber underline. */
+body[data-theme] #workspace :is(.ma-portfolio-nav .page-tabs>button,.sc-tabs [role=tab],.rp-main-tabs>button,.ba-main-tabs>button){font-size:12px;line-height:16px;font-weight:500!important;letter-spacing:0;min-height:40px;height:40px;color:var(--at-ink-muted);border-radius:0!important;border:0;background:transparent;box-shadow:none}
+body[data-theme] #workspace :is(.ma-portfolio-nav .page-tabs>button,.sc-tabs [role=tab],.rp-main-tabs>button,.ba-main-tabs>button):hover{color:var(--at-ink)}
+body[data-theme] #workspace :is(.ma-portfolio-nav .page-tabs>button,.sc-tabs [role=tab],.rp-main-tabs>button,.ba-main-tabs>button):is(.active,.on,[aria-selected=true]){color:var(--at-amber);box-shadow:inset 0 -2px var(--at-amber)}
+body[data-theme] #workspace :is(.ma-portfolio-nav .page-tabs>button,.sc-tabs [role=tab],.rp-main-tabs>button,.ba-main-tabs>button):is(.active,.on,[aria-selected=true])::after{content:none}
 /* Widget titles in Workspace match panel titles. */
 body[data-theme] #workspace .wm-widget-header h2{font:500 12px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
 /* Icon buttons: 28px square target, 2px radius, 14px icons. */
@@ -394,3 +396,32 @@ body[data-theme] .hub-radios>label{min-height:24px;display:flex;align-items:cent
 /* Workspace analysis widgets follow the stock page pattern: the widget header already names the stock */
 body[data-theme] .wm-widget .technical-quote-title{display:none}
 body[data-theme] .wm-keystats .sk-columns{gap:8px}
+
+/* Orderbook: consistent compact, centered numeric grid across stock, workspace and tickets. */
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder){--book-font-size:10px}
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder) :is(th,td){
+ font-size:var(--book-font-size)!important;text-align:center!important;padding-inline:2px!important;
+ font-variant-numeric:tabular-nums;border-inline-end:1px solid var(--border);
+ border-bottom:1px solid var(--border)!important;
+}
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder) :is(th,td):last-child{border-inline-end:0}
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder) td :is(button,.book-lot-link,b){font-size:inherit!important;text-align:center!important;line-height:inherit}
+/* The dock has a separate 12px form-text rule. Keep that rule off the price ladder values. */
+body[data-theme] #ft-dock :is(.po-book-wide,.po-book-mobile,.ft-ladder) tr:not(.ft-confirm) :is(th,td,button,span,b,strong,i){
+ font-size:var(--book-font-size)!important;
+}
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder) td:has(.book-lot-level){padding-inline:0!important}
+body[data-theme] :is(.book-table,.sd-orderbook-rows table,.po-book-wide,.po-book-mobile,.ft-ladder) .book-lot-link{display:block;width:100%;padding-inline:6px!important;white-space:nowrap}
+body[data-theme] .book-lot-level{width:100%}
+body[data-theme] .book-own-dot{position:absolute;top:50%;width:5px;height:5px;border-radius:50%;background:var(--orange);transform:translateY(-50%);pointer-events:none}
+body[data-theme] .book-buy-lot .book-own-dot{left:1px}
+body[data-theme] .book-sell-lot .book-own-dot{right:1px}
+body[data-theme] .book-buy-lot .book-level-line{right:0;left:auto;background:var(--up)}
+body[data-theme] .book-sell-lot .book-level-line{left:0;right:auto;background:var(--down)}
+body[data-theme] .book-done.up>span:not(.muted){background:color-mix(in srgb,var(--up) 10%,transparent);padding:1px 2px}
+body[data-theme] .book-done.down>span:not(.muted){background:color-mix(in srgb,var(--down) 10%,transparent);padding:1px 2px}
+body[data-theme] .book-queue-table :is(th,td){font-size:10px!important;text-align:center!important;border-inline-end:1px solid var(--border);border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+body[data-theme] .book-queue-table tr.book-queue-own td:first-child{box-shadow:inset 3px 0 var(--orange)}
+body[data-theme] .book-queue-own-tag{font-size:10px;white-space:nowrap}
+body[data-theme] [data-book-queue-stock] tr:has(.book-queue-own-tag)>td{background:var(--selection)}
+body[data-theme] [data-book-queue-stock] tr:has(.book-queue-own-tag)>td:first-child{box-shadow:inset 3px 0 var(--orange)}
