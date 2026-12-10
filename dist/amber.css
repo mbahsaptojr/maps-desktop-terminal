@@ -30,7 +30,6 @@ body[data-theme]{
 body[data-theme] .main-shell .panel{border-color:var(--at-line-100)}
 body[data-theme] .panel-header{background:var(--at-bg-100);border-bottom:1px solid var(--at-line-100)}
 body[data-theme] .panel-title{font:500 12px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
-body[data-theme] .wl-panel .panel-title::after{content:' – W <GO>';color:var(--at-ink-muted)}
 /* Tabs: amber active, square */
 body[data-theme] :is([role=tab],.tabs button).active,body[data-theme] [role=tab][aria-selected=true]{color:var(--at-amber);border-color:var(--at-amber)}
 /* Data in mono with tabular figures */
@@ -286,3 +285,92 @@ body[data-theme] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-t
 body[data-theme=light] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.po-tape-mobile,.ft-rt-list) .flat{color:#8a6d00}
 body[data-theme] .ft-rt-list>li{height:22px;line-height:22px;font:11px/22px var(--at-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 body[data-theme] :is(.sd-table-wrap,.po-market-table){overflow-anchor:none;scroll-behavior:auto}
+
+/* ================= Portfolio: compact Amber layout =================
+   One dense stat strip, a hairline settlement row, 34px holding rows, mono figures, tight side panels. */
+body[data-theme] .ma-portfolio{gap:8px}
+body[data-theme] .ma-portfolio-toolbar{gap:0;background:var(--at-bg-100);border:1px solid var(--at-line-100)}
+body[data-theme] .ma-portfolio-nav{min-height:40px;padding:0 12px;border-bottom:1px solid var(--at-line-100)}
+body[data-theme] .ma-scenario{font-size:11px;color:var(--at-ink-muted);gap:8px}
+body[data-theme] .ma-scenario select{min-height:26px!important;height:26px;font-size:11px}
+/* KPI strip */
+body[data-theme] .ma-consolidated{padding:8px 0!important;min-height:0;gap:0;border:0;background:transparent}
+body[data-theme] .ma-consolidated .summary-item{padding:2px 14px!important;border-right:1px solid var(--at-line-100);gap:2px}
+body[data-theme] .ma-consolidated .summary-item:last-child{border-right:0}
+body[data-theme] .ma-consolidated label{font:500 10px/14px var(--at-mono)!important;letter-spacing:.08em;text-transform:uppercase;color:var(--at-ink-muted)}
+body[data-theme] .ma-consolidated strong{font:600 18px/24px var(--at-mono)!important;font-variant-numeric:tabular-nums;color:var(--at-ink)}
+body[data-theme] .ma-consolidated strong.up{color:var(--at-up)}
+body[data-theme] .ma-consolidated strong.down{color:var(--at-down)}
+body[data-theme] .ma-consolidated :is(.pnl-unit,.pnl-percent){font-size:12px;font-weight:500}
+body[data-theme] .ma-consolidated .icon-btn{min-width:22px!important;min-height:22px!important}
+/* Settlement row */
+body[data-theme] .ma-settlement{padding:0 14px!important;border-top:1px solid var(--at-line-100);background:var(--at-bg-000)}
+body[data-theme] .ma-settlement dl{min-height:28px;margin:0;justify-content:flex-start;gap:28px}
+body[data-theme] .ma-settlement dl>div{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+body[data-theme] .ma-settlement dt{font:500 10px/14px var(--at-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--at-amber)}
+body[data-theme] .ma-settlement dt time{color:var(--at-ink-muted);text-transform:none;letter-spacing:0}
+body[data-theme] .ma-settlement dd{margin:0;font:600 12px/16px var(--at-mono);color:var(--at-ink)}
+/* Panels */
+body[data-theme] .ma-layout{gap:8px}
+body[data-theme] .ma-portfolio .panel-header{min-height:36px!important;padding:4px 12px!important}
+body[data-theme] .ma-portfolio .panel-header h2{font:500 12px/16px var(--at-mono)!important;letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+body[data-theme] .ma-search input{min-height:26px!important;height:26px;font-size:11px}
+body[data-theme] .ma-holdings-toolbar{padding:6px 12px!important;min-height:0}
+body[data-theme] .ma-asset-tabs{padding:0!important;gap:4px}
+body[data-theme] .ma-asset-tabs>button{min-height:24px!important;height:24px;padding:0 10px;font-size:11px}
+/* Holdings table */
+body[data-theme] .ma-holdings th{height:28px;padding:0 10px!important;font:500 10px/14px var(--at-mono)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--at-ink-muted);background:var(--at-bg-100)}
+body[data-theme] .ma-holdings td{height:34px;padding:2px 10px!important;font-family:var(--at-mono);font-size:12px;font-variant-numeric:tabular-nums}
+body[data-theme] .ma-holdings tbody tr{height:34px}
+body[data-theme] .ma-holdings tbody tr:hover{background:var(--at-bg-200)}
+body[data-theme] .ma-holdings .hub-logo{width:20px!important;height:20px!important;min-width:20px;font-size:8px}
+body[data-theme] .ma-holdings :is(.holding-id,.holding-link){gap:8px}
+body[data-theme] .ma-holdings :is(.holding-id,.holding-link) strong{font:600 12px/14px var(--at-mono);color:var(--at-amber)}
+body[data-theme] .ma-holdings .holding-name{font:400 10px/12px var(--font-family);color:var(--at-ink-muted)}
+body[data-theme] .ma-holdings .holding-pnl{font-size:11px}
+body[data-theme] .ma-holdings .holding-more .icon-btn{min-width:22px!important;min-height:22px!important}
+body[data-theme] .ma-subtotal{padding:6px 12px!important;min-height:30px;font-family:var(--at-mono);background:var(--at-bg-000);border-top:1px solid var(--at-line-100)}
+body[data-theme] .ma-pagination{min-height:30px;padding:0 12px;font-size:11px}
+body[data-theme] .ma-pagination select{min-height:22px!important;height:22px}
+/* Side panels: allocation and recent executions */
+body[data-theme] .ma-allocation .allocation{padding:8px 12px!important}
+body[data-theme] .ma-allocation svg:not(.lucide){max-width:120px;max-height:120px}
+body[data-theme] .ma-allocation-row{padding:3px 0!important;min-height:0;font-size:11px}
+body[data-theme] .ma-allocation-row :is(strong,b,span:last-child){font-family:var(--at-mono)}
+body[data-theme] .ma-portfolio .activity-row{padding:6px 12px!important;min-height:0;gap:8px;border-bottom:1px solid var(--at-line-100)}
+body[data-theme] .ma-portfolio .activity-row strong{font:600 11px/14px var(--at-mono)}
+body[data-theme] .ma-portfolio .activity-row small{font:400 10px/13px var(--at-mono);color:var(--at-ink-muted)}
+/* Portfolio refinements */
+body[data-theme] .ma-holdings .holding-symbol .sd-stock-link{font:600 12px/14px var(--at-mono)!important;color:var(--at-amber)!important;padding:0;min-height:0!important}
+body[data-theme] .ma-holdings .holding-identity small{font:400 10px/12px var(--font-family)!important;color:var(--at-ink-muted);letter-spacing:0}
+body[data-theme] .ma-holdings .holding-identity{gap:1px}
+body[data-theme] .ma-table-footer{min-height:30px!important;padding:0 12px!important;font:400 11px/16px var(--at-mono);color:var(--at-ink-muted)}
+body[data-theme] .ma-pagination select{min-width:46px;height:22px;padding:0 18px 0 6px;font:500 11px/20px var(--at-mono)}
+body[data-theme] .ma-pagination .icon-btn{min-width:22px!important;min-height:22px!important}
+body[data-theme] .ma-settlement dl{display:flex!important;flex-wrap:wrap}
+body[data-theme] .ma-allocation-row{display:grid!important;grid-template-columns:1fr auto auto;align-items:center;column-gap:10px;row-gap:0;padding:4px 0!important;border-bottom:1px solid var(--at-line-100)}
+body[data-theme] .ma-allocation-row>span{font-size:11px;color:var(--at-ink)}
+body[data-theme] .ma-allocation-row strong{font:600 11px/14px var(--at-mono);order:3}
+body[data-theme] .ma-allocation-row small{font:400 10px/14px var(--at-mono);color:var(--at-ink-muted);order:2}
+body[data-theme] .ma-allocation-row .swatch{border-radius:0!important;width:8px;height:8px}
+body[data-theme] .ma-allocation .ma-allocation-row{grid-template-columns:minmax(0,1fr) auto 44px!important;gap:0 10px!important}
+body[data-theme] .ma-allocation .ma-allocation-row small{grid-column:2!important;grid-row:1;padding-left:0!important;text-align:right}
+body[data-theme] .ma-allocation .ma-allocation-row strong{grid-column:3;grid-row:1;text-align:right}
+/* Portfolio sub-tabs (Transaction History, Orders, Return): compact */
+body[data-theme] .ma-portfolio .pf-wrap{margin-top:0!important}
+body[data-theme] .ma-portfolio-toolbar{margin-bottom:8px!important}
+body[data-theme] .ma-portfolio .pf-body{padding:0 12px 8px!important}
+body[data-theme] .ma-portfolio .pf-hist-tools{padding:6px 0!important;margin:0!important;min-height:0}
+body[data-theme] .ma-portfolio .pf-hist-tools :is(input,select,.pf-search){min-height:26px!important;height:26px;font-size:11px}
+body[data-theme] .ma-portfolio .pf-hist th{height:26px;padding:0 10px!important;font:500 10px/14px var(--at-mono)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--at-ink-muted);background:var(--at-bg-100)}
+body[data-theme] .ma-portfolio .pf-hist td{height:28px;padding:2px 10px!important;font-family:var(--at-mono);font-size:12px;font-variant-numeric:tabular-nums}
+body[data-theme] .ma-portfolio .pf-hist tbody tr:first-child:has(th,td[colspan]) :is(th,td){height:24px;padding:0 10px!important;font:600 10px/14px var(--at-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--at-amber);background:var(--at-bg-200)}
+body[data-theme] .ma-portfolio .pf-wrap .panel>.panel-header{min-height:34px!important;height:34px;padding:0 12px!important}
+/* Option groups in dialogs: aligned grid, uniform rows */
+body[data-theme] .table-settings{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}
+body[data-theme] .tape-column-options{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:28px;gap:0 12px;align-content:start;margin:0;padding:0;border:0}
+body[data-theme] .tape-column-options legend{grid-column:1/-1;padding:0 0 6px;margin-bottom:6px;width:100%;border-bottom:1px solid var(--at-line-100);font:500 10px/14px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+body[data-theme] .tape-column-options label{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;white-space:nowrap;min-height:28px}
+body[data-theme] .tape-column-options input{margin:0;flex:none}
+body[data-theme] .hub-radios>legend{font:500 10px/14px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber);margin-bottom:4px}
+body[data-theme] .hub-radios>label{min-height:24px;display:flex;align-items:center;gap:8px;font-size:12px}
