@@ -29,7 +29,7 @@
  function tabbar(group,items,current,key='',label=group){return `<div class="sd-tabbar"><button class="icon-btn small" data-sd-scroll="-1" aria-label="Scroll ${group} tabs left">${icon('chevron-left')}</button><div class="sd-tabs" role="tablist" aria-label="${label}" data-keep-scroll="sd-tabs-${key}${group}">${items.map(t=>`<button role="tab" aria-selected="${t===current}" class="${t===current?'active':''}" data-sd-tab="${group}" data-value="${t}">${uiText(tabsLabel(group,t))}</button>`).join('')}</div><button class="icon-btn small" data-sd-scroll="1" aria-label="Scroll ${group} tabs right">${icon('chevron-right')}</button></div>`}
  function tape(view=ui){const rows=view.frozenTape||MAPSLive.tape(view.code,24);return rows.filter(t=>view.side==='All'||t.side===view.side).slice(0,30)}
  const tradeTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
- function tapeTable(done=false,view=ui){const rows=tape(view),previous=by(view.code).prev;return rows.length||!done?table(done?['Time','Price','Buyer','Seller','Lot']:['Time','Price','Change','Action','Lot'],rows.map((t,i)=>{const tm=tradeTime.format(t.time);return done?[tm,fmt(t.price),H.brokers[i%H.brokers.length].code,H.brokers[(i+7)%H.brokers.length].code,fmt(t.lot)]:[tm,fmt(t.price),`<span class="${H.tone(t.price-previous)}">${H.signedPct((t.price/previous-1)*100)}</span>`,`<span class="${t.side==='Buy'?'up':'down'}">${t.side}</span>`,fmt(t.lot)]}), '',done?null:rows.map(t=>t.id)):H.empty('No trades match this filter')}
+ function tapeTable(done=false,view=ui){const rows=tape(view),previous=by(view.code).prev;return rows.length||!done?table(done?['Time','Price','Buyer','Seller','Lot']:['Time','Price','Change','Action','Lot'],rows.map((t,i)=>{const tm=tradeTime.format(t.time);return done?[tm,fmt(t.price),H.brokers[i%H.brokers.length].code,H.brokers[(i+7)%H.brokers.length].code,fmt(t.lot)]:[`${tm}`,`<span class="${H.tone(t.price-previous)}">${fmt(t.price)}</span>`,`<span class="${H.tone(t.price-previous)}">${H.signedPct((t.price/previous-1)*100)}</span>`,`<span class="${t.side==='Buy'?'up':'down'}">${t.side}</span>`,fmt(t.lot)]}), '',done?null:rows.map(t=>t.id)):H.empty('No trades match this filter')}
  function queue(view=ui){const s=by(view.code);return table(['Order #','Side','Price','Lot','Order count'],Array.from({length:18},(_,i)=>{const bid=i%2===0,price=MAPSDemoTrading.stepPrice(s.price,bid?-1:1);return [`DEMO-${s.code}-${String(i+1).padStart(3,'0')}`,`<span class="${bid?'up':'down'}">${bid?'Bid':'Offer'}</span>`,fmt(price),fmt(Math.round(H.rand(s.code+'q'+i,10,2000))),fmt(Math.round(H.rand(s.code+'f'+i,1,25)))]}))}
 
  function book(s,scrollKey){
@@ -478,12 +478,23 @@
  function afterRender(){window.MAPSDetailLayout?.mount();afterRenderTabs()}
  function afterRenderTabs(){document.querySelectorAll('.sd-page .sd-table-wrap,.sd-page .table-wrap').forEach(el=>{const host=el.closest('.sd-detail-content,.sd-market-content,.sd-activity-content');if(!host||el.closest('.sd-orderbook-rows'))return;const available=host.clientHeight-el.offsetTop-12;el.style.maxHeight=Math.max(110,available)+'px'});document.querySelectorAll('.sd-detail-content,.sd-market-content,.sd-activity-content').forEach(el=>el.classList.toggle('sd-has-empty',!!el.querySelector('.hub-empty,.empty')&&!el.querySelector('table,.fund-widget-metrics')));document.querySelectorAll('.sd-tabs').forEach(el=>{const sync=()=>{const left=el.previousElementSibling,right=el.nextElementSibling,fits=el.scrollWidth<=el.parentElement.clientWidth-24;left.hidden=fits||el.scrollLeft<2;right.hidden=fits||el.scrollLeft+el.clientWidth>=el.scrollWidth-2;left.disabled=left.hidden;right.disabled=right.hidden};el.onscroll=sync;sync()})}
  document.addEventListener('keydown',e=>{const tab=e.target.closest('.sd-tabs>[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const items=[...tab.parentElement.children],i=items.indexOf(tab),j=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length,key=tab.parentElement.dataset.keepScroll,value=items[j].dataset.value;items[j].click();document.querySelector(`.sd-tabs[data-keep-scroll="${CSS.escape(key)}"] [data-value="${value}"]`)?.focus()});
- window.MAPSStockDetail={get activeCode(){return ui.code},open,openSection,page,topbar,searchStock,hscDirectory,get reportView(){return ui.report},reportViewFor:element=>viewFor(element).report,afterRender,afterRenderTabs,refreshMarketData,removeFavoriteSlot,setFavoriteStock,code:()=>ui.code};
+ window.MAPSStockDetail={get activeCode(){return ui.code},open,openSection,page,topbar,searchStock,hscDirectory,get reportView(){return ui.report},reportViewFor:element=>viewFor(element).report,afterRender,afterRenderTabs,refreshMarketData,refreshTapes,removeFavoriteSlot,setFavoriteStock,code:()=>ui.code};
  if(MAPSDemoLogin.isLoggedIn()){
   const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
   const dashboardRoute=/^#(?:watchlist|research)(?:\/|$)/.test(location.hash);
   if(!location.hash||location.hash==='#login'||(reload&&dashboardRoute&&state.reloadToSideMenuHome))openHomePage();
   else route();
+ }
+ function refreshTapes(){
+  if(state.page!=='watchlist')return;
+  document.querySelectorAll('.sd-right [data-sd-tape] tbody').forEach(host=>{
+   const column=host.closest('.sd-right'),view=viewFor(column);
+   if(!view.code||view.frozenTape)return;
+   const next=document.createElement('template');
+   next.innerHTML=tapeTable(false,view);
+   const body=next.content.querySelector('tbody');
+   if(body)MAPSLive.syncTape(host,body.innerHTML,column);
+  });
  }
  function refreshMarketData(){
   document.querySelectorAll('[data-sd-change]').forEach(el=>{

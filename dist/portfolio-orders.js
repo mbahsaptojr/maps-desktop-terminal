@@ -56,7 +56,7 @@
   const s=stocks.find(s=>s.code===code);if(!s)return `<div class="empty">${icon('chart-no-axes-combined')}<strong>No stock selected</strong><p>Choose a stock to see its market depth and recent trades.</p></div>`;
   if(tab==='Running trade'){
    const rows=(window.MAPSLive?.tape(s.code,20)||[]).slice(0,40),time=t=>new Date(t.time).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'});
-   return `<div class="po-market-table" data-po-tape-code="${s.code}"><table class="po-tape-wide"><thead><tr><th>Time</th><th>Price</th><th>Action</th><th>Lot</th></tr></thead><tbody>${rows.map(t=>`<tr data-trade-id="${t.id}"><td>${time(t)}</td><td>${fmt(t.price)}</td><td class="${t.side==='Buy'?'up':'down'}">${t.side}</td><td>${fmt(t.lot)}</td></tr>`).join('')}</tbody></table><div class="po-tape-mobile">${rows.map(t=>`<div data-trade-id="${t.id}"><strong class="${t.side==='Buy'?'up':'down'}">${fmt(t.price)} <span>${t.side}</span></strong><small>${time(t)} · ${fmt(t.lot)} lot</small></div>`).join('')}</div>${rows.length?'':'<div class="empty"><strong>No recent trades</strong><p>Refresh to check for trades in this session.</p></div>'}</div>`;
+   return `<div class="po-market-table" data-po-tape-code="${s.code}"><table class="po-tape-wide"><thead><tr><th>Time</th><th>Price</th><th>Action</th><th>Lot</th></tr></thead><tbody>${rows.map(t=>`<tr data-trade-id="${t.id}"><td>${time(t)}</td><td class="${t.price>s.prev?'up':t.price<s.prev?'down':'flat'}">${fmt(t.price)}</td><td class="${t.side==='Buy'?'up':'down'}">${t.side}</td><td>${fmt(t.lot)}</td></tr>`).join('')}</tbody></table><div class="po-tape-mobile">${rows.map(t=>`<div data-trade-id="${t.id}"><strong class="${t.side==='Buy'?'up':'down'}">${fmt(t.price)} <span>${t.side}</span></strong><small>${time(t)} · ${fmt(t.lot)} lot</small></div>`).join('')}</div>${rows.length?'':'<div class="empty"><strong>No recent trades</strong><p>Refresh to check for trades in this session.</p></div>'}</div>`;
   }
   const priceButton=(price,side)=>`<button data-po-book-price="${price}" aria-label="Use ${side==='ask'?'offer':side} price ${fmt(price)}">${fmt(price)}</button>`;
   const {rows,bids,asks,buyLots,sellLots,peak,depth}=bookLadder(s,priceButton,{sparse:true});
@@ -64,6 +64,17 @@
   return `${bookSummary(s)}<div class="po-market-table" data-po-book-code="${s.code}"><table class="po-book po-book-wide"><thead><tr><th>Freq</th><th>Lot</th><th>Bid</th><th>Offer</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${rows}</tbody></table><table class="po-book-mobile"><thead><tr><th>Price</th><th>Lot</th><th>Freq</th></tr></thead><tbody>${ladder.map(l=>`<tr class="po-ladder-${l.side}"><td><button class="${bookPriceTone(s,l.price)}" data-po-book-price="${l.price}" aria-label="Use ${l.side==='ask'?'offer':l.side} price ${fmt(l.price)}">${fmt(l.price)}</button></td><td>${bookLot(s,l.price,l.lot,l.side==='bid'?'Buy':'Sell',l.lot/peak*100)}</td><td class="book-frequency">${bookFrequency(l.lot,l.best)}</td></tr>`).join('')}</tbody></table></div><div class="po-book-footer"><div class="po-book-summary"><span class="up">${fmt(buyLots)}</span><span>Total depth</span><span class="down">${fmt(sellLots)}</span></div>${bookDepth(depth)}</div>`;
  }
 
+ function refreshTapes(){
+  document.querySelectorAll('[data-po-tape-code]').forEach(host=>{
+   if(host.closest('[hidden]'))return;
+   const next=document.createElement('template');
+   next.innerHTML=marketContent(host.dataset.poTapeCode,'Running trade');
+   for(const selector of ['.po-tape-wide tbody','.po-tape-mobile']){
+    const from=next.content.querySelector(selector),to=host.querySelector(selector);
+    if(from&&to)MAPSLive.syncTape(to,from.innerHTML);
+   }
+  });
+ }
  function refreshMarketData(){
   document.querySelectorAll('[data-po-book-code]').forEach(book=>{
    if(book.closest('[hidden]'))return;
@@ -132,5 +143,5 @@
   if(d.poRefresh)open(null,null,true)
  });
  document.addEventListener('keydown',e=>{const tab=e.target.closest('[data-po-market-tab]');if(!tab||!draft||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();draft.marketTab=e.key==='Home'?'Orderbook':e.key==='End'?'Running trade':draft.marketTab==='Orderbook'?'Running trade':'Orderbook';paintMarket();root().querySelector('[data-po-market-tab="'+draft.marketTab+'"]').focus()});
- window.MAPSPortfolio={open,marketContent,refreshMarketData,syncStock:code=>{if(draft&&stocks.some(s=>s.code===code)){delete draft.sizingPercent;draft.code=code;draft.price=stock(code).price}},usePrice:(code,price)=>{if(draft?.code===code){delete draft.sizingPercent;draft.price=price;if(!draft.amendId)draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}else open(code,'Buy',false,price)},mount:(host,code,side='Buy',keep=true,price,amendOrder)=>open(code,side,keep&&draft?.code===code&&draft?.amendId===amendOrder?.id,price,host,amendOrder)};
+ window.MAPSPortfolio={open,marketContent,refreshMarketData,refreshTapes,syncStock:code=>{if(draft&&stocks.some(s=>s.code===code)){delete draft.sizingPercent;draft.code=code;draft.price=stock(code).price}},usePrice:(code,price)=>{if(draft?.code===code){delete draft.sizingPercent;draft.price=price;if(!draft.amendId)draft.type='Limit';if(draft.expiry==='FAK')draft.expiry='DAY';open(null,null,true)}else open(code,'Buy',false,price)},mount:(host,code,side='Buy',keep=true,price,amendOrder)=>open(code,side,keep&&draft?.code===code&&draft?.amendId===amendOrder?.id,price,host,amendOrder)};
 })();

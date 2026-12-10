@@ -35,8 +35,13 @@
     return !['Sat','Sun'].includes(weekday)&&clock>='16:15:00 WIB'&&clock<'16:30:00 WIB';
   }
 
-  function makeTrade(t = new Date()) {
+  function makeTrade(t = new Date(), repeat = null) {
     const r = rng('rt:' + seq++);
+    // A split print: same stock and price as the previous trade, a different volume, still its own row.
+    if (repeat) {
+      const lot = Math.max(1, Math.round((r() ** 2) * 900));
+      return { ...repeat, id: seq, time: t, lot, value: repeat.price * lot * 100 };
+    }
     // When the tape is limited to a list or one stock, bias new trades towards it so the panel keeps flowing.
     const pool = tapeSourceCodes(v.rtSource).map(H.stockBy).filter(Boolean);
     // Unfiltered tape follows liquidity: most prints come from the 150 most traded names.
@@ -347,9 +352,16 @@
     const notation=notationLetters(s.code);
     return notation.length?stockBadge(notation.length===1?notation[0]:'!','notation','Notasi Khusus: '+notation.join(', ')):'';
   }
+  // Compact sector label shown for every stock in lists, so each row carries the same information.
+  const sectorShort={'Basic Materials':'Materials','Consumer Cyclicals':'Cyclicals','Consumer Non-Cyclicals':'Non-Cyclicals','Transportation & Logistic':'Transport','Properties & Real Estate':'Property'};
+  function listSectorTag(s){
+    const sector=s.sector;
+    if(!sector||/warrant|right|etf/i.test(sector))return '';
+    return `<span class="tag stock-classification sector list-sector" title="Sector: ${esc(sector)}">${esc(sectorShort[sector]||sector)}</span>`;
+  }
   function listStockTags(s){
     if(MAPSInstruments.get(s.code))return '';
-    return issuerTags(s,['Day Trade','Trading Limit','Suspended'])+listNotationBadge(s)+corporateBadge(s.code);
+    return listSectorTag(s)+issuerTags(s,['Day Trade','Trading Limit','Suspended'])+listNotationBadge(s)+corporateBadge(s.code);
   }
   const discoverSymbol = (s, badge = '') => symbolCell(s, `<small class="mk-discover-name">${esc(s.name)}</small>`, badge+corporateBadge(s.code));
 
@@ -1174,7 +1186,6 @@
     if(!bodies.length)return;
     const rows=rtRows();
     bodies.forEach(body=>MAPSLive.syncTape(body,rows));
-    icons();
   }
 
   document.addEventListener('click', e => {
@@ -1229,21 +1240,34 @@
     if (br) { window.MAPSBroker?.openBroker(br.dataset.mkBroker); }
   });
 
-  // Live tape: trades keep arriving; while paused they are held and counted, then shown on resume.
-  setInterval(() => {
+  // Live tape: dense terminal flow. Every 100–200 ms a batch of 0–N trades lands just under the header
+  // (newest on top), the rest shift down by that many rows and the oldest drop out of the viewport.
+  // No animation: rows snap to their new slot. Quiet ticks change nothing.
+  function tapeBatchSize() {
+    const x = Math.random();
+    return x < 0.18 ? 0 : x < 0.62 ? 1 : x < 0.84 ? 2 : x < 0.95 ? 3 + Math.floor(Math.random() * 2) : 5 + Math.floor(Math.random() * 4);
+  }
+  function tapeTick() {
     const live = window.MAPSLive?.on();
     const now=new Date(), finalNego=negoOnly(now);
-    if (document.hidden || (sessionInfo(now).tone !== 'open' && !finalNego) || (!live && state.page !== 'markets' && !document.querySelector('[data-mk-embedded-tape]:not([hidden] *)'))) return;
+    if (document.hidden || (sessionInfo(now).tone !== 'open' && !finalNego) || (!live && state.page !== 'markets' && !document.querySelector('[data-mk-embedded-tape]:not([hidden] *), [data-widget-type="market-tape"]'))) return;
     seedTrades();
-    const n = 1 + Math.floor(Math.random() * (live ? 2 : 3));
+    const n = tapeBatchSize();
+    if (!n) return;
     const codes = v.rtSource ? new Set(tapeSourceCodes(v.rtSource)) : null;
-    let matched = 0;
-    for (let i = 0; i < n; i++) { const t = makeTrade(now); trades.unshift(t); if (passes(t, codes)) matched++; }
+    let matched = 0, last = null;
+    for (let i = 0; i < n; i++) {
+      const t = last && Math.random() < 0.35 ? makeTrade(now, last) : makeTrade(now);
+      trades.unshift(t); last = t;
+      if (passes(t, codes)) matched++;
+    }
     trades.length = Math.min(trades.length, 400);
     if (v.rtPaused) { queued += matched; document.querySelectorAll('[data-mk-queued]').forEach(q=>q.textContent=queued); }
-    else refreshRt();
+    else if (matched) refreshRt();
     if(state.page==='trading')window.MAPSWidgets?.refreshMarketTape();
-  }, 1000);
+  }
+  // Start after every script has loaded (live.js comes later); a failing tick never stops the loop.
+  setTimeout(function loop(){ try { if (window.MAPSLive) tapeTick(); } catch (error) { console.error(error); } setTimeout(loop, 100 + Math.random() * 100); }, 1000);
 
   // ---------- drag panels to reorder ----------
   let move = null;

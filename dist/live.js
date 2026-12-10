@@ -77,8 +77,6 @@
       if (now - entry.wanted > 15000) return;
       const s = stocks.find(x => x.code === code); if (!s) return;
       if (Math.random() < 0.45) { const dir = moveOne(s); if (dir && !changed.includes(code)) changed.push(code); }
-      const k = 1 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < k; i++) pushTrade(code, s.price, Math.random() > 0.48 ? 'Buy' : 'Sell', Math.max(1, Math.round(Math.random() ** 3 * 3000)));
     });
     paint(changed);
   }
@@ -255,6 +253,7 @@
     badge,
     patch,
     syncTape,
+    onTape: fn => tapeListeners.add(fn),
     syncBook,
     flash,
     drift: key => { if (!drifts.has(key)) drifts.set(key, 0); return drifts.get(key); },
@@ -278,5 +277,37 @@
     }
   };
   setInterval(tick, 1000);
+
+  // ---------- stock tapes: dense terminal flow ----------
+  // Every 100–200 ms each watched stock receives a batch of 0–N prints (newest on top). Some prints repeat
+  // the previous one's price with a different volume (a split fill). Views only sync their tape bodies:
+  // rows snap into place, nothing animates. Quiet ticks leave the screen untouched.
+  const tapeListeners = new Set();
+  function tapeBatch() {
+    const x = Math.random();
+    return x < 0.3 ? 0 : x < 0.7 ? 1 : x < 0.88 ? 2 : x < 0.97 ? 3 : 4 + Math.floor(Math.random() * 3);
+  }
+  function tapeTick() {
+    if (!enabled || document.hidden || sessionInfo().tone !== 'open' || !window.MAPSHub?.isTradingDay(new Date())) return;
+    const now = Date.now(), touched = [];
+    tapes.forEach((entry, code) => {
+      if (now - entry.wanted > 15000) return;
+      const s = stocks.find(x => x.code === code); if (!s) return;
+      const n = tapeBatch(); if (!n) return;
+      let last = null;
+      for (let i = 0; i < n; i++) {
+        const split = last && Math.random() < 0.35;
+        const price = split ? last.price : Math.random() < 0.7 ? s.price : MAPSDemoTrading.stepPrice(s.price, Math.random() < 0.5 ? 1 : -1);
+        const side = split ? last.side : Math.random() > 0.48 ? 'Buy' : 'Sell';
+        last = pushTrade(code, price, side, Math.max(1, Math.round(Math.random() ** 3 * (split ? 600 : 3000))));
+      }
+      touched.push(code);
+    });
+    if (!touched.length) return;
+    for (const view of [window.MAPSStockDetail, window.MAPSPortfolio, window.MAPSFastTrade]) view?.refreshTapes?.();
+    window.MAPSWidgets?.refreshRunningTapes?.();
+    tapeListeners.forEach(fn => { try { fn(touched); } catch (error) { console.error(error); } });
+  }
+  (function loop() { try { tapeTick(); } catch (error) { console.error(error); } setTimeout(loop, 100 + Math.random() * 100); })();
   if (enabled) render();
 })();

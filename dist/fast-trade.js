@@ -146,7 +146,7 @@
   }
   function tape(s) {
     const t = window.MAPSLive ? MAPSLive.tape(s.code, 12).slice(0, 12) : [];
-    return t.map(x => `<li data-trade-id="${x.id}"><time>${x.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</time><b class="${x.side === 'Buy' ? 'up' : 'down'}">${fmt(x.price)}</b><span>${fmt(x.lot)}</span><em>${x.side === 'Buy' ? 'B' : 'S'}</em></li>`).join('') || '<li class="muted" data-trade-id="empty">No trades yet.</li>';
+    return t.map(x => `<li data-trade-id="${x.id}"><time>${x.time.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' })}</time><b class="${x.price > s.prev ? 'up' : x.price < s.prev ? 'down' : 'flat'}">${fmt(x.price)}</b><span>${fmt(x.lot)}</span><em>${x.side === 'Buy' ? 'B' : 'S'}</em></li>`).join('') || '<li class="muted" data-trade-id="empty">No trades yet.</li>';
   }
 
   // ---------- dock and mobile preview (outside #app, refreshed after every render) ----------
@@ -547,5 +547,12 @@
   };
   actions['fast-trade'] = button => dockCode ? (dockCode = null, refresh()) : open(button?.dataset.code||headerOrderCode()||stocks[0].code);
   window.MAPSWidgets?.register([{ id: 'fast-trade', name: 'Fast Order', category: 'Trading', icon: 'zap', description: 'Set the lot once, then buy or sell straight from the price ladder.', w: 4, h: 13, minW: 3, minH: 9, render: w => panel(w.code, 'w-' + w.id, 'widget') }]);
-  window.MAPSFastTrade = { open, openOrder, finishAmend:id=>{if(pickedOrderId===id){pickedOrderId=undefined;orderKeep=false}}, followStock:code=>{if(pickedOrderId||!dockCode||!st(code))return;window.MAPSStockPicker?.close();dockCode=code;orderKeep=true;window.MAPSPortfolio?.syncStock(code)}, depth:(code,price)=>depth(st(code),price,price), close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
+  function refreshTapes() {
+    if (dragging) return;
+    document.querySelectorAll('[data-ft-key]').forEach(el => {
+      const s = st(el.dataset.ftCode), rt = el.querySelector('[data-ft-rt-list]');
+      if (s && rt) MAPSLive.syncTape(rt, tape(s));
+    });
+  }
+  window.MAPSFastTrade = { refreshTapes, open, openOrder, finishAmend:id=>{if(pickedOrderId===id){pickedOrderId=undefined;orderKeep=false}}, followStock:code=>{if(pickedOrderId||!dockCode||!st(code))return;window.MAPSStockPicker?.close();dockCode=code;orderKeep=true;window.MAPSPortfolio?.syncStock(code)}, depth:(code,price)=>depth(st(code),price,price), close: () => { dockCode = null; mobileCode = null; refresh(); }, mobile: code => { mobileCode = code; refresh(); }, panel, settings: () => ({ ...settings }) };
 })();

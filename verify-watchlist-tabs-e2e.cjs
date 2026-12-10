@@ -72,19 +72,20 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
     assert(shape.some(button=>button.selected));
     assert(shape.some(button=>!button.selected));
     for(const button of shape){
-     assert(button.radius>=99,'Subtabs and choice buttons use pill corners');
+     assert(button.radius<=4,'Subtabs and choice buttons use squared terminal corners');
      if(button.selected){
-      assert.equal(button.color,'rgb(255, 255, 255)');
+      assert.equal(button.color,onOrange,'Selected pills use the on-accent text colour');
       assert.equal(button.background,orange);
       assert.equal(button.border,orange);
      }else assert.notEqual(button.background,orange);
     }
    }
   }
+  const onOrange=await deep.evaluate(()=>{const probe=document.createElement('i');probe.style.color='var(--on-orange)';(document.querySelector('.main-shell')||document.body).append(probe);const color=getComputedStyle(probe).color;probe.remove();return color});
   const orange=await deep.evaluate(()=>{
    const probe=document.createElement('i');
    probe.style.color='var(--orange)';
-   document.body.append(probe);
+   (document.querySelector(".main-shell")||document.body).append(probe);
    const color=getComputedStyle(probe).color;
    probe.remove();
    return color;
@@ -92,9 +93,14 @@ const base = process.env.MAPS_TEST_URL || 'http://127.0.0.1:4173';
   for(const name of tabs){
    const top=mainTabs.getByRole('tab',{name,exact:true});
    await top.click();
-   const selectedStyle=await top.evaluate(tab=>({
-    color:getComputedStyle(tab).color,border:getComputedStyle(tab).borderBottomColor,
-   }));
+   let selectedStyle;
+   for(let tries=0;tries<20;tries++){
+    selectedStyle=await top.evaluate(tab=>({
+     color:getComputedStyle(tab).color,border:getComputedStyle(tab).borderBottomColor,
+    }));
+    if(selectedStyle.color===orange&&selectedStyle.border===orange)break;
+    await deep.waitForTimeout(50);
+   }
    assert.deepEqual(selectedStyle,{color:orange,border:orange},name+' uses the orange primary highlight');
    if(pillGroups[name])await verifyPills(mainBody.locator(pillGroups[name]));
   }

@@ -1,0 +1,288 @@
+/* Amber Terminal design system, applied to the Watchlist page only.
+   Tokens come from the Amber Terminal design system (dark + light print themes).
+   Scope: every page of the app (body), in dark and light themes. */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+body[data-theme=dark]{
+ --at-bg-000:#000;--at-bg-100:#181818;--at-bg-200:#202020;--at-bg-300:#343434;--at-line-100:#2c2c2c;--at-line-200:#6b6b74;
+ --at-ink:#f2f2ee;--at-ink-muted:#a3a3a8;--at-ink-faint:#77777e;--at-amber:#fea028;--at-amber-soft:#2e1d06;--at-on-amber:#000;
+ --at-select:#0050b8;--at-on-select:#fff;--at-link:#60b0fc;--at-up:#50ec6c;--at-down:#fc1c3c;--at-flat:#c8c8cc;--at-marker:#40ecfc;
+}
+body[data-theme=light]{
+ --at-bg-000:#fff;--at-bg-100:#f6f5f2;--at-bg-200:#eceae5;--at-bg-300:#e2dfd8;--at-line-100:#d9d6cf;--at-line-200:#8a8780;
+ --at-ink:#141414;--at-ink-muted:#57544e;--at-ink-faint:#7d7a73;--at-amber:#a85600;--at-amber-soft:#fff1dc;--at-on-amber:#000;
+ --at-select:#0050b8;--at-on-select:#fff;--at-link:#1557c9;--at-up:#00662e;--at-down:#d4213b;--at-flat:#57544e;--at-marker:#00809a;
+}
+/* Map Amber tokens onto the app's own tokens so every panel on the page follows them. */
+body[data-theme]{
+ --canvas:var(--at-bg-100);--surface:var(--at-bg-000);--chart-bg:var(--at-bg-000);--subtle:var(--at-bg-200);--muted:var(--at-bg-300);
+ --border:var(--at-line-100);--grid:var(--at-line-100);--text:var(--at-ink);--body:var(--at-ink);--strong:var(--at-ink);
+ --secondary:var(--at-ink-muted);--placeholder:var(--at-ink-faint);--orange:var(--at-amber);--accent-text:var(--at-amber);--accent-interaction:var(--at-amber);
+ --selection:var(--at-amber-soft);--up:var(--at-up);--down:var(--at-down);--control-hover:var(--at-bg-200);
+ --on-orange:var(--at-on-amber);--orange-action:#fea028;--orange-action-hover:#ffb84d;--orange-action-pressed:#e88f1a;--warning:var(--at-amber);
+ --info:var(--at-link);--active:var(--at-select);--on-active:var(--at-on-select);--error:var(--at-down);
+ --radius:4px;--button-radius:2px;--badge-radius:2px;
+ --toast-bg:var(--at-bg-300);--toast-text:var(--at-ink);
+ --font-family:Figtree,"Avenir Next","Segoe UI",system-ui,sans-serif;--at-mono:"IBM Plex Mono","SF Mono",Consolas,monospace;
+ font-family:var(--font-family);
+}
+.main-shell{background:var(--at-bg-100)}
+body[data-theme] .main-shell .panel{border-color:var(--at-line-100)}
+body[data-theme] .panel-header{background:var(--at-bg-100);border-bottom:1px solid var(--at-line-100)}
+body[data-theme] .panel-title{font:500 12px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+body[data-theme] .wl-panel .panel-title::after{content:' – W <GO>';color:var(--at-ink-muted)}
+/* Tabs: amber active, square */
+body[data-theme] :is([role=tab],.tabs button).active,body[data-theme] [role=tab][aria-selected=true]{color:var(--at-amber);border-color:var(--at-amber)}
+/* Data in mono with tabular figures */
+body[data-theme] :is(.wl-px,.wl-px b,.wl-px small,.book-cell,.num,.mono,td.n,td.num,td.right,.sc-table td.mono){font-family:var(--at-mono);font-variant-numeric:tabular-nums}
+body[data-theme] td{font-variant-numeric:tabular-nums}
+
+/* ---- Watchlist grid (dense rows, amber tickers) ---- */
+body[data-theme] .wl-panel{--watchlist-row-height:46px;background:var(--at-bg-000)}
+body[data-theme] .wl-panel .wl-row{min-height:46px;height:46px;padding:0 10px;border-bottom:1px solid var(--at-line-100);background:var(--at-bg-000);border-radius:0}
+body[data-theme] .wl-panel .wl-row:hover{background:var(--at-bg-200)}
+body[data-theme] .wl-panel .wl-ticker{color:var(--at-amber);font:600 13px/16px var(--at-mono);letter-spacing:.02em}
+body[data-theme] .wl-panel .wl-name{color:var(--at-ink-muted);font-size:11px}
+body[data-theme] .wl-panel .wl-px b{color:var(--at-ink);font-weight:500;font-size:13px}
+body[data-theme] .wl-panel .wl-px small{font-size:11px}
+body[data-theme] .wl-panel .wl-px small.up::before{content:'▲ '}
+body[data-theme] .wl-panel .wl-px small.down::before{content:'▼ '}
+body[data-theme] .wl-panel .wl-px small:not(.up):not(.down){color:var(--at-flat)}
+/* Neutral sparkline: direction is told by the change column */
+body[data-theme] .wl-panel .wl-row svg :is(polyline,path){stroke:var(--at-ink-muted)!important}
+body[data-theme] .wl-panel .wl-row svg :is(line){stroke:var(--at-line-200)!important}
+/* Selected row: select ground, on-select text, changes lose colour but keep sign */
+body[data-theme] .wl-panel .wl-row.active{background:var(--at-select);box-shadow:none}
+body[data-theme] .wl-panel .wl-row.active :is(.wl-ticker,.wl-name,.wl-px b,.wl-px small){color:var(--at-on-select)}
+body[data-theme] .wl-panel .wl-row.active svg :is(polyline,path){stroke:var(--at-on-select)!important}
+/* Toolbar (list picker, add, sort) as amber FieldSelect */
+body[data-theme] .wl-bar{background:var(--at-bg-100);border-bottom:1px solid var(--at-line-100)}
+body[data-theme] .wl-bar .wl-group-btn{color:var(--at-amber);font:600 12px/16px var(--at-mono);background:var(--at-bg-300);border-radius:0}
+/* Focus ring uses link */
+body[data-theme] :is(button,a,input,select,[tabindex]):focus-visible{outline:2px solid var(--at-link);outline-offset:1px}
+/* Buy / Sell keep meaning but square */
+body[data-theme] .topbar :is(.buy,.sell,.fast-order,.btn){border-radius:0}
+body[data-theme] .wl-panel .wl-row .stock-code{gap:8px;min-width:0}
+body[data-theme] .wl-panel .wl-row .stock-code>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+body[data-theme] .wl-panel .wl-row strong{display:flex;align-items:center;gap:4px;white-space:nowrap;line-height:16px;overflow:hidden}
+body[data-theme] .wl-panel .wl-row strong :is(svg,.lucide){width:12px;height:12px;flex:none}
+body[data-theme] .wl-panel .wl-row .wl-name{line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-theme] .wl-panel .wl-row .hub-logo{width:26px;height:26px;flex:none}
+body[data-theme] .wl-panel .wl-px{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:16px}
+body[data-theme] .wl-panel .wl-row strong{flex-wrap:nowrap!important;flex-direction:row!important}body[data-theme] .wl-panel .wl-row strong>*{flex:none;display:inline-flex;align-items:center;margin:0}
+/* Light theme: amber surfaces use the deeper print amber with white text for contrast. */
+body[data-theme=light]{--on-orange:#fff;--orange-action:#a85600;--orange-action-hover:#8f4800;--orange-action-pressed:#7a3d00}
+
+/* ================= Consistency layer: one type and control scale for every page ================= */
+/* Fonts: everything inherits Figtree; data classes switch to IBM Plex Mono above. */
+body[data-theme] :is(h1,h2,h3,h4,h5,input,button,select,textarea,table,th,td,small,label){font-family:inherit}
+/* Panel and section titles: function-code style (12px mono, uppercase, amber). Editorial headlines keep their size. */
+body[data-theme] #workspace :is(.panel-title,.panel-header h2,.panel-header h3,.ba-panel-title,.mk-title){font:500 12px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+/* Tabs: one style. Underline tabs 12px/600, muted until active; active = amber text + 2px amber underline. */
+body[data-theme] #workspace :is([role=tab],.tabs>button,.page-tabs>button,.hub-tabs>button){font-size:12px;line-height:16px;font-weight:600!important;letter-spacing:.01em;color:var(--at-ink-muted)}
+body[data-theme] #workspace :is([role=tab],.tabs>button,.page-tabs>button,.hub-tabs>button):hover{color:var(--at-ink)}
+body[data-theme] #workspace :is([role=tab][aria-selected=true],.tabs>button.active,.page-tabs>button.active,.hub-tabs>button.active,.tabs>button.on){color:var(--at-amber)}
+/* Pills / segmented choices (chips): 11px/600, 28px tall, amber fill when selected. */
+body[data-theme] #workspace :is(.chip,.hub-seg>button,.sd-pill,.pill){font-size:11px;font-weight:600;min-height:28px}
+/* Buttons: 12px/600, 30px default, 26px small, square-ish 2px. */
+body[data-theme] #workspace :is(.btn,.sc-btn){font-size:12px;font-weight:600;border-radius:2px;min-height:28px}
+body[data-theme] #workspace :is(.btn.small,.sc-btn.small){font-size:11px;min-height:24px}
+/* Tables: header 11px/500 muted, cells 12px; numeric cells mono. */
+body[data-theme] #workspace th{font-size:11px;font-weight:500;color:var(--at-ink-muted);letter-spacing:.02em}
+body[data-theme] #workspace td{font-size:12px}
+body[data-theme] #workspace :is(.book-table,.orderbook,.sd-book) :is(td,th){font-size:11px}
+/* Inputs and selects: 12px, 28px tall, 2px radius, input-well ground. */
+body[data-theme] #workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){font-size:12px;border-radius:2px;min-height:28px}
+/* Page-level tabs (first row of a page): 13px/600, 40px, amber underline when active. Same on every page. */
+body[data-theme] #workspace :is(.page-tabs,.sc-tabs,.rp-main-tabs,.ba-main-tabs)>button{font-size:13px;line-height:16px;font-weight:600!important;min-height:40px;color:var(--at-ink-muted);border-radius:0}
+body[data-theme] #workspace :is(.page-tabs,.sc-tabs,.rp-main-tabs,.ba-main-tabs)>button:is(.active,.on,[aria-selected=true]){color:var(--at-amber);box-shadow:inset 0 -2px var(--at-amber)}
+/* Widget titles in Workspace match panel titles. */
+body[data-theme] #workspace .wm-widget-header h2{font:500 12px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+/* Icon buttons: 28px square target, 2px radius, 14px icons. */
+body[data-theme] #workspace .icon-btn{border-radius:2px;min-width:28px;min-height:28px}
+body[data-theme] #workspace .icon-btn :is(svg,.lucide){width:14px;height:14px}
+body[data-theme] #workspace .icon-btn.small{min-width:24px;min-height:24px}
+/* Workspace widget tabs: no rounded pills, same weight */
+body[data-theme] #workspace .technical-periods>button{border-radius:2px}
+/* Terminal-style corners: pills, chips and segmented choices are squared (2px), not rounded. */
+body[data-theme] :is(.chip,.pill,.sd-pill,.hub-seg>button,.hub-seg,.sd-tabs>button,.sd-tabs,[class*=chips]>button,[class*=filters]>button,[class*=-seg]>button,[class*=-seg],.tabs>button,.badge,.tag){border-radius:2px!important}
+body[data-theme] #workspace button{border-radius:2px!important}
+/* Squared corners everywhere, including overlays, modals and the Fast Order panel. */
+body[data-theme] :is(button,input:not([type=radio]):not([type=range]),select,textarea,.chip,.pill,.badge,.tag,[class*=seg]):not([class*=avatar]):not([class*=logo]):not([class*=switch]):not([class*=toggle]):not([class*=dot]){border-radius:2px!important}
+
+/* ================= Iconography (Amber Terminal): thin line icons, 1.5px, square caps, ink; no fills, no multicolour ================= */
+body[data-theme] svg.lucide{stroke-width:1.5px;stroke-linecap:square;stroke-linejoin:miter;fill:none!important}
+body[data-theme] svg.lucide *{fill:none!important}
+/* Side rail: ink-muted, 18px icons; the active page is the only amber icon. */
+body[data-theme] .rail .nav-item svg.lucide{width:18px;height:18px;color:var(--at-ink-muted)}
+body[data-theme] .rail .nav-item:hover svg.lucide{color:var(--at-ink)}
+body[data-theme] .rail .nav-item.active svg.lucide{color:var(--at-amber)}
+body[data-theme] .rail .nav-item{color:var(--at-ink-muted)}
+body[data-theme] .rail .nav-item.active{color:var(--at-amber);box-shadow:inset 2px 0 var(--at-amber)}
+/* Stock tag icons: one neutral colour instead of per-tag hues. */
+body[data-theme] :is(.stock-tag,.hub-tag,[class*=tag]) svg.lucide{color:var(--at-ink-muted)}
+/* Icon buttons default to ink-muted, ink on hover. */
+body[data-theme] .icon-btn{color:var(--at-ink-muted)}
+body[data-theme] .icon-btn:hover{color:var(--at-ink)}
+body[data-theme] svg.lucide{stroke:currentColor!important}
+
+/* ================= Stock header hierarchy ================= */
+/* 1. Ticker: the anchor (amber mono, larger). Company name stays muted. */
+body[data-theme] .sd-stock-search-trigger>span:not(.hub-logo):not(.sd-company-label){font:600 18px/24px var(--at-mono);color:var(--at-amber);letter-spacing:.02em}
+body[data-theme] .sd-company-label{color:var(--at-ink-muted);font-size:13px}
+/* 2. Price: mono, largest number on screen; change follows in mono with arrow. */
+body[data-theme] .sd-heading-quote strong{font:600 20px/24px var(--at-mono);color:var(--at-ink);font-variant-numeric:tabular-nums}
+body[data-theme] .sd-heading-quote :is(.up,.down,.flat){font:500 13px/16px var(--at-mono)}
+body[data-theme] .sd-heading-quote .up::before{content:'▲ '}
+body[data-theme] .sd-heading-quote .down::before{content:'▼ '}
+/* 3. Board tags. Neutral: sector and index. */
+body[data-theme] .topbar :is(.tag.stock-classification,.mk-board-tag){font:500 11px/16px var(--at-mono);border:1px solid var(--at-line-100);background:transparent;color:var(--at-ink-muted);border-radius:2px}
+/* Trading conditions (leverage, limit, stock types): amber label outline. */
+body[data-theme] .topbar :is(.mk-board-tag.leverage,.mk-board-tag.limit){border:1px solid var(--at-amber);color:var(--at-amber);background:transparent}
+body[data-theme] .topbar :is(.mk-board-tag.leverage,.mk-board-tag.limit) svg.lucide{color:var(--at-amber)}
+/* Special notation (exchange risk flag): inverted ink label, the strongest tag. */
+body[data-theme] .topbar .mk-board-tag.notation{background:var(--at-ink);color:var(--at-bg-000);border-color:var(--at-ink);font-weight:700}
+body[data-theme] .topbar .sd-type-letter{border:1px solid var(--at-line-100);color:var(--at-ink-muted);background:transparent;font:500 11px/16px var(--at-mono);border-radius:2px}
+body[data-theme] .topbar .sd-stock-types{border:0;background:transparent;gap:2px}
+
+/* ================= Primary navigation (side rail) =================
+   Labels 11px/500 (the type floor, rail is 63px wide); active item is the strongest state in the app:
+   amber icon + 600 label + raised ground + 2px amber bar. */
+body[data-theme] .rail .nav-item span{font-size:11px;line-height:13px;font-weight:500;letter-spacing:.01em}
+body[data-theme] .rail .nav-item{border-radius:0!important;transition:background .12s,color .12s}
+body[data-theme] .rail .nav-item:hover{background:var(--at-bg-200);color:var(--at-ink)}
+body[data-theme] .rail .nav-item.active{background:var(--at-bg-200);box-shadow:inset 2px 0 var(--at-amber)}
+body[data-theme] .rail .nav-item.active span{font-weight:700;color:var(--at-amber)}
+body[data-theme] .rail .nav-item svg.lucide{width:20px;height:20px}
+body[data-theme] .rail .nav-item.active svg.lucide{stroke-width:1.75px}
+/* Utility items at the bottom stay quieter than the main pages. */
+body[data-theme] .rail-bottom .nav-item:not(.active) span{font-weight:400}
+body[data-theme] .rail-bottom .nav-item svg.lucide{width:18px;height:18px}
+body[data-theme] .rail-bottom{border-top:1px solid var(--at-line-100)}
+
+/* ================= Dialogs (Amber function window) =================
+   Square window on bg-100 with a 1px hairline; a title bar like the FunctionBar (raised ground,
+   mono amber uppercase title); body text in ink-muted; footer separated by a hairline; actions right-aligned. */
+body[data-theme] .modal-backdrop{background:rgb(0 0 0 / 72%);backdrop-filter:none}
+body[data-theme] .modal{border-radius:0!important;background:var(--at-bg-100);border:1px solid var(--at-line-100);box-shadow:none;overflow:hidden}
+body[data-theme] .modal-header{background:var(--at-bg-200);border-bottom:1px solid var(--at-line-100);padding:10px 12px 10px 16px;min-height:44px;align-items:center}
+body[data-theme] .modal-header h2{font:600 13px/16px var(--at-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--at-amber)}
+body[data-theme] .modal-body{color:var(--at-ink-muted);font-size:13px;line-height:20px;padding:16px}
+body[data-theme] .modal-body :is(label,.field-label){font:500 11px/16px var(--at-sans,inherit);color:var(--at-ink-muted);letter-spacing:.02em}
+body[data-theme] .modal-body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--at-bg-000);border:1px solid var(--at-line-100);color:var(--at-ink);min-height:32px}
+body[data-theme] .modal-body :is(input,select,textarea):focus{border-color:var(--at-amber);outline:1px solid var(--at-amber);outline-offset:0}
+body[data-theme] .modal-actions{padding:12px 16px;border-top:1px solid var(--at-line-100);background:var(--at-bg-100);justify-content:flex-end;gap:8px}
+body[data-theme] .modal-actions>.btn{flex:0 0 auto;min-width:96px;min-height:32px}
+/* Secondary actions: outline; destructive-neutral (Exit without saving): ghost text; primary: amber fill. */
+body[data-theme] .modal-actions>.btn:not(.orange):not(.primary):not(.buy):not(.sell){background:transparent;border:1px solid var(--at-line-100);color:var(--at-ink)}
+body[data-theme] .modal-actions>.btn:not(.orange):not(.primary):not(.buy):not(.sell):hover{background:var(--at-bg-200)}
+/* Text selection uses the system select blue, never green. */
+body[data-theme] ::selection{background:var(--at-select);color:var(--at-on-select,#fff)}
+body[data-theme] .modal .form-field label{font-size:11px!important;line-height:16px;font-weight:500;color:var(--at-ink-muted);letter-spacing:.02em}
+
+/* ================= Square by default (radius-0) =================
+   Every surface, card, field, popover and control is square. Exceptions keep their own shape:
+   true circles (logos, avatars, dots, radio, switches, slider thumbs) and small tags (radius-sm 2px, set above). */
+body[data-theme] :is(div,section,aside,article,header,footer,nav,ul,li,span,label,form,fieldset,details,summary,table,kbd,a,p,dialog):not([class*=logo]):not([class*=avatar]):not([class*=dot]):not([class*=switch]):not([class*=knob]):not([class*=thumb]):not([class*=swatch]):not([class*=legend]):not(.hub-glyph):not([class*=marker]):not([class*=spinner]):not([class*=pulse]):not([class*=live]){border-radius:0!important}
+body[data-theme] :is(.chip,.pill,.badge,.tag,[class*=-tag],[class*=count],kbd){border-radius:2px!important}
+body[data-theme] :is(.ba-legend,.hub-glyph,.rail-logo,.trade-market-toggle,.trade-market-toggle *,td.up,td.down,.balance-bar *){border-radius:0!important}
+body[data-theme] .ba-legend{border-radius:2px!important}
+
+/* ================= Stock condition tags: solid fills, app-wide =================
+   Small, solid, high-contrast chips so conditions read at a glance in every list.
+   leverage (4x/5x)  -> amber fill, black text   (trading condition)
+   limit (TL)        -> select-blue fill, white  (price-limit regime)
+   notation (N, X…)  -> ink fill, black text     (exchange risk flag, strongest)
+   Green/red are never used: they mean up/down only. */
+body[data-theme] .mk-board-tag{display:inline-flex;align-items:center;gap:2px;height:16px;min-height:16px;padding:0 4px;font:700 10px/16px var(--at-mono)!important;letter-spacing:.02em;border:0!important;border-radius:2px!important;vertical-align:middle}
+body[data-theme] .mk-board-tag svg.lucide{width:10px;height:10px;stroke-width:2px;color:currentColor!important}
+body[data-theme] .mk-board-tag.leverage{background:var(--at-amber)!important;color:var(--at-on-amber,#000)!important}
+body[data-theme] .mk-board-tag.limit{background:var(--at-select)!important;color:#fff!important}
+body[data-theme] .mk-board-tag.notation{background:var(--at-ink)!important;color:var(--at-bg-000)!important}
+body[data-theme] .mk-board-tag.is-square{min-width:16px;justify-content:center;padding:0}
+body[data-theme=light] .mk-board-tag.leverage{color:#fff!important}
+/* Topbar: one size up so the header reads first. */
+body[data-theme] .topbar .mk-board-tag{height:20px;min-height:20px;font-size:11px!important;padding:0 6px}
+body[data-theme] .topbar .mk-board-tag.is-square{min-width:20px;padding:0}
+body[data-theme] .mk-board-tag :is(svg,svg *){color:inherit!important;stroke:currentColor!important;opacity:1!important}
+body[data-theme] .wl-row.active .mk-board-tag.limit{box-shadow:0 0 0 1px #fff}
+body[data-theme] .mk-board-tag svg.lucide{stroke-width:2.75px!important;width:10px;height:10px}
+body[data-theme] .mk-board-tag svg.lucide,body[data-theme] .mk-board-tag svg.lucide *{fill:currentColor!important;stroke-width:1px!important}
+
+/* ================= Sector tag: a highlighted label =================
+   Amber marks labels in this system, so the sector reads as an amber parameter on the soft amber ground:
+   distinct from the solid condition tags (leverage/TL/notation) and from neutral metadata. */
+body[data-theme] .tag.stock-classification.sector{background:var(--at-amber-soft)!important;color:var(--at-amber)!important;border:1px solid color-mix(in srgb,var(--at-amber) 55%,transparent)!important;font:600 11px/16px var(--at-mono)!important;letter-spacing:.04em;text-transform:uppercase;border-radius:2px!important;padding:0 6px}
+body[data-theme] .topbar .tag.stock-classification.sector{height:20px;min-height:20px;display:inline-flex;align-items:center}
+body[data-theme] .tag.stock-classification.sector:hover{background:var(--at-amber)!important;color:var(--at-on-amber,#000)!important}
+body[data-theme=light] .tag.stock-classification.sector:hover{color:#fff!important}
+/* Sector label inside list rows: compact, same amber label style as the header. */
+body[data-theme] .tag.stock-classification.sector.list-sector{height:16px;min-height:16px;display:inline-flex;align-items:center;font-size:9.5px!important;padding:0 4px;letter-spacing:.03em;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;flex:0 1 auto}
+body[data-theme] .wl-row strong{gap:4px;min-width:0;overflow:hidden}
+/* Watchlist rows: ticker / name / tag line (sector + conditions) for every stock. */
+body[data-theme] .wl-panel .wl-row{height:auto!important;min-height:62px!important;padding-top:6px;padding-bottom:6px;align-items:center}
+body[data-theme] .wl-row .wl-tags{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;max-width:100%}
+body[data-theme] .wl-row .wl-tags :is(.mk-board-tag,.tag,.stock-icon-tag){flex:0 0 auto}
+body[data-theme] .tag.stock-classification.sector.list-sector{max-width:none}
+body[data-theme] .wl-row .wl-tags{flex-wrap:nowrap;white-space:nowrap;width:max-content;max-width:none;position:relative;z-index:1}
+body[data-theme] .wl-row,body[data-theme] .wl-row .stock-code,body[data-theme] .wl-row .stock-code>span:not(.hub-logo){overflow:visible!important}
+body[data-theme] .wl-panel .wl-row{min-height:60px!important}
+
+/* ================= Running trade: dense terminal tape =================
+   Fixed viewport, fixed header, fixed column widths, one row height. Rows snap to their slot (no motion).
+   Price colour belongs to the trade: up green, down red, unchanged yellow. */
+body[data-theme] :is(.mk-rt,[data-tape-table],.wm-market-tape table){table-layout:fixed;width:100%;border-collapse:collapse}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td){height:22px;padding-top:0!important;padding-bottom:0!important;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-variant-numeric:tabular-nums}
+body[data-theme] :is(.mk-rt,[data-tape-table]) td{font-family:var(--at-mono);font-size:11.5px}
+body[data-theme] :is(.mk-rt,[data-tape-table]) thead th{position:sticky;top:0;z-index:2;background:var(--at-bg-100)}
+body[data-theme] :is(.mk-rt,[data-tape-table]) tbody tr{transition:none!important;animation:none!important}
+body[data-theme] :is(.mk-rt,[data-tape-table]) tbody td{transition:none!important;animation:none!important}
+body[data-theme] :is(.mk-rt,[data-tape-table]) td.flat{color:var(--at-flat-tape,#f0d000)!important}
+body[data-theme=light] :is(.mk-rt,[data-tape-table]) td.flat{color:#8a6d00!important}
+body[data-theme] :is(.mk-rt,[data-tape-table]) td.up{color:var(--at-up)}
+body[data-theme] :is(.mk-rt,[data-tape-table]) td.down{color:var(--at-down)}
+body[data-theme] .table-wrap:has(> :is(.mk-rt,[data-tape-table])){overflow-anchor:none;scroll-behavior:auto}
+body[data-theme] :is(.mk-panel.mk-rt>.mk-body,[data-mk-embedded-tape]){display:flex;flex-direction:column;overflow:hidden;min-height:0}
+body[data-theme] :is(.mk-panel.mk-rt>.mk-body,[data-mk-embedded-tape])>.table-wrap{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
+/* Fixed column widths sized to their content (time · code · side · price · lot · value · market). */
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td){padding-left:3px!important;padding-right:3px!important;font-size:11px}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(1){width:21%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(2){width:14%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(3){width:11%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(4){width:16%;text-align:right}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(5){width:14%;text-align:right}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(6){width:16%;text-align:right}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(7){width:8%;text-align:center}
+body[data-theme] :is(.mk-rt,[data-tape-table]) td :is(button,.link-btn){font:inherit;padding:0;min-height:0!important;min-width:0!important;color:var(--at-amber)}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td){font-size:10.5px;letter-spacing:-.01em}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(1){width:22%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(2){width:13%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(3){width:11%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(4){width:15%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(5){width:13%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(6){width:17%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(7){width:9%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) th{text-overflow:ellipsis}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(3){width:10%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(4){width:15%;padding-left:6px!important}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(5){width:15%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(6){width:16%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(3){width:12%}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(4){padding-left:3px!important}
+body[data-theme] :is(.mk-rt,[data-tape-table]) :is(th,td):nth-child(7){width:7%;padding:0!important}
+
+/* ================= Every running-trade view shares the terminal tape =================
+   Stock page tape, Stock Running Trade widget, Order panel tape and Fast Order tape:
+   fixed layout, fixed header, 22px rows, mono figures, price colour by trade status, no motion. */
+body[data-theme] :is([data-sd-tape] table,.wm-widget[data-widget-type="running"] table,.po-tape-wide){table-layout:fixed;width:100%;border-collapse:collapse}
+body[data-theme] :is([data-sd-tape] table,.wm-widget[data-widget-type="running"] table,.po-tape-wide) :is(th,td){height:22px;line-height:22px;padding:0 4px!important;white-space:nowrap;overflow:hidden;text-overflow:clip;font-variant-numeric:tabular-nums;font-size:11px}
+body[data-theme] :is([data-sd-tape] table,.wm-widget[data-widget-type="running"] table,.po-tape-wide) td{font-family:var(--at-mono)}
+body[data-theme] :is([data-sd-tape] table,.wm-widget[data-widget-type="running"] table,.po-tape-wide) :is(th,td):not(:first-child){text-align:right}
+body[data-theme] :is([data-sd-tape] table,.wm-widget[data-widget-type="running"] table,.po-tape-wide) thead th{position:sticky;top:0;z-index:2;background:var(--at-bg-100)}
+body[data-theme] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.ft-rt-list) :is(tr,td,li,li *){transition:none!important;animation:none!important}
+body[data-theme] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.po-tape-mobile,.ft-rt-list) :is(.up,td.up){color:var(--at-up)}
+body[data-theme] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.po-tape-mobile,.ft-rt-list) :is(.down,td.down){color:var(--at-down)}
+body[data-theme] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.po-tape-mobile,.ft-rt-list) .flat{color:#f0d000}
+body[data-theme=light] :is([data-sd-tape],.wm-widget[data-widget-type="running"],.po-tape-wide,.po-tape-mobile,.ft-rt-list) .flat{color:#8a6d00}
+body[data-theme] .ft-rt-list>li{height:22px;line-height:22px;font:11px/22px var(--at-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+body[data-theme] :is(.sd-table-wrap,.po-market-table){overflow-anchor:none;scroll-behavior:auto}
