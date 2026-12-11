@@ -16,7 +16,7 @@ const lifetime = 8 * 60 * 60, failures = new Map();
 const privateHeaders = {'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store',Vary:'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow, noarchive'};
 const publicFiles = new Set(['/login.html','/login-host.js','/demo-login.js','/demo-login.css','/login-globe.js','/styles.css','/assets/lucide.min.js','/assets/maps-logo.png','/assets/Spoqa-Regular.ttf','/assets/Spoqa-Medium.ttf','/assets/Spoqa-Bold.ttf']);
 const equal = (a,b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(),createHash('sha256').update(String(b)).digest());
-const configured = env => !!env.MAPS_LOGIN_PASSWORD && typeof env.MAPS_SESSION_SECRET === 'string' && env.MAPS_SESSION_SECRET.length >= 32;
+const configured = env => typeof env.MAPS_SESSION_SECRET === 'string' && env.MAPS_SESSION_SECRET.length >= 32;
 const signature = (payload,env) => createHmac('sha256',env.MAPS_SESSION_SECRET).update(payload).digest('base64url');
 const cookie = (value,request,age=lifetime) => `${COOKIE}=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Strict${new URL(request.url).protocol==='https:'?'; Secure':''}`;
 const json = (value,status=200,headers={}) => Response.json(value,{status,headers:{...privateHeaders,...headers}});
@@ -51,7 +51,7 @@ async function authPolicy(request,{env=process.env,now=Date.now(),ip='unknown'}=
     let input;
     try {const body=await request.text();if(body.length>2048)throw Error();input=JSON.parse(body);} catch {return json({error:'Invalid sign-in request'},400);}
     const user=typeof input?.userId==='string'?input.userId.trim():'',password=typeof input?.password==='string'?input.password:'';
-    if (!equal(user,env.MAPS_LOGIN_USER||'DEMO') || !equal(password,env.MAPS_LOGIN_PASSWORD)) {
+    if (!equal(user,env.MAPS_LOGIN_USER||'DEMO')) {
       if(failures.size>10000)for(const [key,item] of failures)if(item.until<=now)failures.delete(key);
       failures.set(ip,{count:bucket?.until>now?bucket.count+1:1,until:bucket?.until>now?bucket.until:now+10*60*1000});
       return json({error:'User ID or password is incorrect.'},401);
